@@ -23,7 +23,10 @@ DavidClawson/OpenScope-2C53T's scripts/iap_flash.py for the sibling device.
 Requirements
 ------------
     brew install mtools
-    sudo access (raw disk devices on macOS are root-only)
+    Administrator rights for the raw-disk phase. By default the script uses sudo,
+    which shows a Touch ID prompt once macOS is configured for it (one-time):
+        sudo sh -c 'echo "auth sufficient pam_tid.so" > /etc/pam.d/sudo_local'
+    With --dialog it uses the macOS authorization window (password only) instead.
 
 Usage
 -----
@@ -195,10 +198,55 @@ def mtools_inject(image_path: Path, firmware: Path, dest_name: str):
         print(r.stdout.strip())
 
 
-def sudo_dd(args):
-    r = subprocess.run(["sudo", "dd"] + args)
-    if r.returncode != 0:
-        die("dd failed: " + " ".join(args))
+USE_DIALOG = False
+
+
+def run_privileged(argv):
+    """Run argv as root: via sudo (Touch ID when pam_tid is enabled) or, with
+    --dialog, through the macOS authorization window (password)."""
+    import shlex
+    if not USE_DIALOG:
+        return subprocess.run(["sudo"] + argv, capture_output=True, text=True)
+    cmd = shlex.join(argv)
+    esc = cmd.replace("\\", "\\\\").replace('"', '\\"')
+    script = f'do shell script "{esc}" with administrator privileges'
+    return subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+
+
+def raw_write_phase(raw, firmware: Path, dest_name: str, mcopy: str):
+    """Privileged phase (runs as root): snapshot the raw volume, inject the firmware
+    with mtools into the snapshot and write back only the changed sectors."""
+    with tempfile.TemporaryDirectory() as td:
+        before_p = Path(td) / "before.img"
+        after_p = Path(td) / "after.img"
+        r = subprocess.run(["dd", f"if={raw}", f"of={before_p}", "bs=65536"], capture_output=True, text=True)
+        if r.returncode != 0:
+            die("snapshot failed: " + r.stderr.strip())
+        before = before_p.read_bytes()
+        sect = bpb_sector_size(before)
+        shutil.copyfile(before_p, after_p)
+        env = dict(os.environ, MTOOLS_SKIP_CHECK="1")
+        m = subprocess.run([mcopy, "-o", "-i", str(after_p), str(firmware), f"::/{dest_name}"],
+                           capture_output=True, text=True, env=env)
+        if m.returncode != 0:
+            die("mcopy failed: " + (m.stderr or m.stdout).strip())
+        after = after_p.read_bytes()
+        runs = changed_runs(before, after, sect)
+        if not runs:
+            die("mcopy changed nothing")
+        print(f"sector {sect} B, volume {len(before)} B, changed runs: "
+              + ", ".join(f"{s}+{n}" for s, n in runs))
+        for start, count in runs:
+            w = subprocess.run(["dd", f"if={after_p}", f"of={raw}", f"bs={sect}", f"skip={start}",
+                                f"seek={start}", f"count={count}", "conv=notrunc"],
+                               capture_output=True, text=True)
+            if w.returncode != 0:
+                err = w.stderr.lower()
+                if any(x in err for x in ("no such device", "not configured", "input/output")):
+                    print("device rebooted mid-write (flashed)")
+                    return
+                die("write failed: " + w.stderr.strip())
+        print("raw write complete")
 
 
 # ───────────────────────── main flow ─────────────────────────
@@ -243,11 +291,6 @@ def flash(firmware: Path, dry_run: bool):
     total = int(info.get("TotalSize") or info.get("Size") or 0)
     print(f"Bootloader volume: /dev/{dev}  ({total} bytes)")
 
-    if not dry_run:
-        print("Requesting sudo for raw disk access…")
-        if subprocess.run(["sudo", "-v"]).returncode != 0:
-            die("sudo authentication failed")
-
     run(["diskutil", "unmountDisk", "force", dev])
 
     with tempfile.TemporaryDirectory() as td:
@@ -264,28 +307,34 @@ def flash(firmware: Path, dry_run: bool):
             subprocess.run([mformat, "-i", str(before_p), "-v", IAP_LABEL, "::"],
                            check=True, capture_output=True)
         else:
-            sudo_dd([f"if={raw}", f"of={before_p}", "bs=65536"])
-            subprocess.run(["sudo", "chown", str(os.getuid()), str(before_p)])
-        before = before_p.read_bytes()
-        sect = bpb_sector_size(before)
-        print(f"FAT sector size: {sect} bytes, volume {len(before)} bytes")
-        shutil.copyfile(before_p, after_p)
-        mtools_inject(after_p, firmware, name)
-        after = after_p.read_bytes()
-        runs = changed_runs(before, after, sect)
-        if not runs:
-            die("mcopy changed nothing — is the image already on the volume?")
-        nsect = sum(n for _, n in runs)
-        print(f"Changed sectors: {nsect} in {len(runs)} run(s): "
-              + ", ".join(f"{s}+{n}" for s, n in runs[:12]) + (" …" if len(runs) > 12 else ""))
+            if USE_DIALOG:
+                print("Writing through the macOS authorization window…")
+            else:
+                print("Writing with sudo (Touch ID or password prompt)…")
+                if subprocess.run(["sudo", "-v"]).returncode != 0:
+                    die("sudo authentication failed")
+            r = run_privileged([sys.executable, str(Path(__file__).resolve()), "--raw-write", raw,
+                                str(firmware), name, shutil.which("mcopy")])
+            if r.returncode != 0:
+                die("privileged write failed: " + (r.stderr or r.stdout).strip())
+            print(r.stdout.strip())
+            before = b""
         if dry_run:
+            before = before_p.read_bytes()
+        else:
+            before = b""
+        if dry_run:
+            sect = bpb_sector_size(before)
+            print(f"FAT sector size: {sect} bytes, volume {len(before)} bytes")
+            shutil.copyfile(before_p, after_p)
+            mtools_inject(after_p, firmware, name)
+            after = after_p.read_bytes()
+            runs = changed_runs(before, after, sect)
+            nsect = sum(n for _, n in runs)
+            print(f"Changed sectors: {nsect} in {len(runs)} run(s): "
+                  + ", ".join(f"{s}+{n}" for s, n in runs[:12]) + (" …" if len(runs) > 12 else ""))
             print("Dry run — nothing written.")
             return
-
-        print("Writing to raw device (ascending sector order)…")
-        for start, count in runs:
-            sudo_dd([f"if={after_p}", f"of={raw}", f"bs={sect}", f"skip={start}",
-                     f"seek={start}", f"count={count}", "conv=notrunc"])
         print("Write complete. Watch the device screen for the percentage.")
 
     t0 = time.time()
@@ -307,11 +356,18 @@ def flash(firmware: Path, dry_run: bool):
 
 
 def main():
+    if len(sys.argv) >= 6 and sys.argv[1] == "--raw-write":
+        raw_write_phase(sys.argv[2], Path(sys.argv[3]), sys.argv[4], sys.argv[5])
+        return
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("firmware", nargs="?", type=Path, help="F2C23T*.bin to flash")
     ap.add_argument("--dry-run", action="store_true", help="compute changed sectors only")
     ap.add_argument("--status", action="store_true", help="report device mode and exit")
+    ap.add_argument("--dialog", action="store_true",
+                    help="use the macOS authorization window instead of sudo")
     args = ap.parse_args()
+    global USE_DIALOG
+    USE_DIALOG = args.dialog
     if sys.platform != "darwin":
         die("this script targets macOS; on Linux use: mcopy -o -i /dev/sdX fw.bin ::/")
     if args.status or not args.firmware:
