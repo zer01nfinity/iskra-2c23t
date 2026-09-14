@@ -10,6 +10,7 @@ enum {
     SETTINGS_START_COUNT,
     SETTINGS_LEVEL_COUNT = 5,
     SETTINGS_SLEEP_COUNT = 4,
+    SETTINGS_LANGUAGE_COUNT = 2,
     SETTINGS_SCOPE_CHANNEL_COUNT = 2,
     SETTINGS_SCOPE_RANGE_COUNT = 9,
     SETTINGS_SCOPE_TIMEBASE_DEFAULT = 4,
@@ -40,6 +41,7 @@ typedef struct {
     uint8_t startup_screen;
     uint8_t last_screen;
     uint8_t sleep_enabled;
+    uint8_t language;          // UI language index (i18n.h lang_t)
     uint8_t scope_timebase;
     uint8_t scope_display;
     uint8_t scope_cursor_mode;

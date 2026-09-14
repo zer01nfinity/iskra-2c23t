@@ -38,10 +38,11 @@ enum {
     SETTINGS_STATE_SIGGEN_SWEEP_START_HI = 0xDEu,
     SETTINGS_STATE_SIGGEN_SWEEP_STOP_LO = 0xDFu,
     SETTINGS_STATE_SIGGEN_SWEEP_STOP_HI = 0xE0u,
+    SETTINGS_STATE_UI = 0xE1u,
     SETTINGS_SCOPE_BIAS_DEFAULT = 1861u,
     SETTINGS_SCOPE_BIAS_RATE_DEFAULT = 505u,
     SETTINGS_SCOPE_CAL_WORDS = SETTINGS_SCOPE_CHANNEL_COUNT * SETTINGS_SCOPE_RANGE_COUNT * 2,
-    SETTINGS_STATE_WORDS = SETTINGS_STATE_SIGGEN_SWEEP_STOP_HI -
+    SETTINGS_STATE_WORDS = SETTINGS_STATE_UI -
                            SETTINGS_STATE_SCOPE_CORE + 1u,
     SETTINGS_WRITE_BYTES = 4u * (1u + SETTINGS_SCOPE_CAL_WORDS + SETTINGS_STATE_WORDS),
     FLASH_BANK2_BASE = 0x08080000u,
@@ -78,6 +79,7 @@ static void settings_defaults(settings_state_t *settings) {
     settings->startup_screen = SETTINGS_START_DMM;
     settings->last_screen = 0;
     settings->sleep_enabled = 0;
+    settings->language = 0;
     settings->scope_timebase = SETTINGS_SCOPE_TIMEBASE_DEFAULT;
     settings->scope_display = 0;
     settings->scope_cursor_mode = 0;
@@ -133,6 +135,7 @@ static void settings_copy(settings_state_t *dst, const settings_state_t *src) {
     dst->startup_screen = src->startup_screen;
     dst->last_screen = src->last_screen;
     dst->sleep_enabled = src->sleep_enabled;
+    dst->language = src->language;
     dst->scope_timebase = src->scope_timebase;
     dst->scope_display = src->scope_display;
     dst->scope_cursor_mode = src->scope_cursor_mode;
@@ -191,6 +194,7 @@ static uint8_t settings_equal(const settings_state_t *a, const settings_state_t 
         a->startup_screen != b->startup_screen ||
         a->last_screen != b->last_screen ||
         a->sleep_enabled != b->sleep_enabled ||
+        a->language != b->language ||
         a->scope_timebase != b->scope_timebase ||
         a->scope_display != b->scope_display ||
         a->scope_cursor_mode != b->scope_cursor_mode ||
@@ -264,6 +268,9 @@ static void settings_clamp(settings_state_t *settings) {
     }
     if (settings->sleep_enabled >= SETTINGS_SLEEP_COUNT) {
         settings->sleep_enabled = 0;
+    }
+    if (settings->language >= SETTINGS_LANGUAGE_COUNT) {
+        settings->language = 0;
     }
     if (settings->scope_timebase >= SETTINGS_SCOPE_TIMEBASE_COUNT) {
         settings->scope_timebase = SETTINGS_SCOPE_TIMEBASE_DEFAULT;
@@ -604,6 +611,8 @@ static uint8_t settings_state_record_valid(uint32_t record, settings_state_t *se
         settings->siggen_sweep_stop_hz = (settings->siggen_sweep_stop_hz & 0xFFFF0000u) | payload;
     } else if (type == SETTINGS_STATE_SIGGEN_SWEEP_STOP_HI) {
         settings->siggen_sweep_stop_hz = (settings->siggen_sweep_stop_hz & 0x0000FFFFu) | ((uint32_t)payload << 16);
+    } else if (type == SETTINGS_STATE_UI) {
+        settings->language = (uint8_t)(payload & 0xFFu);
     } else {
         return 0;
     }
@@ -729,6 +738,9 @@ static void settings_write_state_records(uint32_t *addr, const settings_state_t 
     *addr += 4u;
     flash_program_word(*addr, settings_state_record(SETTINGS_STATE_SIGGEN_SWEEP_STOP_HI,
                                                     (uint16_t)(settings->siggen_sweep_stop_hz >> 16)));
+    *addr += 4u;
+
+    flash_program_word(*addr, settings_state_record(SETTINGS_STATE_UI, (uint16_t)settings->language));
     *addr += 4u;
 }
 

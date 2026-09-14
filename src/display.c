@@ -582,6 +582,146 @@ void lcd_text_center(uint16_t x, uint16_t y, uint16_t w, const char *text, uint1
     lcd_text(tx, y, text, fg, bg, scale);
 }
 
+// ---------------------------------------------------------------------------
+// Anti-aliased UTF-8 text with the packed bitmap fonts.
+// ---------------------------------------------------------------------------
+
+uint16_t lcd_blend(uint16_t bg, uint16_t fg, uint8_t alpha /* 0..255 */) {
+    if (alpha == 0) {
+        return bg;
+    }
+    if (alpha == 255) {
+        return fg;
+    }
+    uint32_t inv = 255u - alpha;
+    uint32_t r = ((bg >> 11) & 0x1Fu) * inv + ((fg >> 11) & 0x1Fu) * alpha;
+    uint32_t g = ((bg >> 5) & 0x3Fu) * inv + ((fg >> 5) & 0x3Fu) * alpha;
+    uint32_t b = (bg & 0x1Fu) * inv + (fg & 0x1Fu) * alpha;
+    return (uint16_t)(((r / 255u) << 11) | ((g / 255u) << 5) | (b / 255u));
+}
+
+static void lcd_blend_pixel_band(uint16_t x, uint16_t y, uint16_t fg, uint8_t alpha) {
+    if (x < band_x0 || x > band_x1 || y < band_y0 || y > band_y1) {
+        return;
+    }
+    uint16_t *px = &band_buffer[(uint32_t)(y - band_y0) * LCD_WIDTH + x];
+    *px = lcd_blend(*px, fg, alpha);
+}
+
+static const uint8_t alpha_2bpp[4] = {0u, 85u, 170u, 255u};
+
+static void lcd_glyph(uint16_t x, uint16_t y, const font_t *font, uint32_t cp,
+                      uint16_t fg, uint16_t bg, uint8_t opaque) {
+    const uint8_t *glyph = font_glyph(font, cp);
+
+    if (lcd_pass != LCD_PASS_RENDER) {
+        // Direct mode (outside lcd_render): draw opaque cells without blending.
+        for (uint8_t row = 0; row < font->height; ++row) {
+            for (uint8_t col = 0; col < font->width; ++col) {
+                uint8_t q = font_glyph_pixel(font, glyph, col, row);
+                if (q) {
+                    lcd_rect((uint16_t)(x + col), (uint16_t)(y + row), 1, 1, fg);
+                } else if (opaque) {
+                    lcd_rect((uint16_t)(x + col), (uint16_t)(y + row), 1, 1, bg);
+                }
+            }
+        }
+        return;
+    }
+
+    if (opaque) {
+        lcd_rect_band(x, y, font->width, font->height, bg);
+    }
+    for (uint8_t row = 0; row < font->height; ++row) {
+        uint16_t py = (uint16_t)(y + row);
+        if (py >= LCD_HEIGHT) {
+            break;
+        }
+        for (uint8_t col = 0; col < font->width; ++col) {
+            uint8_t q = font_glyph_pixel(font, glyph, col, row);
+            if (!q) {
+                continue;
+            }
+            uint16_t px = (uint16_t)(x + col);
+            if (px >= LCD_WIDTH) {
+                break;
+            }
+            lcd_blend_pixel_band(px, py, fg, font->bpp == 2u ? alpha_2bpp[q] : 255u);
+        }
+    }
+}
+
+uint16_t lcd_utf8_width(const font_t *font, const char *text) {
+    return (uint16_t)(utf8_length(text) * font->width);
+}
+
+static void lcd_utf8_draw(uint16_t x, uint16_t y, const font_t *font, const char *text,
+                          uint16_t fg, uint16_t bg, uint8_t opaque) {
+    if (lcd_pass == LCD_PASS_COLLECT) {
+        dirty_mark(x, y, lcd_utf8_width(font, text), font->height);
+        return;
+    }
+    while (*text) {
+        uint32_t cp = utf8_next(&text);
+        if (x >= LCD_WIDTH) {
+            break;
+        }
+        lcd_glyph(x, y, font, cp, fg, bg, opaque);
+        x = (uint16_t)(x + font->width);
+    }
+}
+
+void lcd_utf8(uint16_t x, uint16_t y, const font_t *font, const char *text, uint16_t fg, uint16_t bg) {
+    lcd_utf8_draw(x, y, font, text, fg, bg, 1);
+}
+
+void lcd_utf8_transparent(uint16_t x, uint16_t y, const font_t *font, const char *text, uint16_t fg) {
+    lcd_utf8_draw(x, y, font, text, fg, 0, 0);
+}
+
+void lcd_utf8_align(uint16_t x, uint16_t y, uint16_t w, const font_t *font, const char *text,
+                    uint16_t fg, uint16_t bg, lcd_align_t align, uint8_t opaque) {
+    uint16_t tw = lcd_utf8_width(font, text);
+    uint16_t tx = x;
+    if (tw < w) {
+        if (align == LCD_ALIGN_CENTER) {
+            tx = (uint16_t)(x + (w - tw) / 2u);
+        } else if (align == LCD_ALIGN_RIGHT) {
+            tx = (uint16_t)(x + w - tw);
+        }
+    }
+    if (opaque && lcd_pass != LCD_PASS_IDLE) {
+        lcd_rect(x, y, w, font->height, bg);
+    }
+    lcd_utf8_draw(tx, y, font, text, fg, bg, opaque);
+}
+
+void lcd_rect_alpha(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color, uint8_t alpha) {
+    if (lcd_pass == LCD_PASS_COLLECT) {
+        dirty_mark(x, y, w, h);
+        return;
+    }
+    if (lcd_pass != LCD_PASS_RENDER) {
+        lcd_rect(x, y, w, h, color);
+        return;
+    }
+    for (uint16_t row = 0; row < h; ++row) {
+        for (uint16_t col = 0; col < w; ++col) {
+            lcd_blend_pixel_band((uint16_t)(x + col), (uint16_t)(y + row), color, alpha);
+        }
+    }
+}
+
+void lcd_hline_dotted(uint16_t x, uint16_t y, uint16_t w, uint16_t color, uint8_t period) {
+    if (lcd_pass == LCD_PASS_COLLECT) {
+        dirty_mark(x, y, w, 1);
+        return;
+    }
+    for (uint16_t i = 0; i < w; i += period) {
+        lcd_rect((uint16_t)(x + i), y, 1, 1, color);
+    }
+}
+
 const uint16_t *lcd_framebuffer(void) {
 #if LCD_USE_FRAMEBUFFER
     return frame_buffer;

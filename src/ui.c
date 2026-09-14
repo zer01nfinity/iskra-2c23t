@@ -12,6 +12,10 @@
 #include "usb_msc.h"
 #include "fft.h"
 #include "arb_csv.h"
+#include "app_config.h"
+#include "i18n.h"
+#include "theme.h"
+#include "ui_screens.h"
 
 #include <stdint.h>
 
@@ -35,7 +39,7 @@
 #define GEN_FREQ_UNIT_COUNT 3u
 #define GEN_DUTY_EDIT_DIGITS 3u
 #define GEN_AMP_EDIT_DIGITS 2u
-#define FIRMWARE_VERSION_TEXT "v2026.07.1"
+#define FIRMWARE_VERSION_TEXT "v2026.09.1"
 #ifndef SCOPE_UI_SAFE_STUB
 #define SCOPE_UI_SAFE_STUB 1
 #endif
@@ -390,7 +394,6 @@ static char dmm_rel_unit[6];
 static char dmm_rel_value[10];
 static char dmm_rel_ref_value[10];
 static char dmm_low_current_value[10];
-static char dmm_status_detail[18];
 static settings_state_t ui_settings;
 
 static void ui_settings_copy(settings_state_t *dst, const settings_state_t *src) {
@@ -400,6 +403,7 @@ static void ui_settings_copy(settings_state_t *dst, const settings_state_t *src)
     dst->startup_screen = src->startup_screen;
     dst->last_screen = src->last_screen;
     dst->sleep_enabled = src->sleep_enabled;
+    dst->language = src->language;
     dst->scope_timebase = src->scope_timebase;
     dst->scope_display = src->scope_display;
     dst->scope_cursor_mode = src->scope_cursor_mode;
@@ -470,8 +474,8 @@ enum {
     SCOPE_STUB_FRAME_MS = 90,
     DMM_FAST_RENDER_MS = 80,
     DMM_STATS_ZERO_RESET_SAMPLES = 8,
-    SETTINGS_ROW_COUNT = 5,
-    SETTINGS_SELECTABLE_COUNT = 4,
+    SETTINGS_ROW_COUNT = 6,
+    SETTINGS_SELECTABLE_COUNT = 5,
     SETTINGS_GRID_COLUMNS = 3,
     GEN_PREVIEW_CYCLES = 3,
     GEN_DEFERRED_APPLY_MS = 100,
@@ -494,7 +498,6 @@ enum {
 
 static const uint16_t C_BG = RGB565(5, 9, 14);
 static const uint16_t C_TOP = RGB565(12, 18, 24);
-static const uint16_t C_PANEL = RGB565(16, 25, 34);
 static const uint16_t C_PANEL_2 = RGB565(22, 34, 45);
 static const uint16_t C_GRID = RGB565(39, 53, 63);
 static const uint16_t C_TEXT = RGB565(232, 240, 246);
@@ -505,9 +508,6 @@ static const uint16_t C_CH2 = RGB565(48, 206, 230);
 static const uint16_t C_DMM = RGB565(43, 202, 134);
 static const uint16_t C_SCOPE = RGB565(116, 154, 255);
 static const uint16_t C_GEN = RGB565(178, 118, 255);
-static const uint16_t C_MENU_SCOPE = RGB565(180, 202, 220);
-static const uint16_t C_MENU_GEN = RGB565(190, 118, 255);
-static const uint16_t C_MENU_SETTINGS = RGB565(255, 126, 92);
 static const uint16_t C_BATT = RGB565(232, 240, 246);
 static const uint16_t C_BATT_FULL = RGB565(232, 240, 246);
 
@@ -572,16 +572,6 @@ enum {
     SCOPE_MEASURE_COUNT,
 };
 
-static const char *const dmm_mode_names[] = {
-    "AUTO DETECT", "DC VOLTAGE", "AC VOLTAGE", "RESISTANCE",
-    "DIODE", "CAPACITANCE", "LIVE WIRE", "CONTINUITY",
-    "TEMPERATURE", "AC HIGH CURR", "DC HIGH CURR",
-    "AC LOW CURR", "DC LOW CURR",
-};
-static const char *const dmm_mode_short[] = {
-    "AUTO", "DCV", "ACV", "RES", "DIODE", "CAP", "LIVE",
-    "CONT", "TEMP", "AC HI", "DC HI", "AC LO", "DC LO",
-};
 static const char *const dmm_values[] = {
     "12.346", "12.346", "0.218", "1.204", "0.624", "0.047",
     "LIVE", "0.000", "23.8", "0.000", "0.000", "0.000", "0.000",
@@ -622,9 +612,7 @@ static const uint16_t scope_vdiv_range_code[] = {1000u, 400u, 200u, 100u, 40u, 2
 enum {
     SCOPE_VDIV_COUNT = sizeof(scope_vdiv_base_mv) / sizeof(scope_vdiv_base_mv[0]),
 };
-static const char *const scope_display_labels[] = {"Y-T", "ROLL", "X-Y"};
 static const char *const scope_display_short[] = {"YT", "ROLL", "XY"};
-static const char *const scope_cursor_labels[] = {"CUR OFF", "T CUR", "Y CUR", "B CUR"};
 static const char *const scope_cursor_short[] = {"OFF", "T", "Y", "B"};
 static const char *const scope_trigger_short[] = {"AUTO", "NORM", "SNGL"};
 static const char *const scope_measure_labels[] = {"VPP", "VMAX", "VMIN", "VAVG", "VRMS", "FREQ"};
@@ -650,16 +638,6 @@ static const uint8_t scope_trigger_param_order[] = {
     SCOPE_PARAM_TRIG_TYPE,
     SCOPE_PARAM_TRIG_LEVEL,
 };
-static const char *const gen_wave_labels[] = {
-    "SINE", "RECT", "SAW", "HALF", "FULL",
-    "P STEP", "R STEP", "EXP UP", "EXP DN", "DC",
-    "MULTI AUD", "SINK PLS", "LORENTZ", "TRIANGLE", "NOISE", "ARBITRARY",
-};
-static const char *const gen_wave_short_labels[] = {
-    "SINE", "RECT", "SAW", "HALF", "FULL",
-    "PSTEP", "RSTEP", "EXP+", "EXP-", "DC",
-    "MULTI", "SINK", "LOR", "TRI", "NOISE", "ARBT",
-};
 static const uint8_t gen_wave_order[] = {
     SIGGEN_WAVE_SINE,
     SIGGEN_WAVE_SQUARE,
@@ -678,13 +656,6 @@ static const uint8_t gen_wave_order[] = {
     SIGGEN_WAVE_SINKER_PULSE,
     SIGGEN_WAVE_LORENTZ,
 };
-static const char *const gen_param_labels[] = {"WAVE", "FREQ", "DUTY", "AMP"};
-static const char *const menu_labels[] = {"MULTIMETER", "OSCILLOSCOPE", "SIGNAL GENERATOR", "SETTINGS"};
-static const char *const settings_row_labels[] = {"BEEP", "DISPLAY", "START", "SLEEP", "INFO"};
-static const char *const startup_labels[] = {"MENU", "DMM", "SCOPE", "GEN"};
-static const char *const beep_level_labels[] = {"OFF", "LOW", "MEDIUM", "HIGH", "MAX"};
-static const char *const brightness_level_labels[] = {"DIM", "LOW", "MEDIUM", "HIGH", "BRIGHT"};
-static const char *const sleep_labels[] = {"OFF", "10 MIN", "20 MIN", "30 MIN"};
 static const uint8_t beep_level_percent[SETTINGS_LEVEL_COUNT] = {0, 10, 50, 75, 100};
 static const uint8_t brightness_level_percent[SETTINGS_LEVEL_COUNT] = {20, 40, 60, 80, 100};
 
@@ -706,6 +677,11 @@ static uint32_t gen_get_current_sweep_freq(void);
 static void gen_apply(void);
 static void gen_normalize_param(void);
 static void draw_gen_param_row(uint16_t x, uint16_t y);
+static void draw_softkeys(void);
+static void draw_dmm_softkeys(void);
+static void draw_dmm_panel(void);
+static void draw_fw_update_overlay(uint16_t bg);
+static void draw_screenshot_overlay(uint16_t bg);
 static void draw_scope_param_row(uint16_t x, uint16_t y);
 static void draw_scope_channel_param_row(uint16_t x, uint16_t y);
 static void draw_scope_trigger_param_row(uint16_t x, uint16_t y);
@@ -773,16 +749,6 @@ static const char *mode_title(void) {
         return "SIGNAL GENERATOR";
     }
     return "MULTIMETER";
-}
-
-static const char *mode_short(ui_mode_t mode) {
-    if (mode == UI_MODE_SCOPE) {
-        return "OSC";
-    }
-    if (mode == UI_MODE_GEN) {
-        return "SIG";
-    }
-    return "DMM";
 }
 
 static void format_percent(char out[5]) {
@@ -937,27 +903,6 @@ static void format_gen_freq_digits(char out[5]) {
     out[2] = (char)('0' + (value / 10u) % 10u);
     out[3] = (char)('0' + value % 10u);
     out[4] = 0;
-}
-
-static void gen_freq_draw_unit(uint16_t x, uint16_t y, uint8_t unit, uint16_t fg, uint16_t bg, uint8_t selected) {
-    uint16_t text = selected ? C_TEXT : fg;
-
-    if (unit > 2u) {
-        unit = 0;
-    }
-    if (unit == 0u) {
-        lcd_text(x, (uint16_t)(y + 4u), "HZ", text, bg, 1);
-        if (selected) {
-            lcd_rect(x, (uint16_t)(y + 14u), 12, 2, C_TEXT);
-        }
-    } else {
-        char prefix[2] = {unit == 1u ? 'K' : 'M', 0};
-        lcd_text((uint16_t)(x + 3u), y, prefix, text, bg, 1);
-        lcd_text(x, (uint16_t)(y + 10u), "HZ", text, bg, 1);
-        if (selected) {
-            lcd_rect(x, (uint16_t)(y + 20u), 12, 2, C_TEXT);
-        }
-    }
 }
 
 static uint8_t battery_display_full(void) {
@@ -1133,111 +1078,6 @@ static void draw_micro_status(uint16_t x, uint16_t y, uint16_t bg) {
     lcd_rect(x, y, 118, 13, bg);
     lcd_rect(x, y, 3, 13, accent);
     lcd_text((uint16_t)(x + 7), (uint16_t)(y + 4), mode_title(), C_TEXT, bg, 1);
-}
-
-static const char *fw_update_status_text(const fw_update_status_t *status) {
-    if (status->state == FW_UPDATE_STATE_STAGING) {
-        return "RECEIVING";
-    }
-    if (status->state == FW_UPDATE_STATE_READY) {
-        return "READY TO FLASH";
-    }
-    if (status->state == FW_UPDATE_STATE_APPLYING) {
-        return "FLASHING";
-    }
-    if (status->state == FW_UPDATE_STATE_ERROR) {
-        if (status->error == FW_UPDATE_ERR_VECTOR) {
-            return "NOT A FIRMWARE FILE";
-        }
-        if (status->error == FW_UPDATE_ERR_RANGE) {
-            return "FILE TOO LARGE";
-        }
-        return "UPDATE ERROR";
-    }
-    return "";
-}
-
-static void draw_fw_update_overlay(uint16_t bg) {
-    fw_update_status_t status;
-    char bytes[11];
-    char line[32];
-    uint16_t x = 36;
-    uint16_t y = 82;
-    uint16_t w = 248;
-    uint16_t h = 72;
-    uint16_t box_bg;
-    uint16_t box_fg;
-
-    fw_update_status(&status);
-    if (status.state == FW_UPDATE_STATE_IDLE) {
-        return;
-    }
-
-    box_bg = status.state == FW_UPDATE_STATE_ERROR ? RGB565(64, 24, 28) : C_TEXT;
-    box_fg = status.state == FW_UPDATE_STATE_ERROR ? C_TEXT : C_BG;
-    lcd_rect(x, y, w, h, box_bg);
-    lcd_frame(x, y, w, h, status.state == FW_UPDATE_STATE_ERROR ? C_WARN : C_PANEL_2);
-    lcd_text_center(x, (uint16_t)(y + 9u), w, "FIRMWARE UPDATE", box_fg, box_bg, 2);
-    lcd_text_center(x, (uint16_t)(y + 34u), w, fw_update_status_text(&status), box_fg, box_bg, 1);
-
-    scope_format_u32(bytes, status.bytes / 1024u);
-    line[0] = 0;
-    ui_text_append(line, bytes, sizeof(line));
-    ui_text_append(line, " KB", sizeof(line));
-    lcd_text_center(x, (uint16_t)(y + 50u), w, line, box_fg, box_bg, 1);
-
-    (void)bg;
-}
-
-static void draw_screenshot_overlay(uint16_t bg) {
-    uint16_t x = 46;
-    uint16_t y = 86;
-    uint16_t w = 228;
-    uint16_t h = 66;
-    uint16_t box_bg;
-    uint16_t box_fg;
-    uint16_t accent;
-
-    if (!ui.screenshot_overlay_ms) {
-        return;
-    }
-
-    if (ui.screenshot_state == SCREENSHOT_STATE_SAVING) {
-        box_bg = C_TEXT;
-        box_fg = C_BG;
-        accent = C_PANEL_2;
-    } else if (ui.screenshot_state == SCREENSHOT_STATE_OK) {
-        box_bg = C_TEXT;
-        box_fg = C_BG;
-        accent = C_DMM;
-    } else {
-        box_bg = RGB565(64, 24, 28);
-        box_fg = C_TEXT;
-        accent = C_WARN;
-    }
-    lcd_rect(x, y, w, h, box_bg);
-    lcd_frame(x, y, w, h, accent);
-    lcd_rect(x, y, w, 4, accent);
-    lcd_text_center(x, (uint16_t)(y + 12u), w, "SCREENSHOT", box_fg, box_bg, 2);
-    if (ui.screenshot_state == SCREENSHOT_STATE_SAVING) {
-        lcd_text_center(x, (uint16_t)(y + 38u), w, "SAVING TO USB", box_fg, box_bg, 1);
-    } else if (ui.screenshot_state == SCREENSHOT_STATE_OK) {
-        lcd_text_center(x, (uint16_t)(y + 38u), w, "SAVED TO USB", box_fg, box_bg, 1);
-    } else {
-        lcd_text_center(x, (uint16_t)(y + 38u), w, "SAVE ERROR", box_fg, box_bg, 1);
-    }
-    (void)bg;
-}
-
-static void draw_mode_tabs(void) {
-    uint16_t x = 10;
-    for (uint8_t i = 0; i < (uint8_t)UI_MODE_COUNT; ++i) {
-        uint16_t bg = i == (uint8_t)ui.mode ? mode_accent() : C_PANEL_2;
-        uint16_t fg = i == (uint8_t)ui.mode ? C_BG : C_MUTED;
-        lcd_rect(x, 32, 46, 16, bg);
-        lcd_text_center(x, 36, 46, mode_short((ui_mode_t)i), fg, bg, 1);
-        x = (uint16_t)(x + 50);
-    }
 }
 
 static uint8_t dmm_group_first(uint8_t mode) {
@@ -1525,24 +1365,6 @@ static void scope_sanitize_state(void) {
     if (scope_h_value_timebase >= SCOPE_TIMEBASE_COUNT) {
         scope_h_value_timebase = scope_safe_timebase();
     }
-}
-
-static const char *scope_display_label(void) {
-    return scope_display_labels[scope_safe_display()];
-}
-
-static const char *scope_cursor_label(void) {
-    uint8_t mode = scope_safe_cursor();
-
-    if (scope_fft_src == 4u && mode == SCOPE_CURSOR_BODE) {
-        if (bode_cursor_sub == 0u) return "F CUR";
-        if (bode_cursor_sub == 1u) return "DB CUR";
-        return "PH CUR";
-    }
-    if ((scope_fft_src == 1u || scope_fft_src == 2u) && mode == SCOPE_CURSOR_TIME) {
-        return "F CUR";
-    }
-    return scope_cursor_labels[mode];
 }
 
 static const char *scope_cursor_chip_label(void) {
@@ -2532,94 +2354,6 @@ static void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
     }
 }
 
-static void draw_softkey(uint8_t slot, const char *label, uint16_t accent) {
-    uint16_t x = (uint16_t)(slot * 80u);
-    lcd_rect(x, Y_SOFT, 79, H_SOFT, C_TOP);
-    lcd_rect(x, Y_SOFT, 79, 2, accent);
-    lcd_text_center(x, (uint16_t)(Y_SOFT + 16), 79, label, C_TEXT, C_TOP, 1);
-}
-
-static uint8_t dmm_group_selected(uint8_t group) {
-    if (group == 0u) {
-        return ui.dmm_mode == DMM_MODE_DCV || ui.dmm_mode == DMM_MODE_ACV || ui.dmm_mode == DMM_MODE_RES;
-    }
-    if (group == 1u) {
-        return ui.dmm_mode == DMM_MODE_DIODE || ui.dmm_mode == DMM_MODE_CAP;
-    }
-    if (group == 2u) {
-        return ui.dmm_mode == DMM_MODE_LIVE || ui.dmm_mode == DMM_MODE_TEMP;
-    }
-    return ui.dmm_mode >= DMM_MODE_AC_HI_CURR;
-}
-
-static const char *dmm_group_value(uint8_t group) {
-    if (dmm_group_selected(group)) {
-        return dmm_mode_short[ui.dmm_mode];
-    }
-    if (group == 0u) {
-        return "DCV ACV RES";
-    }
-    if (group == 1u) {
-        return "DIODE CAP";
-    }
-    if (group == 2u) {
-        return "LIVE TEMP";
-    }
-    return "DC AC";
-}
-
-static void draw_dmm_selected_group_value(uint16_t x, uint16_t y, uint16_t w, const char *value, uint16_t bg) {
-    uint16_t text_w = lcd_text_width(value, 2);
-    uint16_t text_x = (uint16_t)(x + (w > text_w ? (w - text_w) / 2u : 0u));
-    uint16_t underline_w = text_w;
-    uint16_t underline_x;
-
-    if (underline_w > w - 12u) {
-        underline_w = (uint16_t)(w - 12u);
-    }
-    underline_x = (uint16_t)(x + (w - underline_w) / 2u);
-    lcd_text(text_x, (uint16_t)(y + 13u), value, C_TEXT, bg, 2);
-    lcd_rect(underline_x, (uint16_t)(y + 29u), underline_w, 2, C_TEXT);
-}
-
-static void draw_dmm_group_chip(uint16_t x, uint16_t y, uint16_t w, uint8_t group, const char *label) {
-    uint8_t active = dmm_group_selected(group);
-    uint16_t bg = active ? C_DMM : C_PANEL_2;
-    uint16_t fg = active ? C_BG : C_MUTED;
-
-    lcd_rect(x, y, w, 32, bg);
-    lcd_rect(x, y, w, 2, C_DMM);
-    lcd_text((uint16_t)(x + 6u), (uint16_t)(y + 4u), label, fg, bg, 1);
-    if (active) {
-        draw_dmm_selected_group_value(x, y, w, dmm_group_value(group), bg);
-    } else if (group == 3u) {
-        lcd_text_center(x, (uint16_t)(y + 13u), w, "HI LO", fg, bg, 1);
-        lcd_text_center(x, (uint16_t)(y + 23u), w, "DC AC", fg, bg, 1);
-    } else {
-        lcd_text_center(x, (uint16_t)(y + 18u), w, dmm_group_value(group), fg, bg, 1);
-    }
-}
-
-static void draw_dmm_softkeys(void) {
-    lcd_rect(0, Y_SOFT, LCD_WIDTH, H_SOFT, C_BG);
-    draw_dmm_group_chip(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u), UI_PARAM_CHIP_W, 0, "V/OHM");
-    draw_dmm_group_chip((uint16_t)(UI_PARAM_ROW_X + UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP),
-                        (uint16_t)(Y_SOFT + 4u),
-                        UI_PARAM_CHIP_W,
-                        1,
-                        "TEST");
-    draw_dmm_group_chip((uint16_t)(UI_PARAM_ROW_X + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 2u),
-                        (uint16_t)(Y_SOFT + 4u),
-                        UI_PARAM_CHIP_W,
-                        2,
-                        "SENSE");
-    draw_dmm_group_chip((uint16_t)(UI_PARAM_ROW_X + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 3u),
-                        (uint16_t)(Y_SOFT + 4u),
-                        UI_PARAM_CHIP_W,
-                        3,
-                        "CURRENT");
-}
-
 static const char *scope_measure_chip_label(void) {
     scope_sanitize_state();
     if (!scope_measure_visible) {
@@ -3457,50 +3191,6 @@ static void draw_scope_move_param_row(uint16_t x, uint16_t y) {
                          ui.scope_move_sel == SCOPE_MOVE_SEL_ZERO);
 }
 
-static void draw_softkeys(void) {
-    uint16_t accent = mode_accent();
-    if (ui.mode == UI_MODE_DMM) {
-        draw_dmm_softkeys();
-        return;
-    }
-    if (ui.mode == UI_MODE_GEN) {
-        lcd_rect(0, Y_SOFT, LCD_WIDTH, H_SOFT, C_BG);
-        draw_gen_param_row(GEN_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        return;
-    }
-    if (ui.mode == UI_MODE_SCOPE) {
-        lcd_rect(0, Y_SOFT, LCD_WIDTH, H_SOFT, C_BG);
-        if (ui.scope_move_mode) {
-            draw_scope_move_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        } else if (ui.scope_cursor_menu) {
-            draw_scope_cursor_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        } else if (ui.scope_channel_menu) {
-            draw_scope_channel_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        } else if (ui.scope_trigger_menu) {
-            draw_scope_trigger_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        } else if (ui.scope_measure_menu) {
-            draw_scope_measure_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        } else {
-            draw_scope_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-        }
-        return;
-    }
-    const char *f1 = ui.mode == UI_MODE_SCOPE ? scope_display_label() : "WAVE";
-    const char *f2 = ui.mode == UI_MODE_SCOPE ? "VDIV" : "FREQ";
-    const char *f3 = ui.running ? "RUN" : "HOLD";
-    const char *f4 = ui.mode == UI_MODE_SCOPE ? scope_cursor_label() : "FREQ";
-    if (ui.mode == UI_MODE_GEN) {
-        f2 = "PARAM";
-        f3 = ui.running ? "STOP" : "START";
-        f4 = "VALUE";
-    }
-    lcd_rect(0, Y_SOFT, LCD_WIDTH, H_SOFT, C_BG);
-    draw_softkey(0, f1, accent);
-    draw_softkey(1, f2, accent);
-    draw_softkey(2, f3, accent);
-    draw_softkey(3, f4, accent);
-}
-
 static uint8_t dmm_mode_uses_real_reading(void) {
     return ui.dmm_mode < DMM_MODE_COUNT;
 }
@@ -3894,231 +3584,8 @@ static uint8_t dmm_voltage_warning_level(void) {
     return 0;
 }
 
-static uint16_t dmm_measure_color(void) {
-    uint8_t warning = dmm_voltage_warning_level();
-    if (dmm_live_wire_detected()) {
-        return C_WARN;
-    }
-    if (warning >= 2u) {
-        return C_WARN;
-    }
-    if (warning) {
-        return C_CH1;
-    }
-    return C_TEXT;
-}
-
-static const char *dmm_alert_label(void) {
-    uint8_t warning = dmm_voltage_warning_level();
-    if (dmm_live_wire_detected()) {
-        return "LIVE WIRE";
-    }
-    if (warning >= 2u) {
-        return "DANGER V";
-    }
-    if (warning) {
-        return "HIGH V";
-    }
-    if (dmm_current_mode()) {
-        return dmm_high_current_mode() ? "USE HI JACK" : "USE LO JACK";
-    }
-    return 0;
-}
-
-static uint16_t dmm_alert_color(void) {
-    uint8_t warning = dmm_voltage_warning_level();
-    if (dmm_live_wire_detected()) {
-        return C_WARN;
-    }
-    if (warning >= 2u) {
-        return C_WARN;
-    }
-    return C_CH1;
-}
-
 static uint8_t dmm_auto_range_display(void) {
     return ui.auto_range || ui.dmm_mode == DMM_MODE_AUTO;
-}
-
-static const char *dmm_mode_status_label(void) {
-    if (dmm_hold_active) {
-        return "HOLD";
-    }
-    if (dmm_rel_active) {
-        return "REL";
-    }
-    return dmm_auto_range_display() ? "AUTO MODE" : "MANUAL MODE";
-}
-
-static const char *dmm_mode_status_detail(void) {
-    const char *value;
-    const char *unit;
-
-    if (!dmm_rel_active) {
-        return 0;
-    }
-
-    value = dmm_rel_ref_value;
-    unit = dmm_rel_unit;
-    ui_text_copy(dmm_status_detail, value, sizeof(dmm_status_detail));
-    if (unit[0] && !ui_text_equal(value, "-----") && !ui_text_equal(value, "RANGE")) {
-        ui_text_append(dmm_status_detail, " ", sizeof(dmm_status_detail));
-        ui_text_append(dmm_status_detail, unit, sizeof(dmm_status_detail));
-    }
-    return dmm_status_detail;
-}
-
-static void lcd_text_right_fit(uint16_t left,
-                               uint16_t right,
-                               uint16_t y,
-                               const char *text,
-                               uint16_t fg,
-                               uint16_t bg,
-                               uint8_t preferred_scale,
-                               uint8_t min_scale) {
-    uint16_t width;
-    uint16_t span = right > left ? (uint16_t)(right - left) : 0u;
-    uint8_t scale = preferred_scale;
-
-    while (scale > min_scale && lcd_text_width(text, scale) > span) {
-        --scale;
-    }
-
-    width = lcd_text_width(text, scale);
-    lcd_text(width >= span ? left : (uint16_t)(right - width), y, text, fg, bg, scale);
-}
-
-static void draw_dmm_mode_status(uint16_t x, uint16_t y, uint16_t right, uint16_t bg) {
-    const char *label = dmm_mode_status_label();
-    const char *detail = dmm_mode_status_detail();
-    uint16_t label_w = lcd_text_width(label, 2);
-    uint16_t label_color = dmm_hold_active ? C_WARN : C_TEXT;
-
-    lcd_text(x, y, label, label_color, bg, 2);
-    if (detail && right > (uint16_t)(x + label_w + 10u)) {
-        uint16_t detail_x = (uint16_t)(x + label_w + 10u);
-        uint16_t detail_right = right;
-        uint16_t detail_span = detail_right > detail_x ? (uint16_t)(detail_right - detail_x) : 0u;
-        uint8_t scale = lcd_text_width(detail, 2) <= detail_span ? 2u : 1u;
-        lcd_text_right_fit(detail_x,
-                           detail_right,
-                           (uint16_t)(y + (scale == 2u ? 0u : 4u)),
-                           detail,
-                           C_TEXT,
-                           bg,
-                           scale,
-                           scale);
-    }
-}
-
-static void draw_dmm_alert_chip(uint16_t x, uint16_t y, uint16_t w, const char *label, uint16_t color) {
-    if (!label) {
-        return;
-    }
-
-    lcd_rect(x, y, w, 20, color);
-    lcd_frame(x, y, w, 20, C_TEXT);
-    lcd_text_center(x, (uint16_t)(y + 6u), w, label, color == C_CH1 ? C_BG : C_TEXT, color, 1);
-}
-
-static void lcd_thick_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, uint16_t color) {
-    lcd_line(x0, y0, x1, y1, color);
-    lcd_line((int16_t)(x0 + 1), y0, (int16_t)(x1 + 1), y1, color);
-    lcd_line((int16_t)(x0 - 1), y0, (int16_t)(x1 - 1), y1, color);
-    lcd_line(x0, (int16_t)(y0 + 1), x1, (int16_t)(y1 + 1), color);
-    lcd_line(x0, (int16_t)(y0 - 1), x1, (int16_t)(y1 - 1), color);
-}
-
-static void draw_high_voltage_symbol(uint16_t cx, uint16_t top, uint16_t size, uint16_t bg) {
-    int16_t half = (int16_t)(size / 2u);
-    int16_t x0 = (int16_t)((int16_t)cx - half);
-    int16_t x1 = (int16_t)((int16_t)cx + half);
-    int16_t y0 = (int16_t)top;
-    int16_t y1 = (int16_t)(top + size);
-    int16_t bolt_top = (int16_t)(top + size / 5u);
-    int16_t bolt_mid = (int16_t)(top + size / 2u);
-    int16_t bolt_bot = (int16_t)(top + size - size / 7u);
-
-    (void)bg;
-    lcd_thick_line((int16_t)cx, y0, x0, y1, C_WARN);
-    lcd_thick_line(x0, y1, x1, y1, C_WARN);
-    lcd_thick_line(x1, y1, (int16_t)cx, y0, C_WARN);
-    lcd_rect((uint16_t)(cx - size / 20u), (uint16_t)(top + size / 4u), (uint16_t)(size / 10u + 1u), (uint16_t)(size / 3u), C_WARN);
-    lcd_rect((uint16_t)(cx - size / 20u), (uint16_t)(top + size - size / 5u), (uint16_t)(size / 10u + 1u), (uint16_t)(size / 10u + 1u), C_WARN);
-    lcd_thick_line((int16_t)(cx + size / 9u - 2), bolt_top, (int16_t)(cx - size / 8u - 2), bolt_mid, C_TEXT);
-    lcd_thick_line((int16_t)(cx - size / 8u - 2), bolt_mid, (int16_t)(cx + size / 10u - 2), (int16_t)(bolt_mid - size / 10u), C_TEXT);
-    lcd_thick_line((int16_t)(cx + size / 10u - 2), (int16_t)(bolt_mid - size / 10u), (int16_t)(cx - size / 8u - 2), bolt_bot, C_TEXT);
-}
-
-static void draw_dmm_panel(void) {
-    enum {
-        VALUE_LEFT = 22,
-        VALUE_RIGHT = 300,
-        VALUE_Y = 100,
-        UNIT_Y = 150,
-    };
-    uint8_t alert = dmm_voltage_warning_level();
-    uint8_t live_detected = dmm_live_wire_detected();
-    uint16_t value_right = live_detected ? 218u : VALUE_RIGHT;
-    uint16_t value_color = dmm_measure_color();
-    uint16_t unit_color = alert ? value_color : C_DMM;
-
-    lcd_rect(10, 55, 300, 105, C_PANEL);
-    lcd_rect(10, 55, 5, 105, C_DMM);
-    lcd_text(22, 58, dmm_mode_names[ui.dmm_mode], C_DMM, C_PANEL, 3);
-    if (dmm_hold_active || dmm_rel_active) {
-        draw_dmm_mode_status(22, 80, 300u, C_PANEL);
-    }
-    if (!dmm_hold_active && !dmm_rel_active) {
-        draw_dmm_alert_chip(176, 84, 124, dmm_alert_label(), dmm_alert_color());
-    }
-    lcd_text_right_fit(VALUE_LEFT, value_right, VALUE_Y, dmm_display_value(), value_color, C_PANEL, 6, 4);
-    lcd_text_right_fit(VALUE_LEFT, VALUE_RIGHT, UNIT_Y, dmm_display_unit(), unit_color, C_PANEL, 3, 2);
-    if (live_detected) {
-        draw_high_voltage_symbol(264, 100, 42, C_PANEL);
-    }
-}
-
-static void draw_dmm_immersive_panel(void) {
-    enum {
-        VALUE_LEFT = 16,
-        VALUE_RIGHT = 310,
-        VALUE_Y = 88,
-        UNIT_Y = 148,
-    };
-    uint8_t alert = dmm_voltage_warning_level();
-    uint8_t live_detected = dmm_live_wire_detected();
-    uint16_t value_right = live_detected ? 222u : VALUE_RIGHT;
-    uint16_t value_color = dmm_measure_color();
-    uint16_t unit_color = alert ? value_color : C_DMM;
-
-    lcd_rect(0, 24, LCD_WIDTH, 174, C_BG);
-    lcd_text(18, 27, dmm_mode_names[ui.dmm_mode], C_DMM, C_BG, 3);
-    if (dmm_hold_active || dmm_rel_active) {
-        draw_dmm_mode_status(18, 68, 304u, C_BG);
-    }
-    if (!dmm_hold_active && !dmm_rel_active) {
-        draw_dmm_alert_chip(176, 55, 128, dmm_alert_label(), dmm_alert_color());
-    }
-    lcd_text_right_fit(VALUE_LEFT, value_right, VALUE_Y, dmm_display_value(), value_color, C_BG, 7, 5);
-    lcd_text_right_fit(VALUE_LEFT, VALUE_RIGHT, UNIT_Y, dmm_display_unit(), unit_color, C_BG, 4, 3);
-    if (live_detected) {
-        draw_high_voltage_symbol(266, 92, 58, C_BG);
-    }
-}
-
-static void draw_dmm(void) {
-    lcd_rect(0, Y_BODY, LCD_WIDTH, H_BODY, C_BG);
-    draw_mode_tabs();
-    draw_dmm_panel();
-}
-
-static void draw_dmm_immersive(void) {
-    lcd_rect(0, 0, LCD_WIDTH, LCD_HEIGHT, C_BG);
-    draw_micro_status(8, 6, C_BG);
-    draw_battery_status_overlay(C_BG);
-    draw_dmm_immersive_panel();
-    draw_dmm_softkeys();
 }
 
 static int16_t scope_sine(uint16_t phase) {
@@ -6557,586 +6024,6 @@ static int16_t gen_wave_preview_y(uint16_t point, uint16_t width, int16_t center
     return (int16_t)(center + scaled_amp - (int16_t)((uint32_t)sample * (uint16_t)(scaled_amp * 2) / 255u));
 }
 
-static void draw_gen_wave_preview(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t bg) {
-    uint16_t grid_bg = RGB565(6, 12, 18);
-    uint16_t center_y = (uint16_t)(y + h / 2u);
-    uint16_t plot_x0 = (uint16_t)(x + 8u);
-    uint16_t plot_w = (uint16_t)(w - 16u);
-    int16_t prev_x = (int16_t)plot_x0;
-    int16_t prev_y = gen_wave_preview_y(0, plot_w, (int16_t)center_y, (int16_t)(h / 2u - 11u));
-
-    (void)bg;
-    lcd_rect(x, y, w, h, grid_bg);
-    lcd_frame(x, y, w, h, C_GRID);
-    for (uint16_t gx = (uint16_t)(x + w / 4u); gx < (uint16_t)(x + w); gx = (uint16_t)(gx + w / 4u)) {
-        lcd_rect(gx, (uint16_t)(y + 1u), 1, (uint16_t)(h - 2u), C_PANEL_2);
-    }
-    lcd_rect((uint16_t)(x + 1u), center_y, (uint16_t)(w - 2u), 1, RGB565(58, 74, 88));
-
-    for (uint16_t px = 3; px <= plot_w; px = (uint16_t)(px + 3u)) {
-        int16_t sx = (int16_t)(plot_x0 + px);
-        int16_t sy = gen_wave_preview_y(px, plot_w, (int16_t)center_y, (int16_t)(h / 2u - 11u));
-        lcd_line(prev_x, prev_y, sx, sy, C_GEN);
-        lcd_line(prev_x, (int16_t)(prev_y + 1), sx, (int16_t)(sy + 1), C_GEN);
-        prev_x = sx;
-        prev_y = sy;
-    }
-
-}
-
-static void draw_gen_output_panel(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t bg) {
-    uint16_t panel_bg = ui.running ? RGB565(12, 56, 39) : C_PANEL;
-    uint16_t accent = ui.running ? C_DMM : C_WARN;
-
-    (void)bg;
-    lcd_rect(x, y, w, h, panel_bg);
-    lcd_frame(x, y, w, h, accent);
-    lcd_rect(x, y, w, 4, accent);
-    lcd_text_center(x, (uint16_t)(y + h / 2u - 10u), w, ui.running ? "ON" : "OFF", accent, panel_bg, 3);
-}
-
-static void draw_gen_editor_digit(uint16_t x, uint16_t y, char digit, uint8_t selected, uint16_t fg, uint16_t bg) {
-    char text[2] = {digit, 0};
-
-    lcd_text(x, y, text, selected ? C_TEXT : fg, bg, 2);
-    if (selected) {
-        lcd_rect((uint16_t)(x + 1u), (uint16_t)(y + 15u), 10, 2, C_TEXT);
-    }
-}
-
-static void draw_gen_param_chip(uint16_t x, uint16_t y, uint16_t w, uint8_t param, const char *value) {
-    uint8_t enabled = gen_param_available(param);
-    uint8_t active = enabled && ui.gen_param == param;
-    uint16_t chip_bg = active ? C_GEN : (enabled ? C_PANEL_2 : C_TOP);
-    uint16_t fg = active ? C_BG : (enabled ? C_MUTED : C_GRID);
-    const char *shown_value = enabled ? value : "--";
-    uint8_t unit = gen_freq_unit < GEN_FREQ_UNIT_COUNT ? gen_freq_unit : 0u;
-    char digits[5];
-
-    lcd_rect(x, y, w, 32, chip_bg);
-    lcd_rect(x, y, w, 2, C_GEN);
-    lcd_text((uint16_t)(x + 6u), (uint16_t)(y + 4u), gen_param_labels[param], fg, chip_bg, 1);
-    if (param == GEN_PARAM_FREQ && ui.gen_wave != SIGGEN_WAVE_ARBITRARY) {
-        uint16_t value_y = (uint16_t)(y + 15u);
-        uint16_t digit_x = (uint16_t)(x + 4u);
-        format_gen_freq_digits(digits);
-        for (uint8_t i = 0; i < GEN_FREQ_EDIT_DIGITS; ++i) {
-            uint16_t px = (uint16_t)(digit_x + i * 12u);
-            uint8_t selected = (uint8_t)(active && gen_freq_edit_pos == i);
-            draw_gen_editor_digit(px, value_y, digits[i], selected, fg, chip_bg);
-        }
-        gen_freq_draw_unit((uint16_t)(x + 54u), (uint16_t)(y + 12u), unit, fg, chip_bg,
-                           (uint8_t)(active && gen_freq_edit_pos == GEN_FREQ_EDIT_UNIT));
-        (void)shown_value;
-        return;
-    }
-    if (param == GEN_PARAM_DUTY && enabled && ui.gen_wave != SIGGEN_WAVE_ARBITRARY) {
-        char duty_digits[4];
-        uint16_t value_y = (uint16_t)(y + 15u);
-        uint16_t digit_x = (uint16_t)(x + 8u);
-        format_u16_3(gen_clamped_duty(), duty_digits);
-        for (uint8_t i = 0; i < GEN_DUTY_EDIT_DIGITS; ++i) {
-            uint16_t px = (uint16_t)(digit_x + i * 12u);
-            uint8_t selected = (uint8_t)(active && gen_freq_edit_pos == i);
-            draw_gen_editor_digit(px, value_y, duty_digits[i], selected, fg, chip_bg);
-        }
-        lcd_text((uint16_t)(x + 50u), (uint16_t)(y + 18u), "%", fg, chip_bg, 1);
-        (void)shown_value;
-        return;
-    }
-    if (param == GEN_PARAM_AMP && enabled) {
-        char amp_digits[3];
-        uint16_t value_y = (uint16_t)(y + 15u);
-        uint16_t digit_x = (uint16_t)(x + 15u);
-        format_u8_2(gen_clamped_amp_tenths(), amp_digits);
-        for (uint8_t i = 0; i < GEN_AMP_EDIT_DIGITS; ++i) {
-            uint16_t px = (uint16_t)(i == 0u ? digit_x : (uint16_t)(digit_x + 24u));
-            uint8_t selected = (uint8_t)(active && gen_freq_edit_pos == i);
-            draw_gen_editor_digit(px, value_y, amp_digits[i], selected, fg, chip_bg);
-        }
-        lcd_text((uint16_t)(digit_x + 14u), (uint16_t)(value_y + 8u), ".", fg, chip_bg, 1);
-        lcd_text((uint16_t)(x + 51u), (uint16_t)(y + 18u), "V", fg, chip_bg, 1);
-        (void)shown_value;
-        return;
-    }
-    lcd_text_center(x, (uint16_t)(y + 13u), w, shown_value, fg, chip_bg, 2);
-}
-
-static void draw_gen_param_row(uint16_t x, uint16_t y) {
-    uint8_t wave = ui.gen_wave < SIGGEN_WAVE_COUNT ? ui.gen_wave : SIGGEN_WAVE_SINE;
-    const char *freq_val = "";
-    const char *duty_val = "";
-    const char *amp_val = "";
-
-    if (wave == SIGGEN_WAVE_ARBITRARY) {
-        freq_val = arb_file_index < arb_file_count() ? arb_file_name(arb_file_index) : "NO FILE";
-        {
-            static char pts_buf[8];
-            uint16_t cnt;
-            uint16_t div;
-            uint8_t pos;
-            uint8_t started;
-
-            cnt = arb_sample_count;
-            if (cnt == 0) {
-                cnt = 1;
-            }
-            pos = 0;
-            started = 0;
-            div = 1000;
-            while (div > 0) {
-                uint8_t digit = (uint8_t)(cnt / div);
-                cnt %= div;
-                if (digit > 0 || started || div == 1) {
-                    started = 1;
-                    pts_buf[pos++] = (char)('0' + digit);
-                }
-                div /= 10;
-            }
-            if (pos >= 4) {
-                pts_buf[pos++] = 'p';
-                pts_buf[pos++] = 't';
-            } else {
-                pts_buf[pos++] = 'p';
-                pts_buf[pos++] = 't';
-                pts_buf[pos++] = 's';
-            }
-            pts_buf[pos] = 0;
-            duty_val = pts_buf;
-        }
-    }
-
-    draw_gen_param_chip(x, y, GEN_PARAM_CHIP_W, GEN_PARAM_WAVE, gen_wave_short_labels[wave]);
-    draw_gen_param_chip((uint16_t)(x + GEN_PARAM_CHIP_W + GEN_PARAM_CHIP_GAP),
-                        y,
-                        GEN_PARAM_CHIP_W,
-                        GEN_PARAM_FREQ,
-                        freq_val);
-    draw_gen_param_chip((uint16_t)(x + (GEN_PARAM_CHIP_W + GEN_PARAM_CHIP_GAP) * 2u),
-                        y,
-                        GEN_PARAM_CHIP_W,
-                        GEN_PARAM_DUTY,
-                        duty_val);
-    draw_gen_param_chip((uint16_t)(x + (GEN_PARAM_CHIP_W + GEN_PARAM_CHIP_GAP) * 3u),
-                        y,
-                        GEN_PARAM_CHIP_W,
-                        GEN_PARAM_AMP,
-                        amp_val);
-}
-
-static void draw_generator(void) {
-    lcd_rect(0, Y_BODY, LCD_WIDTH, H_BODY, C_BG);
-    draw_mode_tabs();
-    lcd_rect(10, 55, 303, 136, C_PANEL);
-    lcd_rect(10, 55, 5, 136, C_GEN);
-    lcd_text(22, 58, gen_wave_labels[ui.gen_wave], C_GEN, C_PANEL, 3);
-    draw_gen_wave_preview(22, 101, 204, 76, C_PANEL);
-    draw_gen_output_panel(GEN_OUTPUT_X, 101, GEN_OUTPUT_W, 76, C_PANEL);
-}
-
-static void ui_draw_gen_sweep_menu(void) {
-    if (!gen_sweep_menu_active) {
-        return;
-    }
-
-    const char *gen_sweep_mode_names[] = { "OFF", "LINEAR", "LOG" };
-    const char *gen_fm_mode_names[]    = { "OFF", "ON" };
-    const char *gen_fm_wave_names[]    = { "SINE", "TRIANGLE", "SQUARE" };
-
-    uint16_t box_x = 50;
-    uint16_t box_y = 40;
-    uint16_t box_w = 220;
-    uint16_t box_h = 160;
-
-
-    lcd_rect(box_x, box_y, box_w, box_h, RGB565(30, 30, 45)); 
-    lcd_frame(box_x, box_y, box_w, box_h, RGB565(255, 165, 0)); 
-
-    lcd_text(box_x + 10, box_y + 8, "SWEEP AND MODULATION", RGB565(255, 255, 255), RGB565(30, 30, 45), 1);
-    lcd_rect(box_x + 10, box_y + 20, box_w - 20, 1, RGB565(100, 100, 100)); 
-
-    uint16_t color_fg, color_bg;
-    uint16_t row_y;
-
-    row_y = box_y + 26;
-    color_bg = (gen_sweep_row_selected == 0) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = RGB565(255, 255, 255);
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "SWEEP MODE:", color_fg, color_bg, 1);
-    lcd_text(box_x + 110, row_y + 3, gen_sweep_mode_names[gen_sweep_mode], color_fg, color_bg, 1);
-
-    row_y = box_y + 44;
-    color_bg = (gen_sweep_row_selected == 1) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = (gen_sweep_mode) ? RGB565(255, 255, 255) : RGB565(120, 120, 120); 
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "SWEEP TIME:", color_fg, color_bg, 1);
-    
-    char sweep_digits[5];
-    sweep_digits[0] = (char)('0' + ((gen_sweep_ms / 1000) % 10));
-    sweep_digits[1] = (char)('0' + ((gen_sweep_ms / 100) % 10));
-    sweep_digits[2] = (char)('0' + ((gen_sweep_ms / 10) % 10));
-    sweep_digits[3] = (char)('0' + (gen_sweep_ms % 10));
-    sweep_digits[4] = '\0';
-    
-    if (ui_edit_digit_active && gen_sweep_row_selected == 1) {
-        for (uint8_t d = 0; d < 4u; ++d) {
-            uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-            char d_str[2] = { sweep_digits[d], '\0' };
-            if (d == ui_edit_digit_index) {
-                lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-            } else {
-                lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-            }
-        }
-    } else {
-        lcd_text(box_x + 110, row_y + 3, sweep_digits, color_fg, color_bg, 1);
-    }
-    lcd_text(box_x + 110 + (4 * 6) + 2, row_y + 3, "ms", color_fg, color_bg, 1);
-
-    row_y = box_y + 62;
-    color_bg = (gen_sweep_row_selected == 2) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = (gen_sweep_mode) ? RGB565(255, 255, 255) : RGB565(120, 120, 120); 
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "START FREQ:", color_fg, color_bg, 1);
-    
-    {
-        uint16_t start_display = (uint16_t)freq_clamp_display(siggen_sweep_start_hz, sweep_start_unit);
-        char start_digits[5];
-        start_digits[0] = (char)('0' + ((start_display / 1000u) % 10u));
-        start_digits[1] = (char)('0' + ((start_display / 100u) % 10u));
-        start_digits[2] = (char)('0' + ((start_display / 10u) % 10u));
-        start_digits[3] = (char)('0' + (start_display % 10u));
-        start_digits[4] = '\0';
-        
-        uint8_t start_edit = (uint8_t)(ui_edit_digit_active && gen_sweep_row_selected == 2);
-        if (start_edit) {
-            for (uint8_t d = 0; d < 4u; ++d) {
-                uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-                char d_str[2] = { start_digits[d], '\0' };
-                if (d == ui_edit_digit_index) {
-                    lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                    lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-                } else {
-                    lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-                }
-            }
-        } else {
-            lcd_text(box_x + 110, row_y + 3, start_digits, color_fg, color_bg, 1);
-        }
-        {
-            uint16_t ux = (uint16_t)(box_x + 110 + (4 * 6) + 2);
-            uint8_t uselected = (uint8_t)(start_edit && ui_edit_digit_index == 4u);
-            static const char * const sunit[] = {"Hz", "kHz", "MHz"};
-            uint8_t sunit_idx = sweep_start_unit < 3u ? sweep_start_unit : 0;
-            lcd_text(ux, row_y + 3, sunit[sunit_idx], uselected ? RGB565(0, 120, 240) : color_fg, uselected ? RGB565(255, 255, 255) : color_bg, 1);
-            if (uselected) {
-                lcd_rect(ux, (uint16_t)(row_y + 11), (uint16_t)(sunit_idx == 0u ? 10u : 16u), 2, RGB565(255, 255, 255));
-            }
-        }
-    }
-
-    row_y = box_y + 80;
-    color_bg = (gen_sweep_row_selected == 3) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = (gen_sweep_mode) ? RGB565(255, 255, 255) : RGB565(120, 120, 120); 
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "STOP FREQ:", color_fg, color_bg, 1);
-    
-    {
-        uint16_t stop_display = (uint16_t)freq_clamp_display(siggen_sweep_stop_hz, sweep_stop_unit);
-        char stop_digits[5];
-        stop_digits[0] = (char)('0' + ((stop_display / 1000u) % 10u));
-        stop_digits[1] = (char)('0' + ((stop_display / 100u) % 10u));
-        stop_digits[2] = (char)('0' + ((stop_display / 10u) % 10u));
-        stop_digits[3] = (char)('0' + (stop_display % 10u));
-        stop_digits[4] = '\0';
-        
-        uint8_t stop_edit = (uint8_t)(ui_edit_digit_active && gen_sweep_row_selected == 3);
-        if (stop_edit) {
-            for (uint8_t d = 0; d < 4u; ++d) {
-                uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-                char d_str[2] = { stop_digits[d], '\0' };
-                if (d == ui_edit_digit_index) {
-                    lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                    lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-                } else {
-                    lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-                }
-            }
-        } else {
-            lcd_text(box_x + 110, row_y + 3, stop_digits, color_fg, color_bg, 1);
-        }
-        {
-            uint16_t ux = (uint16_t)(box_x + 110 + (4 * 6) + 2);
-            uint8_t uselected = (uint8_t)(stop_edit && ui_edit_digit_index == 4u);
-            static const char * const sunit[] = {"Hz", "kHz", "MHz"};
-            uint8_t sunit_idx = sweep_stop_unit < 3u ? sweep_stop_unit : 0;
-            lcd_text(ux, row_y + 3, sunit[sunit_idx], uselected ? RGB565(0, 120, 240) : color_fg, uselected ? RGB565(255, 255, 255) : color_bg, 1);
-            if (uselected) {
-                lcd_rect(ux, (uint16_t)(row_y + 11), (uint16_t)(sunit_idx == 0u ? 10u : 16u), 2, RGB565(255, 255, 255));
-            }
-        }
-    }
-
-    row_y = box_y + 98;
-    color_bg = (gen_sweep_row_selected == 4) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = RGB565(255, 255, 255);
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "FM MODE:", color_fg, color_bg, 1);
-    lcd_text(box_x + 110, row_y + 3, gen_fm_mode_names[gen_fm_mode], color_fg, color_bg, 1);
-
-    row_y = box_y + 116;
-    color_bg = (gen_sweep_row_selected == 5) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = (gen_fm_mode) ? RGB565(255, 255, 255) : RGB565(120, 120, 120); 
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "FM WAVE:", color_fg, color_bg, 1);
-    lcd_text(box_x + 110, row_y + 3, gen_fm_wave_names[gen_fm_source], color_fg, color_bg, 1);
-
-    row_y = box_y + 134;
-    color_bg = (gen_sweep_row_selected == 6) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-    color_fg = (gen_fm_mode) ? RGB565(255, 255, 255) : RGB565(120, 120, 120); 
-    lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
-    lcd_text(box_x + 12, row_y + 3, "FM FREQ:", color_fg, color_bg, 1);
-    
-    {
-        uint16_t fm_display = (uint16_t)freq_clamp_display(gen_fm_freq_hz, fm_freq_unit);
-        char freq_digits[5];
-        freq_digits[0] = (char)('0' + ((fm_display / 1000u) % 10u));
-        freq_digits[1] = (char)('0' + ((fm_display / 100u) % 10u));
-        freq_digits[2] = (char)('0' + ((fm_display / 10u) % 10u));
-        freq_digits[3] = (char)('0' + (fm_display % 10u));
-        freq_digits[4] = '\0';
-        
-        uint8_t fm_edit = (uint8_t)(ui_edit_digit_active && gen_sweep_row_selected == 6);
-        if (fm_edit) {
-            for (uint8_t d = 0; d < 4u; ++d) {
-                uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-                char d_str[2] = { freq_digits[d], '\0' };
-                if (d == ui_edit_digit_index) {
-                    lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                    lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-                } else {
-                    lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-                }
-            }
-        } else {
-            lcd_text(box_x + 110, row_y + 3, freq_digits, color_fg, color_bg, 1);
-        }
-        {
-            uint16_t ux = (uint16_t)(box_x + 110 + (4 * 6) + 2);
-            uint8_t uselected = (uint8_t)(fm_edit && ui_edit_digit_index == 4u);
-            static const char * const funit[] = {"Hz", "kHz", "MHz"};
-            uint8_t funit_idx = fm_freq_unit < 3u ? fm_freq_unit : 0;
-            lcd_text(ux, row_y + 3, funit[funit_idx], uselected ? RGB565(0, 120, 240) : color_fg, uselected ? RGB565(255, 255, 255) : color_bg, 1);
-            if (uselected) {
-                lcd_rect(ux, (uint16_t)(row_y + 11), (uint16_t)(funit_idx == 0u ? 10u : 16u), 2, RGB565(255, 255, 255));
-            }
-        }
-    }
-}
-
-static void draw_generator_immersive(void) {
-    lcd_rect(0, 0, LCD_WIDTH, LCD_HEIGHT, C_BG);
-    draw_micro_status(6, 6, C_BG);
-    draw_battery_status_overlay(C_BG);
-    lcd_text(18, 31, gen_wave_labels[ui.gen_wave], C_GEN, C_BG, 3);
-    draw_gen_wave_preview(14, 68, 220, 123, C_BG);
-    draw_gen_output_panel(GEN_OUTPUT_X, 68, GEN_OUTPUT_W, 123, C_BG);
-    draw_gen_param_row(GEN_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-    ui_draw_gen_sweep_menu();
-}
-
-static uint16_t menu_item_color(uint8_t index) {
-    if (index == 1u) {
-        return C_MENU_SCOPE;
-    }
-    if (index == 2u) {
-        return C_MENU_GEN;
-    }
-    if (index == 3u) {
-        return C_MENU_SETTINGS;
-    }
-    return C_DMM;
-}
-
-static void draw_menu_icon(uint8_t index, uint16_t x, uint16_t y, uint16_t color, uint16_t bg) {
-    if (index == 0u) {
-        lcd_frame((uint16_t)(x + 2u), y, 42, 52, color);
-        lcd_rect((uint16_t)(x + 8u), (uint16_t)(y + 6u), 30, 13, bg);
-        lcd_frame((uint16_t)(x + 8u), (uint16_t)(y + 6u), 30, 13, color);
-        lcd_text((uint16_t)(x + 13u), (uint16_t)(y + 24u), "V", color, bg, 1);
-        lcd_text((uint16_t)(x + 25u), (uint16_t)(y + 24u), "OHM", color, bg, 1);
-        for (uint8_t i = 0; i < 4u; ++i) {
-            uint16_t px = (uint16_t)(x + 7u + i * 9u);
-            lcd_frame(px, (uint16_t)(y + 40u), 6, 6, color);
-            lcd_rect((uint16_t)(px + 2u), (uint16_t)(y + 42u), 2, 2, color);
-        }
-    } else if (index == 1u) {
-        lcd_text((uint16_t)(x + 1u), y, "CH1", C_CH1, bg, 1);
-        lcd_text((uint16_t)(x + 25u), y, "CH2", C_CH2, bg, 1);
-        lcd_line((int16_t)(x + 9u), (int16_t)(y + 11u), (int16_t)(x + 9u), (int16_t)(y + 17u), C_CH1);
-        lcd_line((int16_t)(x + 33u), (int16_t)(y + 11u), (int16_t)(x + 33u), (int16_t)(y + 17u), C_CH2);
-        lcd_line((int16_t)(x + 9u), (int16_t)(y + 17u), (int16_t)(x + 13u), (int16_t)(y + 13u), C_CH1);
-        lcd_line((int16_t)(x + 9u), (int16_t)(y + 17u), (int16_t)(x + 5u), (int16_t)(y + 13u), C_CH1);
-        lcd_line((int16_t)(x + 33u), (int16_t)(y + 17u), (int16_t)(x + 37u), (int16_t)(y + 13u), C_CH2);
-        lcd_line((int16_t)(x + 33u), (int16_t)(y + 17u), (int16_t)(x + 29u), (int16_t)(y + 13u), C_CH2);
-        lcd_frame(x, (uint16_t)(y + 18u), 46, 34, color);
-        for (uint16_t gx = (uint16_t)(x + 11u); gx < (uint16_t)(x + 44u); gx = (uint16_t)(gx + 11u)) {
-            lcd_rect(gx, (uint16_t)(y + 19u), 1, 32, C_GRID);
-        }
-        for (uint16_t gy = (uint16_t)(y + 27u); gy < (uint16_t)(y + 50u); gy = (uint16_t)(gy + 8u)) {
-            lcd_rect((uint16_t)(x + 1u), gy, 44, 1, C_GRID);
-        }
-        lcd_line((int16_t)(x + 4u), (int16_t)(y + 42u), (int16_t)(x + 12u), (int16_t)(y + 29u), C_CH1);
-        lcd_line((int16_t)(x + 12u), (int16_t)(y + 29u), (int16_t)(x + 22u), (int16_t)(y + 43u), C_CH1);
-        lcd_line((int16_t)(x + 22u), (int16_t)(y + 43u), (int16_t)(x + 32u), (int16_t)(y + 28u), C_CH1);
-        lcd_line((int16_t)(x + 32u), (int16_t)(y + 28u), (int16_t)(x + 42u), (int16_t)(y + 41u), C_CH1);
-    } else if (index == 2u) {
-        lcd_text((uint16_t)(x + 5u), y, "DDS", C_TEXT, bg, 1);
-        lcd_line((int16_t)(x + 38u), (int16_t)(y + 16u), (int16_t)(x + 38u), (int16_t)(y + 7u), C_TEXT);
-        lcd_line((int16_t)(x + 38u), (int16_t)(y + 7u), (int16_t)(x + 34u), (int16_t)(y + 11u), C_TEXT);
-        lcd_line((int16_t)(x + 38u), (int16_t)(y + 7u), (int16_t)(x + 42u), (int16_t)(y + 11u), C_TEXT);
-        lcd_frame(x, (uint16_t)(y + 18u), 46, 34, color);
-        lcd_line((int16_t)(x + 5u), (int16_t)(y + 43u), (int16_t)(x + 11u), (int16_t)(y + 43u), color);
-        lcd_line((int16_t)(x + 11u), (int16_t)(y + 43u), (int16_t)(x + 11u), (int16_t)(y + 30u), color);
-        lcd_line((int16_t)(x + 11u), (int16_t)(y + 30u), (int16_t)(x + 21u), (int16_t)(y + 30u), color);
-        lcd_line((int16_t)(x + 21u), (int16_t)(y + 30u), (int16_t)(x + 21u), (int16_t)(y + 43u), color);
-        lcd_line((int16_t)(x + 21u), (int16_t)(y + 43u), (int16_t)(x + 33u), (int16_t)(y + 43u), color);
-        lcd_line((int16_t)(x + 33u), (int16_t)(y + 43u), (int16_t)(x + 33u), (int16_t)(y + 30u), color);
-        lcd_line((int16_t)(x + 33u), (int16_t)(y + 30u), (int16_t)(x + 41u), (int16_t)(y + 30u), color);
-    } else {
-        static const int8_t outer[][2] = {
-            {19, 10}, {27, 10}, {28, 16}, {31, 17}, {36, 13}, {41, 18},
-            {37, 23}, {38, 26}, {43, 26}, {43, 30}, {38, 30}, {37, 33},
-            {41, 38}, {36, 43}, {31, 39}, {28, 40}, {27, 46}, {19, 46},
-            {18, 40}, {15, 39}, {10, 43}, {5, 38}, {9, 33}, {8, 30},
-            {3, 30}, {3, 26}, {8, 26}, {9, 23}, {5, 18}, {10, 13},
-            {15, 17}, {18, 16},
-        };
-        static const int8_t inner[][2] = {
-            {23, 20}, {28, 22}, {31, 25}, {32, 28}, {31, 31}, {28, 34},
-            {23, 36}, {18, 34}, {15, 31}, {14, 28}, {15, 25}, {18, 22},
-        };
-        for (uint8_t i = 0; i < (uint8_t)(sizeof(outer) / sizeof(outer[0])); ++i) {
-            uint8_t next = (uint8_t)((i + 1u) % (uint8_t)(sizeof(outer) / sizeof(outer[0])));
-            lcd_line((int16_t)(x + outer[i][0]), (int16_t)(y + outer[i][1]),
-                     (int16_t)(x + outer[next][0]), (int16_t)(y + outer[next][1]),
-                     color);
-        }
-        for (uint8_t i = 0; i < (uint8_t)(sizeof(inner) / sizeof(inner[0])); ++i) {
-            uint8_t next = (uint8_t)((i + 1u) % (uint8_t)(sizeof(inner) / sizeof(inner[0])));
-            lcd_line((int16_t)(x + inner[i][0]), (int16_t)(y + inner[i][1]),
-                     (int16_t)(x + inner[next][0]), (int16_t)(y + inner[next][1]),
-                     color);
-        }
-    }
-}
-
-static void draw_mode_menu_item(uint8_t index, uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
-    uint8_t selected = ui.menu_index == index;
-    uint16_t accent = menu_item_color(index);
-    uint16_t bg = selected ? C_PANEL_2 : C_PANEL;
-    uint16_t fg = selected ? C_TEXT : C_MUTED;
-
-    lcd_rect(x, y, w, h, bg);
-    lcd_frame(x, y, w, h, selected ? accent : C_GRID);
-    lcd_rect(x, y, w, 5, accent);
-    draw_menu_icon(index, (uint16_t)(x + (w - 46u) / 2u), (uint16_t)(y + 34u), selected ? accent : C_MUTED, bg);
-    if (index == 2u) {
-        lcd_text_center(x, (uint16_t)(y + h - 36u), w, "SIGNAL", fg, bg, 1);
-        lcd_text_center(x, (uint16_t)(y + h - 24u), w, "GENERATOR", fg, bg, 1);
-    } else {
-        lcd_text_center(x, (uint16_t)(y + h - 30u), w, menu_labels[index], fg, bg, 1);
-    }
-    if (selected) {
-        lcd_rect((uint16_t)(x + 8u), (uint16_t)(y + h - 11u), (uint16_t)(w - 16u), 4, accent);
-    }
-}
-
-static void draw_mode_menu(void) {
-    lcd_rect(0, 0, LCD_WIDTH, LCD_HEIGHT, C_BG);
-    draw_battery_status_overlay(C_BG);
-
-    lcd_text(14, 18, "MENU", C_TEXT, C_BG, 3);
-
-    draw_mode_menu_item(0, 6, 62, 74, 154);
-    draw_mode_menu_item(1, 86, 62, 74, 154);
-    draw_mode_menu_item(2, 166, 62, 74, 154);
-    draw_mode_menu_item(3, 246, 62, 68, 154);
-}
-
-static const char *startup_label(void) {
-    if (ui_settings.startup_screen == SETTINGS_START_MENU) {
-        return startup_labels[0];
-    }
-    if (ui_settings.startup_screen == SETTINGS_START_DMM) {
-        return startup_labels[1];
-    }
-    if (ui_settings.startup_screen == SETTINGS_START_SCOPE) {
-        return startup_labels[2];
-    }
-    if (ui_settings.startup_screen == SETTINGS_START_GEN) {
-        return startup_labels[3];
-    }
-    return startup_labels[1];
-}
-
-static const char *settings_value_text(uint8_t row, char out[12]) {
-    (void)out;
-    if (row == 0u) {
-        return beep_level_labels[ui_settings.beep_level];
-    }
-    if (row == 1u) {
-        return brightness_level_labels[ui_settings.brightness_level];
-    }
-    if (row == 2u) {
-        return startup_label();
-    }
-    if (row == 3u) {
-        uint8_t sleep = ui_settings.sleep_enabled < SETTINGS_SLEEP_COUNT ? ui_settings.sleep_enabled : 0u;
-        return sleep_labels[sleep];
-    }
-    return FIRMWARE_VERSION_TEXT;
-}
-
-static void draw_settings_tile(uint8_t row, uint16_t x, uint16_t y, uint16_t w, uint16_t h) {
-    char value[12];
-    uint8_t selectable = row < SETTINGS_SELECTABLE_COUNT;
-    uint8_t selected = selectable && ui.settings_row == row;
-    uint16_t accent = selectable ? menu_item_color(3) : C_GRID;
-    uint16_t bg = selected ? C_PANEL_2 : C_PANEL;
-    uint16_t label_color = selectable ? (selected ? C_TEXT : C_MUTED) : C_GRID;
-    uint16_t value_color = selectable ? (selected ? accent : C_TEXT) : C_MUTED;
-    const char *value_text = settings_value_text(row, value);
-    uint8_t value_scale = (row == 2u || lcd_text_width(value_text, 2) <= (uint16_t)(w - 10u)) ? 2u : 1u;
-    uint16_t value_y = (uint16_t)(y + (value_scale == 2u ? 28u : 34u));
-
-    lcd_rect(x, y, w, h, bg);
-    lcd_frame(x, y, w, h, selected ? accent : C_GRID);
-    lcd_rect(x, y, w, 4, accent);
-    lcd_text((uint16_t)(x + 8u), (uint16_t)(y + 8u), settings_row_labels[row], label_color, bg, 1);
-    lcd_text_center(x, value_y, w, value_text, value_color, bg, value_scale);
-    if (selected) {
-        lcd_rect((uint16_t)(x + 10u), (uint16_t)(y + h - 7u), (uint16_t)(w - 20u), 3, accent);
-    }
-}
-
-static void draw_settings_menu(void) {
-    lcd_rect(0, 0, LCD_WIDTH, LCD_HEIGHT, C_BG);
-    draw_battery_status_overlay(C_BG);
-
-    lcd_text(14, 18, "SETTINGS", C_TEXT, C_BG, 3);
-    for (uint8_t row = 0; row < SETTINGS_ROW_COUNT; ++row) {
-        uint8_t col = (uint8_t)(row % SETTINGS_GRID_COLUMNS);
-        uint8_t line = (uint8_t)(row / SETTINGS_GRID_COLUMNS);
-        draw_settings_tile(row,
-                           (uint16_t)(8u + col * 105u),
-                           (uint16_t)(72u + line * 66u),
-                           98,
-                           56);
-    }
-}
-
 typedef enum {
     UI_RENDER_FULL,
     UI_RENDER_MODE_CONTENT,
@@ -7150,49 +6037,301 @@ typedef enum {
 
 static ui_render_job_t current_render_job;
 
-static void ui_draw_full_scene(void) {
-    if (!ui.chrome_visible) {
-        if (ui.mode == UI_MODE_SCOPE) {
-            draw_scope_immersive();
-        } else if (ui.mode == UI_MODE_GEN) {
-            draw_generator_immersive();
-        } else {
-            draw_dmm_immersive();
-        }
+// ===========================================================================
+// Redesigned screens (ui_screens.c): view builders + thin wrappers that keep
+// the historical draw_* names used by the key handlers and render jobs.
+// ===========================================================================
+
+static scr_status_t ui_build_status(void) {
+    scr_status_t s;
+    s.mode = ui.mode == UI_MODE_SCOPE ? SCR_MODE_SCOPE : (ui.mode == UI_MODE_GEN ? SCR_MODE_GEN : SCR_MODE_DMM);
+    s.battery_pct = battery_percent();
+    s.charging = battery_is_charging();
+    s.battery_low = battery_low_alert();
+    s.blink_on = ui.battery_blink_on;
+    s.gen_active = (uint8_t)(gen_running || gen_output_applied);
+    s.sweep_active = (uint8_t)(gen_running && gen_sweep_mode != 0u);
+    s.fm_active = (uint8_t)(gen_running && gen_fm_mode != 0u);
+    s.math_active = scope_math_mode ? 1u : 0u;
+    s.fft_kind = (scope_fft_src == 1u || scope_fft_src == 2u) ? 1u
+                 : (scope_fft_src == 3u ? 2u : (scope_fft_src == 4u ? 3u : 0u));
+    return s;
+}
+
+static uint8_t dmm_alert_kind(void) {
+    uint8_t warning = dmm_voltage_warning_level();
+    if (dmm_live_wire_detected()) {
+        return SCR_ALERT_LIVE_WIRE;
+    }
+    if (warning >= 2u) {
+        return SCR_ALERT_DANGER_V;
+    }
+    if (warning) {
+        return SCR_ALERT_HIGH_V;
+    }
+    if (dmm_current_mode()) {
+        return dmm_high_current_mode() ? SCR_ALERT_USE_HI_JACK : SCR_ALERT_USE_LO_JACK;
+    }
+    return SCR_ALERT_NONE;
+}
+
+static void format_fixed_decimal(int32_t value, uint8_t decimals, char out[12]) {
+    char digits[12];
+    uint8_t n = 0;
+    uint8_t pos = 0;
+    uint32_t abs_value = value < 0 ? (uint32_t)(-value) : (uint32_t)value;
+
+    if (abs_value > 99999999u) {
+        ui_text_copy(out, value < 0 ? "-OVER" : "OVER", 12);
         return;
     }
-
-    draw_header();
-    if (ui.mode == UI_MODE_SCOPE) {
-        draw_scope();
-    } else if (ui.mode == UI_MODE_GEN) {
-        draw_generator();
-    } else {
-        draw_dmm();
+    do {
+        digits[n++] = (char)('0' + abs_value % 10u);
+        abs_value /= 10u;
+    } while (abs_value && n < 11u);
+    while (n <= decimals) {
+        digits[n++] = '0';
     }
+    if (value < 0) {
+        out[pos++] = '-';
+    }
+    while (n > 0u && pos < 11u) {
+        --n;
+        out[pos++] = digits[n];
+        if (n == decimals && decimals && pos < 11u) {
+            out[pos++] = '.';
+        }
+    }
+    out[pos] = 0;
+}
+
+static char dmm_stat_text[3][12];
+static char dmm_rel_ref_text[20];
+
+static const char *dmm_value_for_view(void) {
+    const char *v = dmm_display_value();
+    if (ui_text_equal(v, "OPEN")) {
+        return tr(STR_OPEN);
+    }
+    if (ui_text_equal(v, "LIVE")) {
+        return tr(STR_LIVE);
+    }
+    return v;
+}
+
+static void dmm_build_view(scr_dmm_view_t *v) {
+    v->status = ui_build_status();
+    v->chrome = ui.chrome_visible;
+    v->show_softkeys = 1;
+    v->mode = ui.dmm_mode < DMM_MODE_COUNT ? ui.dmm_mode : 0u;
+    v->value = dmm_value_for_view();
+    v->unit = dmm_display_unit();
+    v->hold = dmm_hold_active;
+    v->rel = dmm_rel_active;
+    v->rel_ref = 0;
+    if (dmm_rel_active) {
+        ui_text_copy(dmm_rel_ref_text, dmm_rel_ref_value, sizeof(dmm_rel_ref_text));
+        if (dmm_rel_unit[0] && !ui_text_equal(dmm_rel_ref_value, "-----") && !ui_text_equal(dmm_rel_ref_value, "RANGE")) {
+            ui_text_append(dmm_rel_ref_text, " ", sizeof(dmm_rel_ref_text));
+            ui_text_append(dmm_rel_ref_text, dmm_rel_unit, sizeof(dmm_rel_ref_text));
+        }
+        v->rel_ref = dmm_rel_ref_text;
+    }
+    v->auto_range = dmm_auto_range_display();
+    v->alert = dmm_alert_kind();
+    v->stats_valid = (uint8_t)(dmm_stats.valid && dmm_stats.count > 1u);
+    if (v->stats_valid) {
+        format_fixed_decimal(dmm_stats.min_value, dmm_stats.decimals, dmm_stat_text[0]);
+        format_fixed_decimal(dmm_stats.avg_value, dmm_stats.decimals, dmm_stat_text[1]);
+        format_fixed_decimal(dmm_stats.max_value, dmm_stats.decimals, dmm_stat_text[2]);
+    }
+    v->stat_min = dmm_stat_text[0];
+    v->stat_avg = dmm_stat_text[1];
+    v->stat_max = dmm_stat_text[2];
+    v->stat_count = dmm_stats.count;
+}
+
+static void draw_dmm_panel(void) {
+    scr_dmm_view_t v;
+    dmm_build_view(&v);
+    scr_dmm_panel(&v);
+}
+
+static void draw_dmm_softkeys(void) {
+    scr_dmm_view_t v;
+    dmm_build_view(&v);
+    scr_dmm_softkeys(&v);
+}
+
+static void draw_dmm_screen(void) {
+    scr_dmm_view_t v;
+    dmm_build_view(&v);
+    scr_dmm(&v);
+}
+
+static void format_4_digits(uint32_t value, char out[5]) {
+    if (value > 9999u) {
+        value = 9999u;
+    }
+    out[0] = (char)('0' + (value / 1000u) % 10u);
+    out[1] = (char)('0' + (value / 100u) % 10u);
+    out[2] = (char)('0' + (value / 10u) % 10u);
+    out[3] = (char)('0' + value % 10u);
+    out[4] = 0;
+}
+
+static void gen_build_view(scr_gen_view_t *v) {
+    static char arb_pts[8];
+    uint8_t wave = ui.gen_wave < SIGGEN_WAVE_COUNT ? ui.gen_wave : (uint8_t)SIGGEN_WAVE_SINE;
+
+    v->status = ui_build_status();
+    v->chrome = ui.chrome_visible;
+    v->show_softkeys = 1;
+    v->wave = wave;
+    v->running = ui.running;
+    v->param = ui.gen_param < GEN_PARAM_COUNT ? ui.gen_param : (uint8_t)GEN_PARAM_FREQ;
+    v->edit_pos = gen_freq_edit_pos;
+    format_gen_freq_digits(v->freq_digits);
+    v->freq_unit = gen_freq_unit < GEN_FREQ_UNIT_COUNT ? gen_freq_unit : 0u;
+    v->duty_enabled = gen_param_available(GEN_PARAM_DUTY);
+    format_u16_3(gen_clamped_duty(), v->duty_digits);
+    format_u8_2(gen_clamped_amp_tenths(), v->amp_digits);
+    v->arb_name = 0;
+    v->arb_points = 0;
+    if (wave == SIGGEN_WAVE_ARBITRARY) {
+        v->arb_name = arb_file_index < arb_file_count() ? arb_file_name(arb_file_index) : 0;
+        scope_format_u32(arb_pts, arb_sample_count);
+        v->arb_points = arb_pts;
+    }
+    v->preview = gen_wave_preview_y;
+    v->sweep_menu = gen_sweep_menu_active;
+    v->sweep_row = gen_sweep_row_selected;
+    v->sweep_edit = ui_edit_digit_active;
+    v->sweep_edit_index = ui_edit_digit_index;
+    v->sweep_mode = gen_sweep_mode;
+    format_4_digits(gen_sweep_ms, v->sweep_ms);
+    format_4_digits(freq_clamp_display(siggen_sweep_start_hz, sweep_start_unit), v->sweep_start);
+    v->sweep_start_unit = sweep_start_unit;
+    format_4_digits(freq_clamp_display(siggen_sweep_stop_hz, sweep_stop_unit), v->sweep_stop);
+    v->sweep_stop_unit = sweep_stop_unit;
+    v->fm_mode = gen_fm_mode;
+    v->fm_source = gen_fm_source;
+    format_4_digits(freq_clamp_display(gen_fm_freq_hz, fm_freq_unit), v->fm_freq);
+    v->fm_unit = fm_freq_unit;
+}
+
+static void draw_gen_param_row(uint16_t x, uint16_t y) {
+    scr_gen_view_t v;
+    (void)x;
+    (void)y;
+    gen_build_view(&v);
+    scr_gen_params(&v);
+}
+
+static void draw_generator(void) {
+    scr_gen_view_t v;
+    gen_build_view(&v);
+    scr_gen(&v);
+}
+
+static void draw_gen_preview_and_params(void) {
+    scr_gen_view_t v;
+    gen_build_view(&v);
+    scr_gen_preview(&v);
+    scr_gen_params(&v);
+    scr_gen_sweep_menu(&v);
+}
+
+static void draw_mode_menu(void) {
+    scr_menu_view_t v;
+    v.status = ui_build_status();
+    v.selected = ui.menu_index < 4u ? ui.menu_index : 0u;
+    scr_menu(&v);
+}
+
+static void draw_settings_menu(void) {
+    scr_settings_view_t v;
+    v.status = ui_build_status();
+    v.selected = ui.settings_row < SETTINGS_SELECTABLE_COUNT ? ui.settings_row : 0u;
+    v.beep_level = ui_settings.beep_level;
+    v.brightness_level = ui_settings.brightness_level;
+    v.startup_screen = ui_settings.startup_screen;
+    v.sleep_mode = ui_settings.sleep_enabled;
+    v.language = ui_settings.language;
+    v.version = FIRMWARE_VERSION_TEXT;
+    v.hw_target = HW_TARGET_NAME;
+    scr_settings(&v);
+}
+
+static void draw_fw_update_overlay(uint16_t bg) {
+    fw_update_status_t status;
+    scr_fw_view_t v;
+
+    (void)bg;
+    fw_update_status(&status);
+    if (status.state == FW_UPDATE_STATE_IDLE) {
+        return;
+    }
+    v.state = status.state;
+    v.error = status.error;
+    v.kbytes = status.bytes / 1024u;
+    scr_fw_overlay(&v);
+}
+
+static void draw_screenshot_overlay(uint16_t bg) {
+    (void)bg;
+    if (!ui.screenshot_overlay_ms) {
+        return;
+    }
+    scr_screenshot_overlay(ui.screenshot_state == SCREENSHOT_STATE_SAVING ? 0u
+                           : (ui.screenshot_state == SCREENSHOT_STATE_OK ? 1u : 2u));
+}
+
+static void draw_softkeys(void) {
+    if (ui.mode == UI_MODE_DMM) {
+        draw_dmm_softkeys();
+        return;
+    }
+    if (ui.mode == UI_MODE_GEN) {
+        draw_gen_param_row(0, 0);
+        return;
+    }
+    lcd_rect(0, Y_SOFT, LCD_WIDTH, H_SOFT, C_BG);
+    if (ui.scope_move_mode) {
+        draw_scope_move_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+    } else if (ui.scope_cursor_menu) {
+        draw_scope_cursor_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+    } else if (ui.scope_channel_menu) {
+        draw_scope_channel_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+    } else if (ui.scope_trigger_menu) {
+        draw_scope_trigger_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+    } else if (ui.scope_measure_menu) {
+        draw_scope_measure_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+    } else {
+        draw_scope_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+    }
+}
+
+static void ui_draw_full_scene(void) {
+    if (ui.mode == UI_MODE_DMM) {
+        draw_dmm_screen();
+        return;
+    }
+    if (ui.mode == UI_MODE_GEN) {
+        draw_generator();
+        return;
+    }
+    if (!ui.chrome_visible) {
+        draw_scope_immersive();
+        return;
+    }
+    draw_header();
+    draw_scope();
     draw_softkeys();
 }
 
 static void ui_draw_mode_content_scene(void) {
-    if (!ui.chrome_visible) {
-        if (ui.mode == UI_MODE_SCOPE) {
-            draw_scope_immersive();
-        } else if (ui.mode == UI_MODE_GEN) {
-            draw_generator_immersive();
-        } else {
-            draw_dmm_immersive();
-        }
-        return;
-    }
-
-    if (ui.mode == UI_MODE_SCOPE) {
-        draw_scope();
-    } else if (ui.mode == UI_MODE_GEN) {
-        draw_generator();
-    } else {
-        draw_dmm();
-    }
-    draw_softkeys();
+    ui_draw_full_scene();
 }
 
 static void ui_draw_local_change_scene(void) {
@@ -7200,14 +6339,8 @@ static void ui_draw_local_change_scene(void) {
         ui_draw_mode_content_scene();
         return;
     }
-
-    if (ui.chrome_visible) {
-        draw_dmm_panel();
-        draw_softkeys();
-    } else {
-        draw_dmm_immersive_panel();
-        draw_dmm_softkeys();
-    }
+    draw_dmm_panel();
+    draw_dmm_softkeys();
 }
 
 static void ui_draw_dmm_reading_scene(void) {
@@ -7215,22 +6348,44 @@ static void ui_draw_dmm_reading_scene(void) {
         ui_draw_mode_content_scene();
         return;
     }
-
-    if (ui.chrome_visible) {
-        draw_dmm_panel();
-    } else {
-        draw_dmm_immersive_panel();
-    }
+    draw_dmm_panel();
 }
 
 static void ui_draw_battery_status_scene(void) {
-    if (ui.chrome_visible) {
-        draw_battery_status_header();
-    } else if (ui.mode == UI_MODE_SCOPE) {
-        draw_battery_status_overlay(RGB565(4, 8, 11));
-    } else {
-        draw_battery_status_overlay(C_BG);
+    if (ui.mode == UI_MODE_SCOPE) {
+        if (ui.chrome_visible) {
+            draw_battery_status_header();
+        } else {
+            draw_battery_status_overlay(RGB565(4, 8, 11));
+        }
+        return;
     }
+    {
+        scr_status_t s = ui_build_status();
+        uint16_t accent = ui.mode == UI_MODE_GEN ? TH_ACCENT_GEN : TH_ACCENT_DMM;
+        const char *title = ui.mode == UI_MODE_GEN ? tr(STR_SIGNAL_GENERATOR) : tr(STR_MULTIMETER);
+        if (ui.chrome_visible) {
+            scr_header_status_only(&s);
+        } else {
+            scr_micro_status(&s, title, accent);
+        }
+    }
+}
+
+static void ui_draw_gen_params_scene(void) {
+    if (ui.mode != UI_MODE_GEN) {
+        ui_draw_local_change_scene();
+        return;
+    }
+    draw_gen_param_row(0, 0);
+}
+
+static void ui_draw_gen_preview_params_scene(void) {
+    if (ui.mode != UI_MODE_GEN) {
+        ui_draw_local_change_scene();
+        return;
+    }
+    draw_gen_preview_and_params();
 }
 
 static void ui_draw_scope_frame_scene(void) {
@@ -7241,32 +6396,6 @@ static void ui_draw_scope_frame_scene(void) {
     } else {
         draw_scope_immersive();
     }
-}
-
-static void ui_draw_gen_params_scene(void) {
-    if (ui.mode != UI_MODE_GEN) {
-        ui_draw_local_change_scene();
-        return;
-    }
-    draw_gen_param_row(GEN_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
-}
-
-static void ui_draw_gen_preview_params_scene(void) {
-    if (ui.mode != UI_MODE_GEN) {
-        ui_draw_local_change_scene();
-        return;
-    }
-    if (ui.chrome_visible) {
-        lcd_rect(10, 55, 220, 136, C_PANEL);
-        lcd_rect(10, 55, 5, 136, C_GEN);
-        lcd_text(22, 58, gen_wave_labels[ui.gen_wave], C_GEN, C_PANEL, 3);
-        draw_gen_wave_preview(22, 101, 204, 76, C_PANEL);
-    } else {
-        lcd_rect(14, 31, 220, 160, C_BG);
-        lcd_text(18, 31, gen_wave_labels[ui.gen_wave], C_GEN, C_BG, 3);
-        draw_gen_wave_preview(14, 68, 220, 123, C_BG);
-    }
-    draw_gen_param_row(GEN_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
 }
 
 static void ui_render_dispatch(void *ctx) {
@@ -7461,6 +6590,7 @@ void ui_init(void) {
     battery_update();
     (void)settings_load(&saved);
     ui_settings_copy(&ui_settings, &saved);
+    i18n_set_language(ui_settings.language);
 
     start_in_menu = ui_settings.startup_screen == SETTINGS_START_MENU ? 1u : 0u;
 
@@ -9385,6 +8515,9 @@ static void settings_adjust_current(int8_t dir) {
         cycle_u8(&ui_settings.sleep_enabled, SETTINGS_SLEEP_COUNT, dir);
         ui.sleep_ms = 0;
         ui.sleep_due = 0;
+    } else if (ui.settings_row == 4u) {
+        cycle_u8(&ui_settings.language, SETTINGS_LANGUAGE_COUNT, dir);
+        i18n_set_language(ui_settings.language);
     } else {
         (void)dir;
         changed = 0;

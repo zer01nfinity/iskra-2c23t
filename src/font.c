@@ -2,12 +2,16 @@
 
 #include <stdint.h>
 
+// ---------------------------------------------------------------------------
+// Legacy 5x7 column font (still used by the oscilloscope screen).
+// ---------------------------------------------------------------------------
+
 typedef struct {
     char c;
     uint8_t col[5];
-} glyph_t;
+} glyph5x7_t;
 
-static const glyph_t glyphs[] = {
+static const glyph5x7_t glyphs5x7[] = {
     {' ', {0x00,0x00,0x00,0x00,0x00}},
     {'-', {0x08,0x08,0x08,0x08,0x08}},
     {'.', {0x00,0x60,0x60,0x00,0x00}},
@@ -58,10 +62,82 @@ const uint8_t *font5x7_get(char c) {
         c = (char)(c - ('a' - 'A'));
     }
 
-    for (uint32_t i = 0; i < sizeof(glyphs) / sizeof(glyphs[0]); ++i) {
-        if (glyphs[i].c == c) {
-            return glyphs[i].col;
+    for (uint32_t i = 0; i < sizeof(glyphs5x7) / sizeof(glyphs5x7[0]); ++i) {
+        if (glyphs5x7[i].c == c) {
+            return glyphs5x7[i].col;
         }
     }
-    return glyphs[0].col;
+    return glyphs5x7[0].col;
+}
+
+// ---------------------------------------------------------------------------
+// UTF-8 + packed bitmap fonts
+// ---------------------------------------------------------------------------
+
+uint32_t utf8_next(const char **s) {
+    const uint8_t *p = (const uint8_t *)*s;
+    uint8_t b0 = p[0];
+    uint32_t cp;
+    uint8_t len;
+
+    if (b0 < 0x80u) {
+        *s += 1;
+        return b0;
+    }
+    if ((b0 & 0xE0u) == 0xC0u) {
+        cp = b0 & 0x1Fu;
+        len = 2;
+    } else if ((b0 & 0xF0u) == 0xE0u) {
+        cp = b0 & 0x0Fu;
+        len = 3;
+    } else if ((b0 & 0xF8u) == 0xF0u) {
+        cp = b0 & 0x07u;
+        len = 4;
+    } else {
+        *s += 1;
+        return '?';
+    }
+    for (uint8_t i = 1; i < len; ++i) {
+        if ((p[i] & 0xC0u) != 0x80u) {
+            *s += 1;
+            return '?';
+        }
+        cp = (cp << 6) | (p[i] & 0x3Fu);
+    }
+    *s += len;
+    return cp;
+}
+
+uint16_t utf8_length(const char *s) {
+    uint16_t n = 0;
+    while (*s) {
+        (void)utf8_next(&s);
+        ++n;
+    }
+    return n;
+}
+
+const uint8_t *font_glyph(const font_t *font, uint32_t cp) {
+    uint32_t index = 0;
+    uint8_t found = 0;
+
+    for (uint8_t i = 0; i < font->range_count; ++i) {
+        const font_range_t *r = &font->ranges[i];
+        if (cp >= r->first && cp <= r->last) {
+            index = (uint32_t)r->glyph_index + (cp - r->first);
+            found = 1;
+            break;
+        }
+    }
+    if (!found) {
+        // Fall back to '?' when present, otherwise the first glyph (space).
+        for (uint8_t i = 0; i < font->range_count; ++i) {
+            const font_range_t *r = &font->ranges[i];
+            if ('?' >= r->first && '?' <= r->last) {
+                index = (uint32_t)r->glyph_index + ('?' - r->first);
+                break;
+            }
+        }
+    }
+    return font->bits + index * font->bytes_per_glyph;
 }
