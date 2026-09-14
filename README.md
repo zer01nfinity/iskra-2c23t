@@ -6,6 +6,27 @@ The goal of this repository is to provide an open, improved firmware base for th
 
 This firmware is still under active development. Use it at your own risk.
 
+## This fork: engineering UI, Ukrainian language, macOS flashing
+
+This branch (`engineering-ui`) reworks every screen except the oscilloscope:
+
+- **Engineering-panel look**: dark slate palette, thin frames with corner ticks, amber/violet
+  accents per instrument, anti-aliased PT Mono fonts (Latin + Cyrillic, SIL OFL).
+- **Multimeter**: large reading with pretty units (kΩ, µF, °C), range indicator, HOLD/REL tags,
+  MIN/AVG/MAX statistics row, colour-coded high-voltage warnings.
+- **Signal generator**: graticule waveform preview, output block with LED and frequency/amplitude
+  summary, digit-editor chips, redesigned sweep/FM dialog.
+- **Menu and settings** with key hints; new **LANGUAGE** setting (English, Українська), stored in
+  flash. Strings live in `src/i18n.c` — adding a language is one more table.
+- **Flash budget**: the FPGA bitstreams are stored run-length encoded (`fpga/*.bin` packed at build
+  time by `tools/bitstream_rle.py`), which freed ~90 KB on the HW4.0 target.
+- **Host preview**: `make -C tools/preview` renders every screen to `tools/preview/out/*.png` with
+  the real drawing code, so the design can be iterated without flashing.
+- **macOS flashing**: `python3 scripts/flash_macos.py dist/F2C23T-<ver>-HW4.0-08007000.bin` writes
+  the image through the stock bootloader without the AppleDouble `._` files that break Finder copies.
+
+Build both targets with `make release`; fonts are regenerated with `python3 tools/gen_font.py`.
+
 ## Screenshots
 
 | | | |
