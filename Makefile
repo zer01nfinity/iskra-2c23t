@@ -56,13 +56,21 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/ui.c src/main.c src/fft.c src/arb_csv.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_rle.c
 ifeq ($(HW_TARGET_HW40),1)
-SRCS += src/fpga_bitstream_hw4.c
+BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
-SRCS += src/fpga_bitstream.c
+BITSTREAM_BIN := fpga/bitstream_lt_hw4.bin
 endif
-OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(SRCS))
+OBJS := $(patsubst src/%.c,$(BUILD)/%.o,$(SRCS)) $(BUILD)/fpga_bitstream_gen.o
+
+# The FPGA bitstream is run-length encoded at build time (saves ~90 KB of flash).
+$(BUILD)/fpga_bitstream_gen.c: $(BITSTREAM_BIN) tools/bitstream_rle.py
+	@mkdir -p $(BUILD)
+	python3 tools/bitstream_rle.py pack $< $@
+
+$(BUILD)/fpga_bitstream_gen.o: $(BUILD)/fpga_bitstream_gen.c
+	$(CLANG) $(CFLAGS) -c $< -o $@
 
 .PHONY: all clean clean-dist release release-lt-hw4 release-hw4
 
