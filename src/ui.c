@@ -6055,7 +6055,7 @@ static void dmm_build_view(scr_dmm_view_t *v) {
         v->diode_class = meter_diode_class(dmm_value_fixed_units(), dmm_unit_text());
     }
     v->db_valid = 0;
-    if ((ui.dmm_mode == DMM_MODE_ACV || ui.dmm_mode == DMM_MODE_AUTO) && !dmm_hold_active && !dmm_rel_active &&
+    if (ui.dmm_mode == DMM_MODE_ACV && !dmm_hold_active && !dmm_rel_active &&
         dmm_value_is_numeric() && dmm_reading_is_real()) {
         int32_t dbv;
         int32_t dbu;

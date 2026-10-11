@@ -190,7 +190,7 @@ clean:
 	rm -rf $(BUILD_ROOT)
 
 clean-dist:
-	rm -rf $(DIST)
+	rm -f $(DIST)/*.bin   # keeps $(DIST)/rollback/
 
 release: clean-dist
 	$(MAKE) release-lt-hw4

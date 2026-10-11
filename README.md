@@ -8,24 +8,30 @@ This firmware is still under active development. Use it at your own risk.
 
 ## This fork: engineering UI, Ukrainian language, macOS flashing
 
-This branch (`engineering-ui`) reworks every screen except the oscilloscope:
+Branch `engineering-ui`, based on upstream v2026.10.1. Everything except the oscilloscope
+screen is reworked:
 
-- **Engineering-panel look**: dark slate palette, thin frames with corner ticks, amber/violet
-  accents per instrument, anti-aliased PT Mono fonts (Latin + Cyrillic, SIL OFL).
-- **Multimeter**: large reading with pretty units (kΩ, µF, °C), range indicator, HOLD/REL tags,
-  MIN/AVG/MAX statistics row, colour-coded high-voltage warnings.
-- **Signal generator**: graticule waveform preview, output block with LED and frequency/amplitude
-  summary, digit-editor chips, redesigned sweep/FM dialog.
-- **Menu and settings** with key hints; new **LANGUAGE** setting (English, Українська), stored in
-  flash. Strings live in `src/i18n.c` — adding a language is one more table.
-- **Flash budget**: the FPGA bitstreams are stored run-length encoded (`fpga/*.bin` packed at build
-  time by `tools/bitstream_rle.py`), which freed ~90 KB on the HW4.0 target.
-- **Host preview**: `make -C tools/preview` renders every screen to `tools/preview/out/*.png` with
-  the real drawing code, so the design can be iterated without flashing.
-- **macOS flashing**: `python3 scripts/flash_macos.py dist/F2C23T-<ver>-HW4.0-08007000.bin` writes
-  the image through the stock bootloader without the AppleDouble `._` files that break Finder copies.
+- **Engineering-panel look** with anti-aliased PT Mono fonts (Latin + Cyrillic, SIL OFL);
+  **English / Українська** selectable in Settings and stored in flash.
+- **Multimeter**
+  - shows exactly the digits the meter chip reports (no stock-style `.0` / zero padding);
+  - **CH1 locks the range** (unit and decimals fixed, `OL` beyond it), **CH2 resets** MIN/AVG/MAX;
+  - statistics follow the chip through mV/V autoranging instead of restarting;
+  - **dBV / dBu** in AC voltage; continuity turns the panel green; diode test names the junction
+    (Schottky / silicon / two junctions / LED) and chirps with a different pitch per type;
+  - returns to the last used function (never to a current range).
+- **Generator**: digit editors auto-repeat with a three-stage acceleration ramp; the DDS is
+  updated once the value settles. Frequency and settings persist across power cycles.
+- **Scope data export**: long SAVE in the oscilloscope stores `IMG_nn.BMP` and `WAV_nn.CSV`
+  (`index,time_us,ch1_mV,ch2_mV`, 2048 samples).
+- **Settings** list with BEEP, BRIGHTNESS, START, AUTO SLEEP, LANGUAGE, BOOTLOADER export, FIRMWARE.
+- **Flash budget** (HW4.0): FPGA bitstream stored as raw DEFLATE (115 KB → 14 KB), glyphs cropped
+  to their ink box, `-Oz` for UI-only units → 161 KB used, ~68 KB free.
 
-Build both targets with `make release`; fonts are regenerated with `python3 tools/gen_font.py`.
+Tooling: `make test` (host regression tests incl. meter, inflate, CSV), `make -C tools/preview`
+(renders every redesigned screen to PNG), `python3 tools/gen_font.py` (fonts),
+`python3 scripts/flash_macos.py <image>` (flash through the stock bootloader from macOS;
+needs sudo / Touch ID). Known-good images for rollback live in `dist/rollback/`.
 
 ## Screenshots
 
