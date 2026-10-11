@@ -199,6 +199,7 @@ def mtools_inject(image_path: Path, firmware: Path, dest_name: str):
 
 
 USE_DIALOG = False
+WAIT_SECONDS = WAIT_FOR_IAP_S
 
 
 def run_privileged(argv):
@@ -283,7 +284,7 @@ def flash(firmware: Path, dry_run: bool):
     if not dry_run and not shutil.which("mcopy"):
         die("mtools not found — install with: brew install mtools")
 
-    iap = wait_for_iap(WAIT_FOR_IAP_S)
+    iap = wait_for_iap(WAIT_SECONDS)
     if not iap:
         die("bootloader volume never appeared. Hold MENU, press Power, keep USB connected.")
     dev, info = iap
@@ -363,11 +364,14 @@ def main():
     ap.add_argument("firmware", nargs="?", type=Path, help="F2C23T*.bin to flash")
     ap.add_argument("--dry-run", action="store_true", help="compute changed sectors only")
     ap.add_argument("--status", action="store_true", help="report device mode and exit")
+    ap.add_argument("--wait", type=int, default=WAIT_FOR_IAP_S,
+                    help="seconds to wait for bootloader mode (default %(default)s)")
     ap.add_argument("--dialog", action="store_true",
                     help="use the macOS authorization window instead of sudo")
     args = ap.parse_args()
-    global USE_DIALOG
+    global USE_DIALOG, WAIT_SECONDS
     USE_DIALOG = args.dialog
+    WAIT_SECONDS = args.wait
     if sys.platform != "darwin":
         die("this script targets macOS; on Linux use: mcopy -o -i /dev/sdX fw.bin ::/")
     if args.status or not args.firmware:
