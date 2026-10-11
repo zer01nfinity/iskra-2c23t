@@ -43,6 +43,8 @@ void ui_remote_stats(ui_remote_stats_t *st) {
     strcpy(st->min, "1.000"); strcpy(st->avg, "1.500"); strcpy(st->max, "2.000");
 }
 void ui_remote_stats_reset(void) { stats_reset = 1; }
+static uint8_t flags[3];
+uint8_t ui_remote_meter_flag(uint8_t flag, uint8_t on) { flags[flag] = on; return 1; }
 void ui_remote_gen(ui_remote_gen_t *g) { *g = gen; }
 uint8_t ui_remote_set_gen(const ui_remote_gen_t *in, uint8_t fields) {
     if ((fields & UI_REMOTE_GEN_FREQ) && (in->freq_hz < 1 || in->freq_hz > 2000000)) return 0;
@@ -93,6 +95,13 @@ int main(void) {
     assert(!strcmp(run("MEAS:STAT?"), "1.000 1.500 2.000 V 42\n"));
     assert(!strcmp(run("MEAS:STAT:RESET"), "OK\n") && stats_reset);
 
+    screen = UI_REMOTE_DMM;
+    assert(!strcmp(run("MEAS:ALL?"), "12.345;V;ACV;RL;1.000;1.500;2.000;V;42;DMM\n"));
+    assert(!strcmp(run("MEAS:LOCK ON"), "OK\n") && flags[UI_REMOTE_FLAG_LOCK] == 1);
+    assert(!strcmp(run("MEAS:HOLD off"), "OK\n") && flags[UI_REMOTE_FLAG_HOLD] == 0);
+    assert(!strcmp(run("MEAS:REL 1"), "OK\n") && flags[UI_REMOTE_FLAG_REL] == 1);
+    assert(!strncmp(run("MEAS:REL maybe"), "ERR", 3));
+    screen = UI_REMOTE_GEN;
     assert(!strcmp(run("GEN?"), "WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0\n"));
     assert(!strcmp(run("GEN:FREQ 2.5k"), "OK\n") && gen.freq_hz == 2500 && gen_fields == UI_REMOTE_GEN_FREQ);
     assert(!strcmp(run("GEN:FREQ 1M"), "OK\n") && gen.freq_hz == 1000000);

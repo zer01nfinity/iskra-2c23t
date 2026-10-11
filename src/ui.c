@@ -41,7 +41,7 @@
 #define GEN_FREQ_UNIT_COUNT 3u
 #define GEN_DUTY_EDIT_DIGITS 3u
 #define GEN_AMP_EDIT_DIGITS 2u
-#define FIRMWARE_VERSION_TEXT "v2026.10.1-u2"
+#define FIRMWARE_VERSION_TEXT "v2026.10.1-u3"
 #ifndef SCOPE_UI_SAFE_STUB
 #define SCOPE_UI_SAFE_STUB 1
 #endif
@@ -9711,6 +9711,27 @@ void ui_remote_stats_reset(void) {
     if (ui.mode == UI_MODE_DMM) {
         ui_render_local_change();
     }
+}
+
+uint8_t ui_remote_meter_flag(uint8_t flag, uint8_t on) {
+    uint8_t current;
+    on = on ? 1u : 0u;
+    if (ui.mode != UI_MODE_DMM || ui.overlay != UI_OVERLAY_NONE) {
+        return 0;
+    }
+    current = flag == UI_REMOTE_FLAG_HOLD ? dmm_hold_active : (flag == UI_REMOTE_FLAG_REL ? dmm_rel_active : dmm_range.active);
+    if (current != on) {
+        if (flag == UI_REMOTE_FLAG_HOLD) {
+            dmm_toggle_hold();
+        } else if (flag == UI_REMOTE_FLAG_REL) {
+            dmm_toggle_relative();
+        } else {
+            dmm_toggle_range_lock();
+        }
+        ui_render_local_change();
+    }
+    current = flag == UI_REMOTE_FLAG_HOLD ? dmm_hold_active : (flag == UI_REMOTE_FLAG_REL ? dmm_rel_active : dmm_range.active);
+    return (uint8_t)(current == on);
 }
 
 void ui_remote_gen(ui_remote_gen_t *out) {

@@ -17,6 +17,7 @@ static char line_buf[REMOTE_LINE_MAX];
 static uint8_t line_len;
 static uint8_t line_overflow;
 static remote_out_fn_t out_fn;
+static uint8_t parse_on_off(const char *arg, uint8_t *out);
 
 // ---------------------------------------------------------------------------
 // small text helpers
@@ -240,7 +241,7 @@ static void send_block(uint32_t size, block_reader_t reader) {
 static void cmd_help(void) {
     put_line("*IDN?  HELP  SCREEN? | SCREEN DMM|SCOPE|GEN|MENU|SETTINGS");
     put_line("MEAS?  MEAS:MODE? | MEAS:MODE AUTO|DCV|ACV|RES|DIODE|CAP|LIVE|TEMP|AC10A|DC10A|ACMA|DCMA");
-    put_line("MEAS:STAT?  MEAS:STAT:RESET");
+    put_line("MEAS:STAT?  MEAS:STAT:RESET  MEAS:ALL?  MEAS:HOLD|MEAS:REL|MEAS:LOCK ON|OFF");
     put_line("GEN?  GEN:WAVE <name>  GEN:FREQ <hz|1k|2M>  GEN:DUTY <%>  GEN:AMP <volts>  GEN:OUT ON|OFF");
     put_line("SCOPE:RUN  SCOPE:STOP  SCOPE:RUN?  WAVE? (CSV block)  SCREENSHOT? (BMP block)");
     put_line("KEY <MENU|OK|UP|DOWN|LEFT|RIGHT|F1..F4|AUTO|SAVE|CH1|CH2> [LONG]");
@@ -271,6 +272,48 @@ static void cmd_meas(void) {
         put(" LOCK");
     }
     put("\n");
+}
+
+static void cmd_meas_all(void) {
+    ui_remote_meter_t m;
+    ui_remote_stats_t st;
+    ui_remote_meter(&m);
+    ui_remote_stats(&st);
+    put(m.valid ? m.value : "");
+    put(";");
+    put(m.valid ? m.unit : "");
+    put(";");
+    put(meter_names[m.mode < 13u ? m.mode : 0u]);
+    put(";");
+    put(m.hold ? "H" : "");
+    put(m.rel ? "R" : "");
+    put(m.range_locked ? "L" : "");
+    put(";");
+    if (st.valid) {
+        put(st.min);
+        put(";");
+        put(st.avg);
+        put(";");
+        put(st.max);
+        put(";");
+        put(st.unit);
+        put(";");
+        put_u32(st.count);
+    } else {
+        put(";;;;0");
+    }
+    put(";");
+    put(ui_remote_screen() == UI_REMOTE_DMM ? "DMM" : "OTHER");
+    put("\n");
+}
+
+static void cmd_meas_flag(uint8_t flag, const char *arg) {
+    uint8_t on;
+    if (!parse_on_off(arg, &on)) {
+        put_line("ERR expected ON or OFF");
+        return;
+    }
+    put_line(ui_remote_meter_flag(flag, on) ? "OK" : "ERR not available now");
 }
 
 static void cmd_stats(void) {
@@ -438,6 +481,14 @@ void remote_execute(char *line, remote_out_fn_t out) {
         }
         ui_remote_set_meter_mode((uint8_t)idx);
         put_line("OK");
+    } else if (str_eq(cmd, "MEAS:ALL?")) {
+        cmd_meas_all();
+    } else if (str_eq(cmd, "MEAS:HOLD")) {
+        cmd_meas_flag(UI_REMOTE_FLAG_HOLD, arg);
+    } else if (str_eq(cmd, "MEAS:REL")) {
+        cmd_meas_flag(UI_REMOTE_FLAG_REL, arg);
+    } else if (str_eq(cmd, "MEAS:LOCK")) {
+        cmd_meas_flag(UI_REMOTE_FLAG_LOCK, arg);
     } else if (str_eq(cmd, "MEAS:STAT?")) {
         cmd_stats();
     } else if (str_eq(cmd, "MEAS:STAT:RESET")) {

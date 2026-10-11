@@ -59,6 +59,9 @@ void ui_remote_meter(ui_remote_meter_t *out);
 uint8_t ui_remote_set_meter_mode(uint8_t mode);   // switches to the multimeter if needed
 void ui_remote_stats(ui_remote_stats_t *out);
 void ui_remote_stats_reset(void);
+enum { UI_REMOTE_FLAG_HOLD, UI_REMOTE_FLAG_REL, UI_REMOTE_FLAG_LOCK };
+// Sets HOLD / REL / range LOCK; returns 1 when the flag ends up in the requested state.
+uint8_t ui_remote_meter_flag(uint8_t flag, uint8_t on);
 void ui_remote_gen(ui_remote_gen_t *out);
 uint8_t ui_remote_set_gen(const ui_remote_gen_t *in, uint8_t fields);   // UI_REMOTE_GEN_* mask
 void ui_remote_scope_run(uint8_t run);
