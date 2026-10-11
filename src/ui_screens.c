@@ -886,7 +886,7 @@ void scr_menu(const scr_menu_view_t *v) {
     for (uint8_t i = 0; i < 4u; ++i) {
         menu_tile(i, v->selected == i, (uint16_t)(6u + i * 78u), 36, 74, 166);
     }
-    lcd_utf8_align(0, 218, LCD_WIDTH, TH_FONT_LABEL, "F1 · F2 · F3 · F4   ← → OK", TH_DIM, TH_BG,
+    lcd_utf8_align(0, 218, LCD_WIDTH, TH_FONT_LABEL, "F1 · F2 · F3 · F4   ◄ ► OK", TH_DIM, TH_BG,
                    LCD_ALIGN_CENTER, 0);
 }
 
@@ -916,6 +916,9 @@ static const char *settings_value(const scr_settings_view_t *v, uint8_t row) {
     if (row == 4u) {
         return i18n_language_name(v->language);
     }
+    if (row == 5u) {
+        return tr(STR_BOOT_EXPORT_ACTION);
+    }
     return v->version ? v->version : "";
 }
 
@@ -923,13 +926,21 @@ static void settings_level_bar(uint16_t x, uint16_t y, uint16_t w, uint8_t level
     uint16_t seg = (uint16_t)((w - (count - 1u) * 2u) / count);
     for (uint8_t i = 0; i < count; ++i) {
         uint16_t sx = (uint16_t)(x + i * (seg + 2u));
-        lcd_rect(sx, y, seg, 3, i <= level ? accent : TH_LINE_SOFT);
+        lcd_rect(sx, y, seg, 4, i <= level ? accent : TH_LINE_SOFT);
     }
 }
 
+enum {
+    SET_ROWS = 7,
+    SET_ROW_H = 24,
+    SET_LIST_Y = 30,
+    SET_VALUE_X = 168,
+    SET_VALUE_W = 132,
+};
+
 void scr_settings(const scr_settings_view_t *v) {
-    static const str_id_t labels[6] = {STR_SET_BEEP, STR_SET_DISPLAY, STR_SET_START, STR_SET_SLEEP,
-                                       STR_SET_LANGUAGE, STR_SET_INFO};
+    static const str_id_t labels[SET_ROWS] = {STR_SET_BEEP, STR_SET_DISPLAY, STR_SET_START, STR_SET_SLEEP,
+                                              STR_SET_LANGUAGE, STR_SET_BOOTLOADER, STR_SET_INFO};
     uint16_t accent = TH_ACCENT_SET;
 
     scr_fill_background();
@@ -939,40 +950,53 @@ void scr_settings(const scr_settings_view_t *v) {
     lcd_utf8_transparent(12, 3, TH_FONT_BOLD, tr(STR_SETTINGS), TH_TEXT);
     (void)draw_status_right(&v->status, 5, 316, TH_BG_DEEP);
 
-    for (uint8_t row = 0; row < 6u; ++row) {
-        uint8_t col = (uint8_t)(row % 3u);
-        uint8_t line = (uint8_t)(row / 3u);
-        uint16_t x = (uint16_t)(6u + col * 104u);
-        uint16_t y = (uint16_t)(34u + line * 84u);
-        uint16_t w = 100;
-        uint16_t h = 78;
-        uint8_t selectable = row < 5u;
+    th_panel(6, (uint16_t)(SET_LIST_Y - 3u), 308, (uint16_t)(SET_ROWS * SET_ROW_H + 6u), accent, 0);
+    for (uint8_t row = 0; row < SET_ROWS; ++row) {
+        uint16_t y = (uint16_t)(SET_LIST_Y + row * SET_ROW_H);
+        uint8_t selectable = row < SET_ROWS - 1u;
         uint8_t selected = selectable && v->selected == row;
         uint16_t bg = selected ? TH_PANEL_HI : TH_PANEL;
         const char *value = settings_value(v, row);
-        const font_t *vf = lcd_utf8_width(TH_FONT_BOLD, value) <= (uint16_t)(w - 10u) ? TH_FONT_BOLD : TH_FONT_LABEL;
+        uint16_t value_color = selectable ? (selected ? accent : TH_TEXT) : TH_MUTED;
 
-        th_panel(x, y, w, h, selectable ? accent : TH_LINE, selected);
         if (selected) {
-            lcd_rect((uint16_t)(x + 1u), (uint16_t)(y + 1u), (uint16_t)(w - 2u), 3, accent);
+            lcd_rect(8, y, 304, (uint16_t)(SET_ROW_H - 1u), bg);
+            lcd_rect(8, y, 3, (uint16_t)(SET_ROW_H - 1u), accent);
         }
-        lcd_utf8_align((uint16_t)(x + 4u), (uint16_t)(y + 9u), (uint16_t)(w - 8u), TH_FONT_LABEL, tr(labels[row]),
-                       selected ? accent : TH_MUTED, bg, LCD_ALIGN_CENTER, 0);
-        lcd_hline_dotted((uint16_t)(x + 8u), (uint16_t)(y + 25u), (uint16_t)(w - 16u), TH_LINE_SOFT, 2);
-        lcd_utf8_align((uint16_t)(x + 4u), (uint16_t)(y + 36u), (uint16_t)(w - 8u), vf, value,
-                       selectable ? TH_TEXT : TH_MUTED, bg, LCD_ALIGN_CENTER, 0);
-        if (row == 0u) {
-            settings_level_bar((uint16_t)(x + 14u), (uint16_t)(y + 62u), (uint16_t)(w - 28u), v->beep_level, 5,
-                               v->beep_level ? accent : TH_LINE);
-        } else if (row == 1u) {
-            settings_level_bar((uint16_t)(x + 14u), (uint16_t)(y + 62u), (uint16_t)(w - 28u),
-                               v->brightness_level, 5, accent);
-        } else if (row == 5u && v->hw_target) {
-            lcd_utf8_align((uint16_t)(x + 4u), (uint16_t)(y + 58u), (uint16_t)(w - 8u), TH_FONT_LABEL,
-                           v->hw_target, TH_DIM, bg, LCD_ALIGN_CENTER, 0);
-        } else if (selected) {
-            lcd_utf8_align((uint16_t)(x + 4u), (uint16_t)(y + 58u), (uint16_t)(w - 8u), TH_FONT_LABEL, "← OK →",
-                           TH_DIM, bg, LCD_ALIGN_CENTER, 0);
+        if (row) {
+            lcd_hline_dotted(16, (uint16_t)(y - 1u), 290, TH_LINE_SOFT, 2);
+        }
+        // index number, label with leader dots
+        {
+            char idx[3] = {(char)('0' + (row + 1u) / 10u), (char)('0' + (row + 1u) % 10u), 0};
+            lcd_utf8_transparent(16, (uint16_t)(y + 6u), TH_FONT_LABEL, idx, selected ? accent : TH_DIM);
+        }
+        th_label_leader(36, (uint16_t)(y + 6u), (uint16_t)(SET_VALUE_X - 44u), tr(labels[row]),
+                        selected ? TH_TEXT : TH_MUTED);
+
+        if (row == 0u || row == 1u) {
+            uint8_t level = row == 0u ? v->beep_level : v->brightness_level;
+            settings_level_bar(SET_VALUE_X, (uint16_t)(y + 10u), 46, level, 5,
+                               (row == 0u && !level) ? TH_LINE : accent);
+            lcd_utf8_align((uint16_t)(SET_VALUE_X + 50u), (uint16_t)(y + 3u), (uint16_t)(SET_VALUE_W - 50u),
+                           TH_FONT_BOLD, value, value_color, bg, LCD_ALIGN_RIGHT, 0);
+        } else if (row == SET_ROWS - 1u) {
+            char ver[32];
+            str_copy(ver, value, sizeof(ver));
+            if (v->hw_target) {
+                str_append(ver, "  ", sizeof(ver));
+                str_append(ver, v->hw_target, sizeof(ver));
+            }
+            lcd_utf8_align(SET_VALUE_X - 30u, (uint16_t)(y + 6u), (uint16_t)(SET_VALUE_W + 30u), TH_FONT_LABEL, ver,
+                           value_color, bg, LCD_ALIGN_RIGHT, 0);
+        } else {
+            const font_t *vf = lcd_utf8_width(TH_FONT_BOLD, value) <= SET_VALUE_W ? TH_FONT_BOLD : TH_FONT_LABEL;
+            lcd_utf8_align(SET_VALUE_X, (uint16_t)(y + (vf == TH_FONT_BOLD ? 3u : 6u)), SET_VALUE_W, vf, value,
+                           value_color, bg, LCD_ALIGN_RIGHT, 0);
+        }
+        if (selected && row != 5u) {
+            lcd_utf8_transparent((uint16_t)(SET_VALUE_X - 12u), (uint16_t)(y + 6u), TH_FONT_LABEL, "◄", accent);
+            lcd_utf8_transparent(304, (uint16_t)(y + 6u), TH_FONT_LABEL, "►", accent);
         }
     }
     lcd_utf8_align(0, 222, LCD_WIDTH, TH_FONT_LABEL, tr(STR_HINT_SETTINGS), TH_DIM, TH_BG, LCD_ALIGN_CENTER, 0);
@@ -1038,6 +1062,56 @@ void scr_fw_overlay(const scr_fw_view_t *v) {
         lcd_rect((uint16_t)(x + 20u), (uint16_t)(y + h - 10u), (uint16_t)(w - 40u), 3, TH_LINE_SOFT);
         lcd_rect((uint16_t)(x + 20u), (uint16_t)(y + h - 10u),
                  (uint16_t)(v->state == FW_UPDATE_STATE_STAGING ? (w - 40u) / 2u : (w - 40u)), 3, accent);
+    }
+}
+
+void scr_boot_export_overlay(const scr_boot_export_view_t *v) {
+    static const str_id_t results[7] = {STR_BOOT_OK, STR_BOOT_BUSY, STR_BOOT_PROTECTED, STR_BOOT_INVALID,
+                                        STR_BOOT_STORAGE_ERROR, STR_BOOT_NO_SPACE, STR_BOOT_VERIFY_ERROR};
+    uint16_t x = 24;
+    uint16_t y = 64;
+    uint16_t w = 272;
+    uint16_t h = 112;
+    uint8_t error = v->state == 3u && v->result != 0u;
+    uint16_t accent = error ? TH_RED : (v->state == 3u ? TH_GREEN : TH_ACCENT_SET);
+
+    if (!v->state) {
+        return;
+    }
+    th_dialog(x, y, w, h, tr(STR_BOOT_EXPORT_TITLE), accent);
+    if (v->state == 1u) {
+        lcd_utf8_align(x, (uint16_t)(y + 30u), w, TH_FONT_LABEL, tr(STR_BOOT_EJECT_FIRST), TH_TEXT, TH_PANEL,
+                       LCD_ALIGN_CENTER, 0);
+        lcd_utf8_align(x, (uint16_t)(y + 48u), w, TH_FONT_LABEL, tr(STR_BOOT_REPLACES), TH_MUTED, TH_PANEL,
+                       LCD_ALIGN_CENTER, 0);
+        lcd_hline_dotted((uint16_t)(x + 16u), (uint16_t)(y + 72u), (uint16_t)(w - 32u), TH_LINE, 2);
+        th_text_fit((uint16_t)(x + 4u), (uint16_t)(y + 82u), (uint16_t)(w - 8u), TH_FONT_BOLD, tr(STR_BOOT_CONFIRM_KEYS),
+                    accent, TH_PANEL, LCD_ALIGN_CENTER);
+    } else if (v->state == 2u) {
+        char pct[6];
+        uint8_t p = v->percent > 100u ? 100u : v->percent;
+        uint8_t n = 0;
+        if (p >= 100u) {
+            pct[n++] = '1';
+        }
+        if (p >= 10u) {
+            pct[n++] = (char)('0' + (p / 10u) % 10u);
+        }
+        pct[n++] = (char)('0' + p % 10u);
+        pct[n++] = '%';
+        pct[n] = 0;
+        lcd_utf8_align(x, (uint16_t)(y + 30u), w, TH_FONT_TITLE, pct, TH_TEXT, TH_PANEL, LCD_ALIGN_CENTER, 0);
+        lcd_rect((uint16_t)(x + 20u), (uint16_t)(y + 64u), (uint16_t)(w - 40u), 4, TH_LINE_SOFT);
+        lcd_rect((uint16_t)(x + 20u), (uint16_t)(y + 64u), (uint16_t)((uint32_t)(w - 40u) * p / 100u), 4, accent);
+        lcd_utf8_align(x, (uint16_t)(y + 80u), w, TH_FONT_LABEL, tr(STR_BOOT_READING), TH_MUTED, TH_PANEL,
+                       LCD_ALIGN_CENTER, 0);
+    } else {
+        th_text_fit((uint16_t)(x + 4u), (uint16_t)(y + 36u), (uint16_t)(w - 8u), TH_FONT_BOLD,
+                    tr(results[v->result < 7u ? v->result : 4u]), error ? TH_RED : TH_TEXT, TH_PANEL, LCD_ALIGN_CENTER);
+        if (!error && v->file_name) {
+            lcd_utf8_align(x, (uint16_t)(y + 66u), w, TH_FONT_BODY, v->file_name, TH_MUTED, TH_PANEL,
+                           LCD_ALIGN_CENTER, 0);
+        }
     }
 }
 

@@ -95,7 +95,7 @@ typedef struct {
 
 typedef struct {
     scr_status_t status;
-    uint8_t selected;          // 0..4 (info tile is not selectable)
+    uint8_t selected;          // 0..5 (info row is not selectable)
     uint8_t beep_level;
     uint8_t brightness_level;
     uint8_t startup_screen;    // SETTINGS_START_*
@@ -133,8 +133,16 @@ void scr_gen_sweep_menu(const scr_gen_view_t *v);
 void scr_menu(const scr_menu_view_t *v);
 void scr_settings(const scr_settings_view_t *v);
 
+typedef struct {
+    uint8_t state;             // 1 confirm, 2 saving, 3 result
+    uint8_t result;            // boot_export_result_t
+    uint8_t percent;
+    const char *file_name;
+} scr_boot_export_view_t;
+
 // --- overlays ---
 void scr_fw_overlay(const scr_fw_view_t *v);
+void scr_boot_export_overlay(const scr_boot_export_view_t *v);
 void scr_screenshot_overlay(uint8_t state);     // 0 saving, 1 ok, 2 error
 
 // --- shared helpers ---

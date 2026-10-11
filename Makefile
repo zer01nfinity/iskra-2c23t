@@ -1,5 +1,5 @@
 PROJECT := f2c23t_hello
-VERSION ?= v2026.09.1
+VERSION ?= v2026.10.1-u1
 BUILD_ROOT ?= build
 BUILD ?= $(BUILD_ROOT)
 DIST ?= dist
@@ -56,7 +56,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_rle.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_rle.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -72,9 +72,74 @@ $(BUILD)/fpga_bitstream_gen.c: $(BITSTREAM_BIN) tools/bitstream_rle.py
 $(BUILD)/fpga_bitstream_gen.o: $(BUILD)/fpga_bitstream_gen.c
 	$(CLANG) $(CFLAGS) -c $< -o $@
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4
+HOST_TEST_FLAGS := -std=c11 -O2 -Wall -Wextra -Werror -ffunction-sections -fdata-sections -fsanitize=address,undefined
+ifeq ($(shell uname -s),Darwin)
+HOST_TEST_LINK := -Wl,-dead_strip
+else
+HOST_TEST_LINK := -Wl,--gc-sections -lm
+endif
+UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c
+HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4 \
+                  $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4 \
+                  $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4 \
+                  $(BUILD_ROOT)/tests/scope_window-old $(BUILD_ROOT)/tests/scope_window-hw4 \
+                  $(BUILD_ROOT)/tests/scope_measurements-old $(BUILD_ROOT)/tests/scope_measurements-hw4 \
+                  $(BUILD_ROOT)/tests/fft \
+                  $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
+                  $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
+
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test
 
 all: $(BUILD)/$(PROJECT).bin
+
+test: $(HOST_TEST_BINS)
+	$(BUILD_ROOT)/tests/bootloader-old
+	$(BUILD_ROOT)/tests/bootloader-hw4
+	$(BUILD_ROOT)/tests/bootloader_export-old
+	$(BUILD_ROOT)/tests/bootloader_export-hw4
+	$(BUILD_ROOT)/tests/dmm-old
+	$(BUILD_ROOT)/tests/dmm-hw4
+	$(BUILD_ROOT)/tests/scope_window-old
+	$(BUILD_ROOT)/tests/scope_window-hw4
+	$(BUILD_ROOT)/tests/scope_measurements-old
+	$(BUILD_ROOT)/tests/scope_measurements-hw4
+	$(BUILD_ROOT)/tests/fft
+	$(BUILD_ROOT)/tests/generator-old
+	$(BUILD_ROOT)/tests/generator-hw4
+	$(BUILD_ROOT)/tests/fpga_timing-old
+	$(BUILD_ROOT)/tests/fpga_timing-hw4
+
+$(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4: tests/bootloader.c src/bootloader.c src/bootloader.h src/app_config.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4: tests/bootloader_export.c src/usb_msc.c src/usb_msc.h src/bootloader.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4: tests/generator.c src/ui.c src/siggen.c src/siggen.h src/fft.c src/settings.h src/fpga.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $< src/siggen.c src/fft.c $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4: tests/fpga_timing.c src/fpga.c src/fpga.h src/hw.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $< $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4: tests/dmm.c src/dmm.c src/dmm.h src/ui.c src/settings.h src/hw.h Makefile
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DEXPECTED_FW_VERSION='"$(VERSION)"' $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/%-old: tests/%.c src/ui.c src/settings.h src/fft.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=0 $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/%-hw4: tests/%.c src/ui.c src/settings.h src/fft.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=1 $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/fft: tests/fft.c src/fft.c src/fft.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
 
 $(LLD_DIR)/ld.lld:
 	@test -n "$(RUST_LLD)" || (echo "rust-lld not found; install an ARM linker or Rust toolchain with rust-lld" >&2; exit 1)

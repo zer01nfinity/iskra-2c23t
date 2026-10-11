@@ -1,5 +1,14 @@
 #include "theme.h"
 
+void th_text_fit(uint16_t x, uint16_t y, uint16_t w, const font_t *font, const char *text, uint16_t color,
+                 uint16_t bg, lcd_align_t align) {
+    if (lcd_utf8_width(font, text) > w && font != TH_FONT_LABEL) {
+        y = (uint16_t)(y + (font->height - TH_FONT_LABEL->height) / 2u);
+        font = TH_FONT_LABEL;
+    }
+    lcd_utf8_align(x, y, w, font, text, color, bg, align, 0);
+}
+
 void th_hline(uint16_t x, uint16_t y, uint16_t w, uint16_t color) {
     lcd_rect(x, y, w, 1, color);
 }

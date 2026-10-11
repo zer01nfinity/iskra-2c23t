@@ -80,6 +80,9 @@ uint16_t th_tag_width(const char *text);
 void th_graticule(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint8_t divx, uint8_t divy, uint16_t bg);
 // Modal dialog frame with title bar.
 void th_dialog(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const char *title, uint16_t accent);
+// Text that uses `font` when it fits into w, otherwise falls back to the small label font.
+void th_text_fit(uint16_t x, uint16_t y, uint16_t w, const font_t *font, const char *text, uint16_t color,
+                 uint16_t bg, lcd_align_t align);
 // Horizontal separator line.
 void th_hline(uint16_t x, uint16_t y, uint16_t w, uint16_t color);
 // Segmented tab strip (used in headers): items[count], selected index.

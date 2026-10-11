@@ -40,7 +40,9 @@ FULL_RANGES = [
     (0x490, 0x491),    # Ґ ґ
     (0x2190, 0x2193),  # ← ↑ → ↓
     (0x25B2, 0x25B2),  # ▲
+    (0x25BA, 0x25BA),  # ►
     (0x25BC, 0x25BC),  # ▼
+    (0x25C4, 0x25C4),  # ◄
 ]
 DIGIT_CHARS = "0123456789.-+: "
 DIGIT_RANGES = sorted((ord(c), ord(c)) for c in set(DIGIT_CHARS))

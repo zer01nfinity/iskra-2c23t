@@ -50,6 +50,11 @@ static void draw_fw_scene(void *ctx) {
     scr_fw_view_t fw = {FW_UPDATE_STATE_STAGING, 0, 96};
     scr_fw_overlay(&fw);
 }
+static void draw_boot_scene(void *ctx) {
+    scr_settings((const scr_settings_view_t *)ctx);
+    scr_boot_export_view_t b = {1, 0, 0, "boot_hw4.bin"};
+    scr_boot_export_overlay(&b);
+}
 static void draw_ss_scene(void *ctx) {
     scr_gen((const scr_gen_view_t *)ctx);
     scr_screenshot_overlay(1);
@@ -209,10 +214,13 @@ int main(int argc, char **argv) {
             s.startup_screen = 1;
             s.sleep_mode = 1;
             s.language = lang;
-            s.version = "v2026.09.1";
+            s.version = "v2026.10.1-u1";
             s.hw_target = "HW4.0";
             snprintf(name, sizeof(name), "settings_%s", suffix);
             render(dir, name, draw_settings_scene, &s);
+            s.selected = 5;
+            snprintf(name, sizeof(name), "boot_export_%s", suffix);
+            render(dir, name, draw_boot_scene, &s);
         }
     }
     return 0;
