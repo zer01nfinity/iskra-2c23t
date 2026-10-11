@@ -17,6 +17,8 @@ uint8_t dmm_value_is_numeric(void);
 int32_t dmm_value_milli_units(void);
 int32_t dmm_value_fixed_units(void);
 const char *dmm_value_text(void);
+// The reading exactly as the meter chip shows it, without the stock-style ".0" padding.
+const char *dmm_value_text_honest(void);
 const char *dmm_unit_text(void);
 const char *dmm_status_text(void);
 uint8_t dmm_reading_is_real(void);

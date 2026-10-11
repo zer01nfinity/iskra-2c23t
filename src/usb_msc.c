@@ -133,6 +133,11 @@ static uint8_t raw_update_scan_pending;
 static uint8_t raw_update_streaming;
 static uint32_t raw_update_dir_byte_addr;
 static uint32_t raw_screenshot_clusters[SCREENSHOT_CLUSTER_COUNT];
+// Numbered file currently being stored (IMG_nn.BMP screenshots, WAV_nn.CSV waveforms).
+static char raw_file_prefix[4] = {'I', 'M', 'G', '_'};
+static char raw_file_ext[3] = {'B', 'M', 'P'};
+static uint32_t raw_file_size = SCREENSHOT_FILE_SIZE;
+static usb_msc_render_fn_t raw_file_render;
 
 typedef struct {
     uint8_t valid;
@@ -963,26 +968,28 @@ static uint8_t raw_fat_link_clusters(const raw_fat_volume_t *fat, uint16_t count
 }
 
 static void raw_screenshot_name(uint8_t *name, uint16_t index) {
-    name[0] = 'I';
-    name[1] = 'M';
-    name[2] = 'G';
-    name[3] = '_';
+    name[0] = (uint8_t)raw_file_prefix[0];
+    name[1] = (uint8_t)raw_file_prefix[1];
+    name[2] = (uint8_t)raw_file_prefix[2];
+    name[3] = (uint8_t)raw_file_prefix[3];
     name[4] = (uint8_t)('0' + (index / 10u) % 10u);
     name[5] = (uint8_t)('0' + index % 10u);
     name[6] = ' ';
     name[7] = ' ';
-    name[8] = 'B';
-    name[9] = 'M';
-    name[10] = 'P';
+    name[8] = (uint8_t)raw_file_ext[0];
+    name[9] = (uint8_t)raw_file_ext[1];
+    name[10] = (uint8_t)raw_file_ext[2];
 }
 
 static uint8_t raw_screenshot_entry_index(const uint8_t *entry, uint16_t *index) {
     if (entry[0] == 0x00u || entry[0] == 0xE5u || entry[11] == 0x0Fu ||
         (entry[11] & 0x18u) ||
-        entry[0] != 'I' || entry[1] != 'M' || entry[2] != 'G' || entry[3] != '_' ||
+        entry[0] != (uint8_t)raw_file_prefix[0] || entry[1] != (uint8_t)raw_file_prefix[1] ||
+        entry[2] != (uint8_t)raw_file_prefix[2] || entry[3] != (uint8_t)raw_file_prefix[3] ||
         entry[4] < '0' || entry[4] > '9' || entry[5] < '0' || entry[5] > '9' ||
         entry[6] != ' ' || entry[7] != ' ' ||
-        entry[8] != 'B' || entry[9] != 'M' || entry[10] != 'P') {
+        entry[8] != (uint8_t)raw_file_ext[0] || entry[9] != (uint8_t)raw_file_ext[1] ||
+        entry[10] != (uint8_t)raw_file_ext[2]) {
         return 0;
     }
     *index = (uint16_t)((uint16_t)(entry[4] - '0') * 10u +
@@ -1072,7 +1079,7 @@ static uint8_t raw_fat_find_screenshot_dir_entry(const raw_fat_volume_t *fat,
 static uint8_t raw_fat_write_screenshot_chain(const raw_fat_volume_t *fat,
                                               uint32_t first_cluster) {
     uint8_t *sector = msc_root_shadow;
-    uint32_t remaining = SCREENSHOT_FILE_SIZE;
+    uint32_t remaining = raw_file_size;
     uint32_t file_offset = 0;
     uint32_t cluster = first_cluster;
     uint16_t guard = 0;
@@ -1085,7 +1092,8 @@ static uint8_t raw_fat_write_screenshot_chain(const raw_fat_volume_t *fat,
 
             buf_zero(sector, fat->bytes_per_sector);
             if (chunk) {
-                if (!screenshot_render_current(file_offset, sector, chunk)) {
+                if (!(raw_file_render ? raw_file_render(file_offset, sector, chunk)
+                                      : screenshot_render_current(file_offset, sector, chunk))) {
                     return 0;
                 }
                 file_offset += chunk;
@@ -1120,7 +1128,7 @@ static uint8_t raw_fat_write_screenshot_entry(const raw_fat_volume_t *fat,
     entry[12] = 0x18;
     put_le16(&entry[20], (uint16_t)(first_cluster >> 16));
     put_le16(&entry[26], (uint16_t)first_cluster);
-    put_le32(&entry[28], SCREENSHOT_FILE_SIZE);
+    put_le32(&entry[28], raw_file_size);
     return raw_storage_write_bytes(dir_byte_addr, entry, sizeof(entry));
 }
 
@@ -1139,7 +1147,7 @@ static uint8_t raw_fat_save_latest_screenshot(void) {
     if (!cluster_bytes) {
         return 0;
     }
-    cluster_count = (uint16_t)((SCREENSHOT_FILE_SIZE + cluster_bytes - 1u) / cluster_bytes);
+    cluster_count = (uint16_t)((raw_file_size + cluster_bytes - 1u) / cluster_bytes);
     if (!cluster_count || cluster_count > SCREENSHOT_CLUSTER_COUNT ||
         !raw_fat_find_screenshot_dir_entry(&fat, &dir_byte_addr, &file_index) ||
         !raw_fat_find_free_clusters(&fat, cluster_count)) {
@@ -1156,7 +1164,25 @@ static uint8_t raw_fat_save_latest_screenshot(void) {
 }
 
 uint8_t usb_msc_store_screenshot(void) {
-    return raw_fat_save_latest_screenshot();
+    return usb_msc_store_file("IMG_", "BMP", SCREENSHOT_FILE_SIZE, 0);
+}
+
+uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render) {
+    uint8_t ok;
+    if (!size) {
+        return 0;
+    }
+    for (uint8_t i = 0; i < 4u; ++i) {
+        raw_file_prefix[i] = prefix[i];
+    }
+    for (uint8_t i = 0; i < 3u; ++i) {
+        raw_file_ext[i] = ext[i];
+    }
+    raw_file_size = size;
+    raw_file_render = render;
+    ok = raw_fat_save_latest_screenshot();
+    raw_file_render = 0;
+    return ok;
 }
 
 static uint8_t buf_equal(const uint8_t *a, const uint8_t *b, uint16_t len) {

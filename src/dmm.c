@@ -74,6 +74,9 @@ static uint16_t dmm_settle_ms;
 static uint16_t dmm_detected_brr;
 static int32_t dmm_value_fixed;
 static char dmm_value[10] = "----";
+static uint8_t dmm_value_padded;      // last decoded value had a firmware-added ".0"
+static uint8_t format_value_padded;
+static char dmm_value_honest[10];
 static char dmm_unit[6] = "V";
 static char dmm_status[9] = "B0 RX00";
 
@@ -472,6 +475,7 @@ static void dmm_apply_missing_uart_fallback(void) {
 
     new_numeric = parse_fixed_units(new_value, &new_fixed);
     text_copy(dmm_value, new_value, sizeof(dmm_value));
+    dmm_value_padded = new_numeric ? format_value_padded : 0u;
     text_copy(dmm_unit, new_unit, sizeof(dmm_unit));
     dmm_numeric_valid = new_numeric;
     dmm_value_fixed = new_fixed;
@@ -583,6 +587,7 @@ static uint8_t format_value(const uint8_t frame[DMM_FRAME_LEN], const char *unit
     }
     digits[4] = 0;
 
+    format_value_padded = 0;
     if (has_alpha) {
         if (has_l && alpha_count == 1u && dmm_current_mode != 6u) {
             text_copy(out, "OPEN", 10);
@@ -616,8 +621,10 @@ static uint8_t format_value(const uint8_t frame[DMM_FRAME_LEN], const char *unit
         ++start;
     }
 
+    format_value_padded = 0;
     if (reading_uses_one_decimal_minimum(unit) && raw[start] == '0' && raw[start + 1u] == 0) {
         text_copy(out, "0.0", 10);
+        format_value_padded = 1;
         return 1;
     }
 
@@ -636,6 +643,7 @@ static uint8_t format_value(const uint8_t frame[DMM_FRAME_LEN], const char *unit
     if (reading_uses_one_decimal_minimum(unit) && !output_has_dot && out_len < 8u) {
         out[out_len++] = '.';
         out[out_len++] = '0';
+        format_value_padded = 1;
     }
     out[out_len] = 0;
     return 1;
@@ -672,6 +680,7 @@ static uint8_t parse_frame(const uint8_t frame[DMM_FRAME_LEN]) {
 
     changed = (uint8_t)(!dmm_valid || !text_equal(new_value, dmm_value) || !text_equal(new_unit, dmm_unit));
     text_copy(dmm_value, new_value, sizeof(dmm_value));
+    dmm_value_padded = new_numeric ? format_value_padded : 0u;
     text_copy(dmm_unit, new_unit, sizeof(dmm_unit));
     dmm_numeric_valid = new_numeric;
     dmm_value_fixed = new_fixed;
@@ -797,6 +806,7 @@ void dmm_reenter(uint8_t mode_index) {
     dmm_numeric_valid = 0;
     dmm_value_fixed = 0;
     default_value_for_mode(mode_index, dmm_value);
+    dmm_value_padded = 0;
     default_unit_for_mode(mode_index, dmm_unit);
     dmm_rx_reset_counters();
 
@@ -864,6 +874,7 @@ void dmm_set_mode(uint8_t mode_index) {
     dmm_numeric_valid = 0;
     dmm_value_fixed = 0;
     default_value_for_mode(mode_index, dmm_value);
+    dmm_value_padded = 0;
     default_unit_for_mode(mode_index, dmm_unit);
     dmm_rx_reset_counters();
     dmm_apply_missing_uart_fallback();
@@ -951,6 +962,21 @@ int32_t dmm_value_fixed_units(void) {
 
 const char *dmm_value_text(void) {
     return dmm_value;
+}
+
+const char *dmm_value_text_honest(void) {
+    uint8_t len = 0;
+    if (!dmm_value_padded) {
+        return dmm_value;
+    }
+    text_copy(dmm_value_honest, dmm_value, sizeof(dmm_value_honest));
+    while (dmm_value_honest[len]) {
+        ++len;
+    }
+    if (len >= 2u && dmm_value_honest[len - 2u] == '.' && dmm_value_honest[len - 1u] == '0') {
+        dmm_value_honest[len - 2u] = 0;
+    }
+    return dmm_value_honest;
 }
 
 const char *dmm_unit_text(void) {

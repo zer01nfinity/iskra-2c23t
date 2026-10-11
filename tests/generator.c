@@ -81,6 +81,8 @@ uint8_t dmm_value_is_numeric(void) { return 0; }
 int32_t dmm_value_milli_units(void) { return 0; }
 int32_t dmm_value_fixed_units(void) { return 0; }
 const char *dmm_value_text(void) { return ""; }
+const char *dmm_value_text_honest(void) { return ""; }
+uint8_t dmm_diode_continuity_active(void) { return 0; }
 const char *dmm_unit_text(void) { return ""; }
 const char *dmm_status_text(void) { return ""; }
 uint8_t dmm_reading_is_real(void) { return 0; }
@@ -309,6 +311,31 @@ static void test_settings_export(void) {
     assert(boot_exports == 1 && ui.boot_export_state == BOOT_EXPORT_UI_NONE);
 }
 
+static void test_persistence(void) {
+    setup();
+    // the multimeter returns to the last chosen function...
+    ui_settings.dmm_mode = DMM_MODE_RES;
+    ui_switch_mode(UI_MODE_DMM);
+    assert(ui.dmm_mode == DMM_MODE_RES && !ui.auto_range);
+    // ...but never to a current range
+    ui_settings.dmm_mode = DMM_MODE_DC_HI_CURR;
+    ui_switch_mode(UI_MODE_GEN);
+    ui_switch_mode(UI_MODE_DMM);
+    assert(ui.dmm_mode == DMM_MODE_AUTO);
+
+    // generator frequency survives leaving the generator and a power cycle
+    ui_switch_mode(UI_MODE_GEN);
+    ui.gen_freq_hz = 12345;
+    ui_switch_mode(UI_MODE_DMM);
+    ui_switch_mode(UI_MODE_GEN);
+    assert(ui.gen_freq_hz == 12345);
+    ui_note_runtime_settings();
+    assert(ui_settings.siggen_freq_hz == 12345);
+    ui.gen_freq_hz = GEN_DEFAULT_FREQ_HZ;
+    ui_apply_saved_runtime_settings();
+    assert(ui.gen_freq_hz == 12345);
+}
+
 int main(void) {
     test_mode_switches();
     test_failed_csv();
@@ -316,6 +343,7 @@ int main(void) {
     test_bode_ownership();
     test_waveform_bounds();
     test_settings_export();
+    test_persistence();
     printf("generator: mode transitions, CSV failures, deferred uploads, Bode ownership and waveforms passed (HW4=%d)\n", HW_TARGET_HW40);
     return 0;
 }

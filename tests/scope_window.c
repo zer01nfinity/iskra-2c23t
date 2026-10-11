@@ -4,6 +4,7 @@
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
+#include <string.h>
 
 static void setup(void) {
     ui.scope_display = SCOPE_DISPLAY_YT;
@@ -129,10 +130,66 @@ static void test_window_bounds(void) {
     }
 }
 
+static void test_csv_export(void) {
+    static uint8_t file[96 * 1024];
+    setup();
+    ui.mode = UI_MODE_SCOPE;
+    for (uint16_t i = 0; i < SCOPE_SAMPLE_COUNT; ++i) {
+        scope_samples[i * 2u] = (uint8_t)(i & 0xFFu);
+        scope_samples[i * 2u + 1u] = (uint8_t)(255u - (i & 0xFFu));
+    }
+    assert(scope_csv_prepare());
+    uint32_t size = scope_csv_size();
+    assert(size < sizeof(file) && size == csv_header_len + SCOPE_SAMPLE_COUNT * CSV_ROW_LEN);
+    // render in odd-sized chunks, as the FAT writer does sector by sector
+    for (uint32_t off = 0; off < size; off += 509u) {
+        uint16_t n = (uint16_t)(size - off < 509u ? size - off : 509u);
+        assert(scope_csv_render(off, &file[off], n));
+    }
+    file[size] = 0;
+    assert(!strncmp((const char *)file, "# OpenScope F2C23T waveform", 27));
+    const char *p = strstr((const char *)file, "index,time_us,ch1_mV,ch2_mV\r\n");
+    assert(p);
+    p += strlen("index,time_us,ch1_mV,ch2_mV\r\n");
+    for (uint16_t i = 0; i < SCOPE_SAMPLE_COUNT; ++i) {
+        unsigned idx;
+        double t;
+        long mv1, mv2;
+        assert(sscanf(p, "%u,%lf,%ld,%ld", &idx, &t, &mv1, &mv2) == 4);
+        assert(idx == i);
+        assert(mv1 == scope_raw_delta_mv(0, scope_samples[i * 2u]));
+        assert(mv2 == scope_raw_delta_mv(1, scope_samples[i * 2u + 1u]));
+        double want_us = (double)i * scope_sample_period_ns() / 1000.0;
+        assert(fabs(t - want_us) < 0.0015);
+        assert(p[CSV_ROW_LEN - 2] == '\r' && p[CSV_ROW_LEN - 1] == '\n');
+        p += CSV_ROW_LEN;
+    }
+    assert(*p == 0);
+    // every timebase: the last row's time still fits its fixed-width column
+    for (uint8_t tb = 0; tb < SCOPE_TIMEBASE_COUNT; ++tb) {
+        ui.scope_timebase = tb;
+        if (!scope_csv_prepare()) {
+            continue;   // slow roll timebases export nothing
+        }
+        char row[CSV_ROW_LEN + 1];
+        scope_csv_row(SCOPE_SAMPLE_COUNT - 1u, row);
+        row[CSV_ROW_LEN] = 0;
+        double t;
+        unsigned idx;
+        assert(sscanf(row, "%u,%lf", &idx, &t) == 2 && idx == SCOPE_SAMPLE_COUNT - 1u);
+        assert(fabs(t - (double)(SCOPE_SAMPLE_COUNT - 1u) * scope_sample_period_ns() / 1000.0) < 0.0015);
+    }
+    ui.scope_timebase = 11u;
+    // nothing to export without a captured frame
+    scope_frame_valid = 0;
+    assert(!scope_csv_prepare());
+}
+
 int main(void) {
     test_sine_seam();
     test_incomplete_trigger_windows();
     test_window_bounds();
+    test_csv_export();
     puts("scope window regression tests passed");
     return 0;
 }

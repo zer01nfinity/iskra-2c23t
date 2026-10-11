@@ -69,6 +69,16 @@ typedef enum {
     STR_REF,
     STR_OPEN,
     STR_LIVE,
+    STR_RANGE_LOCKED,
+    STR_CONTINUITY,
+    STR_DIODE_SHORT,
+    STR_DIODE_SCHOTTKY,
+    STR_DIODE_SILICON,
+    STR_DIODE_DOUBLE,
+    STR_DIODE_LED,
+    STR_DIODE_HIGH,
+    STR_KEY_RANGE,
+    STR_KEY_RESET,
 
     // generator
     STR_GEN_WAVE,

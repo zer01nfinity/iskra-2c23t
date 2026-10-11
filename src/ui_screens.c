@@ -2,6 +2,7 @@
 
 #include "fw_update.h"
 #include "i18n.h"
+#include "meter.h"
 #include "settings.h"
 #include "siggen.h"
 #include "theme.h"
@@ -353,23 +354,24 @@ static void dmm_draw_stats(const scr_dmm_view_t *v, uint16_t x, uint16_t y, uint
     for (uint8_t i = 0; i < 3u; ++i) {
         uint16_t cx = (uint16_t)(x + i * col_w);
         th_label((uint16_t)(cx + 4u), (uint16_t)(y + 5u), labels[i], TH_DIM);
-        if (v->stats_valid && values[i]) {
-            lcd_utf8_align((uint16_t)(cx + 30u), (uint16_t)(y + 3u), (uint16_t)(col_w - 34u), TH_FONT_BODY,
-                           values[i], TH_MUTED, TH_PANEL, LCD_ALIGN_RIGHT, 0);
-        } else {
-            lcd_utf8_align((uint16_t)(cx + 30u), (uint16_t)(y + 3u), (uint16_t)(col_w - 34u), TH_FONT_BODY,
-                           "---", TH_DIM, TH_PANEL, LCD_ALIGN_RIGHT, 0);
-        }
+        lcd_utf8_align((uint16_t)(cx + 30u), (uint16_t)(y + 3u), (uint16_t)(col_w - 34u), TH_FONT_BODY,
+                       (v->stats_valid && values[i]) ? values[i] : "---", v->stats_valid ? TH_MUTED : TH_DIM,
+                       TH_PANEL, LCD_ALIGN_RIGHT, 0);
         if (i) {
             lcd_rect(cx, (uint16_t)(y + 4u), 1, 16, TH_LINE_SOFT);
         }
     }
 }
 
+static const str_id_t diode_names[] = {
+    STR_COUNT, STR_DIODE_SHORT, STR_DIODE_SCHOTTKY, STR_DIODE_SILICON, STR_DIODE_DOUBLE, STR_DIODE_LED,
+    STR_DIODE_HIGH,
+};
+
 void scr_dmm_panel(const scr_dmm_view_t *v) {
     uint16_t py = dmm_panel_y(v);
     uint16_t ph = (uint16_t)(PANEL_BOTTOM - py);
-    uint16_t accent = TH_ACCENT_DMM;
+    uint16_t accent = v->continuity ? TH_GREEN : TH_ACCENT_DMM;
     uint16_t value_color = TH_TEXT;
     uint16_t unit_color = accent;
     char unit_buf[8];
@@ -381,27 +383,40 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
     uint16_t value_right = unit[0] ? (uint16_t)(right - unit_w - 10u) : right;
     uint16_t value_y = (uint16_t)(py + 56u);
     uint16_t x = (uint16_t)(PANEL_X + 12u);
+    uint16_t info_y = (uint16_t)(py + 100u);
 
     if (v->alert == SCR_ALERT_LIVE_WIRE || v->alert == SCR_ALERT_DANGER_V) {
         value_color = TH_RED;
         unit_color = TH_RED;
     } else if (v->alert == SCR_ALERT_HIGH_V) {
         value_color = TH_YELLOW;
+    } else if (v->continuity) {
+        value_color = TH_GREEN;
     }
     if (v->hold) {
         value_color = TH_MUTED;
     }
+    if (value[0] == 'O' && value[1] == 'L') {
+        value_color = TH_YELLOW;
+    }
 
-    th_panel(PANEL_X, py, PANEL_W, ph, accent, 0);
+    th_panel(PANEL_X, py, PANEL_W, ph, accent, v->continuity);
     lcd_rect(PANEL_X, (uint16_t)(py + 8u), 3, (uint16_t)(ph - 16u), accent);
 
     // title row: mode name + range indicator
     lcd_utf8_transparent(x, (uint16_t)(py + 6u), TH_FONT_TITLE, tr(dmm_mode_long[v->mode]), accent);
-    lcd_utf8_align((uint16_t)(right - 120u), (uint16_t)(py + 10u), 120, TH_FONT_LABEL,
-                   v->auto_range ? tr(STR_AUTO_RANGE) : tr(STR_MANUAL_RANGE), TH_DIM, TH_PANEL,
-                   LCD_ALIGN_RIGHT, 0);
+    if (v->range_locked) {
+        uint16_t tw = th_tag_width(tr(STR_RANGE_LOCKED));
+        lcd_rect((uint16_t)(right - tw), (uint16_t)(py + 8u), tw, 14, TH_AMBER);
+        lcd_utf8_align((uint16_t)(right - tw), (uint16_t)(py + 9u), tw, TH_FONT_LABEL, tr(STR_RANGE_LOCKED),
+                       TH_BG_DEEP, TH_AMBER, LCD_ALIGN_CENTER, 0);
+    } else {
+        lcd_utf8_align((uint16_t)(right - 140u), (uint16_t)(py + 10u), 140, TH_FONT_LABEL,
+                       v->auto_range ? tr(STR_AUTO_RANGE) : tr(STR_MANUAL_RANGE), TH_DIM, TH_PANEL,
+                       LCD_ALIGN_RIGHT, 0);
+    }
 
-    // status row: hold / rel tags, or alert
+    // status row: hold / rel / continuity tags, or alert
     {
         uint16_t sx = x;
         uint16_t sy = (uint16_t)(py + 36u);
@@ -417,7 +432,12 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
             }
             sx = (uint16_t)(sx + th_tag(sx, sy, ref, TH_CYAN, TH_PANEL) + 4u);
         }
-        if (!v->hold && !v->rel) {
+        if (v->continuity) {
+            uint16_t tw = th_tag_width(tr(STR_CONTINUITY));
+            lcd_rect(sx, sy, tw, 14, TH_GREEN);
+            lcd_utf8_align(sx, (uint16_t)(sy + 1u), tw, TH_FONT_LABEL, tr(STR_CONTINUITY), TH_BG_DEEP, TH_GREEN,
+                           LCD_ALIGN_CENTER, 0);
+        } else if (!v->hold && !v->rel) {
             dmm_draw_alert(v, (uint16_t)(right - 180u), (uint16_t)(sy - 1u), 180);
         }
     }
@@ -427,16 +447,62 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
         lcd_utf8_align(x, value_y, (uint16_t)(value_right - x), TH_FONT_DIGITS, value, value_color, TH_PANEL,
                        LCD_ALIGN_RIGHT, 0);
     } else {
-        lcd_utf8_align(x, (uint16_t)(value_y + 8u), (uint16_t)(value_right - x), TH_FONT_TITLE, value,
+        lcd_utf8_align(x, (uint16_t)(value_y + 4u), (uint16_t)(value_right - x), TH_FONT_TITLE, value,
                        value_color, TH_PANEL, LCD_ALIGN_RIGHT, 0);
     }
     if (unit[0]) {
-        lcd_utf8_transparent((uint16_t)(right - unit_w), (uint16_t)(value_y + 10u), TH_FONT_TITLE, unit, unit_color);
+        lcd_utf8_transparent((uint16_t)(right - unit_w), (uint16_t)(value_y + 4u), TH_FONT_TITLE, unit, unit_color);
     }
-    // baseline rule under the reading
-    lcd_hline_dotted(x, (uint16_t)(value_y + 40u), (uint16_t)(right - x), TH_LINE_SOFT, 2);
+    lcd_hline_dotted(x, (uint16_t)(value_y + 38u), (uint16_t)(right - x), TH_LINE_SOFT, 2);
 
-    // stats row
+    // secondary information line: dB readouts, diode class, key hints
+    if (v->db_valid) {
+        char line[32];
+        str_copy(line, "dBV ", sizeof(line));
+        str_append(line, v->dbv, sizeof(line));
+        str_append(line, "   dBu ", sizeof(line));
+        str_append(line, v->dbu, sizeof(line));
+        lcd_utf8_transparent(x, info_y, TH_FONT_BODY, line, TH_CYAN);
+    } else if (v->diode_class && v->diode_class < (uint8_t)(sizeof(diode_names) / sizeof(diode_names[0]))) {
+        lcd_utf8_transparent(x, (uint16_t)(info_y + 2u), TH_FONT_LABEL, tr(diode_names[v->diode_class]),
+                             v->diode_class == METER_DIODE_SHORT ? TH_GREEN : TH_CYAN);
+    }
+    {
+        char hint[40];
+        hint[0] = 0;
+        if (v->stats_valid) {
+            char n[8];
+            uint16_t c = v->stat_count;
+            uint8_t k = 0;
+            char tmp[6];
+            do {
+                tmp[k++] = (char)('0' + c % 10u);
+                c /= 10u;
+            } while (c && k < 5u);
+            n[0] = 'n';
+            n[1] = '=';
+            for (uint8_t i = 0; i < k; ++i) {
+                n[2u + i] = tmp[k - 1u - i];
+            }
+            n[2u + k] = 0;
+            str_copy(hint, n, sizeof(hint));
+            if (v->stat_unit && v->stat_unit[0]) {
+                char ub[8];
+                str_append(hint, " ", sizeof(hint));
+                str_append(hint, pretty_unit(v->stat_unit, ub, sizeof(ub)), sizeof(hint));
+            }
+            str_append(hint, "  ", sizeof(hint));
+        }
+        if (v->range_lockable || v->range_locked) {
+            str_append(hint, tr(STR_KEY_RANGE), sizeof(hint));
+            str_append(hint, "  ", sizeof(hint));
+        }
+        str_append(hint, tr(STR_KEY_RESET), sizeof(hint));
+        lcd_utf8_align((uint16_t)(right - 200u), (uint16_t)(info_y + 18u), 200, TH_FONT_LABEL, hint, TH_DIM,
+                       TH_PANEL, LCD_ALIGN_RIGHT, 0);
+    }
+
+    // stats row (shown in the statistics unit)
     dmm_draw_stats(v, x, (uint16_t)(py + ph - 30u), (uint16_t)(right - x));
 }
 

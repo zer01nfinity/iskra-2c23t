@@ -46,6 +46,8 @@ void board_buzzer_set(uint8_t on);
 void board_buzzer_set_full(uint8_t on);
 void board_buzzer_set_percent(uint8_t on, uint8_t percent);
 void board_buzzer_set_volume(uint8_t percent);
+// Buzzer pitch in Hz (200..5000, default 1000). Also sets the backlight PWM frequency.
+void board_buzzer_set_tone(uint16_t hz);
 uint8_t board_dmm_beep_active(void);
 uint8_t board_dmm_beep_edge_seen(void);
 void board_dmm_beep_irq_arm(uint8_t enabled);

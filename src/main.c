@@ -3,6 +3,7 @@
 #include "dmm.h"
 #include "display.h"
 #include "fw_update.h"
+#include "meter.h"
 #include "settings.h"
 #include "siggen.h"
 #include "ui.h"
@@ -16,6 +17,10 @@ static uint16_t live_beep_phase_ms;
 static uint16_t ui_beep_ms;
 static uint8_t diode_beep_ready;
 static uint8_t diode_beep_was_enabled;
+static uint8_t diode_class_last;
+static uint8_t diode_class_announced;
+static uint16_t diode_class_stable_ms;
+static uint16_t diode_chirp_ms;
 
 enum {
     DIODE_BEEP_HOLD_MS = 30,
@@ -28,6 +33,9 @@ enum {
     STARTUP_BEEP_MS = 55,
     SHUTDOWN_BEEP_MS = 70,
     STARTUP_INPUT_SETTLE_MS = 200,
+    DIODE_CLASS_STABLE_MS = 160,
+    DIODE_CHIRP_MS = 110,
+    DEFAULT_TONE_HZ = 1000,
 };
 
 static void shutdown_now(uint8_t beep) {
@@ -57,6 +65,11 @@ static void dmm_beep_service(uint8_t elapsed_ms) {
         board_dmm_beep_irq_arm(0);
         (void)board_dmm_beep_edge_seen();
     } else if (!diode_mode) {
+        if (diode_chirp_ms || diode_class_last) {
+            diode_chirp_ms = 0;
+            diode_class_last = METER_DIODE_NONE;
+            board_buzzer_set_tone(DEFAULT_TONE_HZ);
+        }
         diode_beep_ready = 0;
     }
     diode_beep_was_enabled = diode_mode;
@@ -103,6 +116,37 @@ static void dmm_beep_service(uint8_t elapsed_ms) {
         live_beep_phase_ms = 0;
         buzzer_on = diode_beep_hold_ms ? 1u : 0u;
         force_full = 1;
+
+        // Pitched chirp once per newly connected diode: Schottky high, silicon
+        // middle, LED low. Continuity keeps the normal tone.
+        {
+            uint8_t cls = (dmm_value_is_numeric() && dmm_reading_is_real())
+                              ? meter_diode_class(dmm_value_fixed_units(), dmm_unit_text())
+                              : METER_DIODE_NONE;
+            uint16_t tone = meter_diode_tone_hz(cls);
+            if (cls != diode_class_last) {
+                diode_class_last = cls;
+                diode_class_stable_ms = 0;
+                diode_class_announced = 0;
+            } else if (diode_class_stable_ms < DIODE_CLASS_STABLE_MS) {
+                diode_class_stable_ms = (uint16_t)(diode_class_stable_ms + elapsed_ms);
+            }
+            if (tone && !diode_class_announced && !diode_beep_hold_ms &&
+                diode_class_stable_ms >= DIODE_CLASS_STABLE_MS) {
+                diode_class_announced = 1;
+                diode_chirp_ms = DIODE_CHIRP_MS;
+                board_buzzer_set_tone(tone);
+            }
+            if (diode_chirp_ms) {
+                buzzer_on = 1;
+                if (diode_chirp_ms > elapsed_ms) {
+                    diode_chirp_ms = (uint16_t)(diode_chirp_ms - elapsed_ms);
+                } else {
+                    diode_chirp_ms = 0;
+                    board_buzzer_set_tone(DEFAULT_TONE_HZ);
+                }
+            }
+        }
     } else if (live_mode) {
         board_dmm_beep_irq_force_full(0);
         board_dmm_beep_irq_arm(0);

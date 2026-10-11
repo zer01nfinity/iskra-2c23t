@@ -15,6 +15,7 @@
 #include "arb_csv.h"
 #include "app_config.h"
 #include "i18n.h"
+#include "meter.h"
 #include "theme.h"
 #include "ui_screens.h"
 
@@ -187,18 +188,6 @@ typedef struct {
     uint16_t voltage_bucket;
 } battery_snapshot_t;
 
-typedef struct {
-    uint8_t valid;
-    uint8_t mode;
-    uint8_t decimals;
-    uint8_t zero_count;
-    uint8_t zero_idle;
-    uint16_t count;
-    int32_t min_value;
-    int32_t avg_value;
-    int32_t max_value;
-    char unit[6];
-} dmm_stats_t;
 
 enum {
     SCOPE_TRACE_STEP = 3,
@@ -266,7 +255,11 @@ static uint32_t ui_last_render_ticks;
 static uint32_t ui_fw_update_sequence;
 static scope_trace_cache_t scope_trace_cache[2];
 static battery_snapshot_t battery_snapshot;
-static dmm_stats_t dmm_stats;
+static meter_stats_t dmm_stats;
+static uint8_t dmm_stats_zero_count;
+static uint8_t dmm_stats_zero_idle;
+static meter_range_t dmm_range;
+static char dmm_range_value[12];
 static uint8_t dmm_hold_active;
 static uint8_t dmm_rel_active;
 static uint8_t dmm_live_wire_alert;
@@ -406,7 +399,6 @@ static char dmm_hold_unit[6];
 static char dmm_rel_unit[6];
 static char dmm_rel_value[12];
 static char dmm_rel_ref_value[10];
-static char dmm_low_current_value[10];
 static settings_state_t ui_settings;
 
 static void ui_settings_copy(settings_state_t *dst, const settings_state_t *src) {
@@ -3230,25 +3222,6 @@ static uint8_t dmm_sanitize_mode(uint8_t mode) {
     return mode < DMM_MODE_COUNT ? mode : DMM_MODE_AUTO;
 }
 
-static uint8_t text_is_numeric_reading(const char *text) {
-    uint8_t has_digit = 0;
-
-    if (*text == '-') {
-        ++text;
-    }
-
-    while (*text) {
-        if (*text >= '0' && *text <= '9') {
-            has_digit = 1;
-        } else if (*text != '.') {
-            return 0;
-        }
-        ++text;
-    }
-
-    return has_digit;
-}
-
 static void ui_text_copy(char *dst, const char *src, uint8_t max_len) {
     uint8_t i = 0;
 
@@ -3324,185 +3297,48 @@ static void format_signed_fixed(int32_t value, char out[12]) {
     out[pos] = 0;
 }
 
-static uint8_t dmm_low_current_mode(void) {
-    return ui.dmm_mode == DMM_MODE_AC_LO_CURR || ui.dmm_mode == DMM_MODE_DC_LO_CURR;
-}
-
-static void format_low_current_value(const char *text, char out[10]) {
-    uint8_t pos = 0;
-    uint8_t frac = 0;
-    uint8_t seen_dot = 0;
-
-    if (!text_is_numeric_reading(text)) {
-        ui_text_copy(out, text, 10);
-        return;
-    }
-
-    if (*text == '-') {
-        out[pos++] = *text++;
-    }
-
-    while (*text && pos < 9u) {
-        if (*text == '.') {
-            seen_dot = 1;
-            out[pos++] = *text++;
-            break;
-        }
-        out[pos++] = *text++;
-    }
-
-    if (!seen_dot && pos < 9u) {
-        out[pos++] = '.';
-    }
-
-    while (*text && frac < 4u && pos < 9u) {
-        if (*text >= '0' && *text <= '9') {
-            out[pos++] = *text;
-            ++frac;
-        }
-        ++text;
-    }
-    while (frac < 4u && pos < 9u) {
-        out[pos++] = '0';
-        ++frac;
-    }
-    out[pos] = 0;
-}
-
 static void dmm_stats_reset(void) {
-    dmm_stats.valid = 0;
-    dmm_stats.count = 0;
-    dmm_stats.zero_count = 0;
-    dmm_stats.zero_idle = 0;
+    meter_stats_reset(&dmm_stats);
+    dmm_stats_zero_count = 0;
+    dmm_stats_zero_idle = 0;
 }
 
-static uint8_t dmm_stat_decimals(void) {
-    return dmm_low_current_mode() ? 4u : 3u;
+static void dmm_range_unlock(void) {
+    dmm_range.active = 0;
 }
 
-static uint8_t dmm_stats_near_zero(int32_t value) {
-    if (value < 0) {
-        value = -value;
-    }
-    return value <= 5;
-}
-
-static uint8_t parse_fixed_decimal(const char *text, uint8_t decimals, int32_t *out) {
-    uint8_t negative = 0;
-    uint8_t seen_dot = 0;
-    uint8_t digits = 0;
-    uint8_t frac_digits = 0;
-    int32_t value = 0;
-
-    if (*text == '-') {
-        negative = 1;
-        ++text;
-    }
-
-    while (*text) {
-        if (*text >= '0' && *text <= '9') {
-            ++digits;
-            if (!seen_dot) {
-                value = value * 10 + (int32_t)(*text - '0');
-            } else if (frac_digits < decimals) {
-                value = value * 10 + (int32_t)(*text - '0');
-                ++frac_digits;
-            }
-        } else if (*text == '.' && !seen_dot) {
-            seen_dot = 1;
-        } else {
-            return 0;
-        }
-        ++text;
-    }
-
-    if (!digits) {
-        return 0;
-    }
-    while (frac_digits < decimals) {
-        value *= 10;
-        ++frac_digits;
-    }
-
-    *out = negative ? -value : value;
-    return 1;
-}
-
-static const char *dmm_display_value(void);
-static const char *dmm_display_unit(void);
-
+// Statistics follow the live reading in every unit prefix the chip autoranges
+// through; a stretch of near-zero readings (probes lifted) starts a new session.
 static void dmm_stats_update(void) {
-    const char *unit;
     int32_t sample;
-    int32_t delta;
-    uint8_t decimals;
     uint8_t near_zero;
 
     if (ui.mode != UI_MODE_DMM || dmm_hold_active) {
         return;
     }
-    if (!dmm_has_reading() || !dmm_value_is_numeric()) {
-        dmm_stats_reset();
+    if (!dmm_has_reading() || !dmm_value_is_numeric() || !dmm_reading_is_real()) {
         return;
     }
-
-    unit = dmm_display_unit();
-    decimals = dmm_stat_decimals();
-    if (!parse_fixed_decimal(dmm_display_value(), decimals, &sample)) {
-        dmm_stats_reset();
-        return;
-    }
-    near_zero = dmm_stats_near_zero(sample);
+    sample = dmm_value_fixed_units();
+    near_zero = (uint8_t)(sample <= 50 && sample >= -50);
 
     if (near_zero) {
-        if (dmm_stats.zero_count < DMM_STATS_ZERO_RESET_SAMPLES) {
-            ++dmm_stats.zero_count;
+        if (dmm_stats_zero_count < DMM_STATS_ZERO_RESET_SAMPLES) {
+            ++dmm_stats_zero_count;
         }
-        if (dmm_stats.zero_count >= DMM_STATS_ZERO_RESET_SAMPLES) {
-            dmm_stats.valid = 0;
-            dmm_stats.count = 0;
-            dmm_stats.zero_idle = 1;
-            dmm_stats.zero_count = DMM_STATS_ZERO_RESET_SAMPLES;
+        if (dmm_stats_zero_count >= DMM_STATS_ZERO_RESET_SAMPLES) {
+            meter_stats_reset(&dmm_stats);
+            dmm_stats_zero_idle = 1;
+            return;
         }
-    } else if (dmm_stats.zero_idle) {
-        dmm_stats.valid = 0;
-        dmm_stats.count = 0;
-        dmm_stats.zero_idle = 0;
-        dmm_stats.zero_count = 0;
     } else {
-        dmm_stats.zero_count = 0;
-    }
-
-    if (!dmm_stats.valid ||
-        dmm_stats.mode != ui.dmm_mode ||
-        dmm_stats.decimals != decimals ||
-        !ui_text_equal(dmm_stats.unit, unit)) {
-        dmm_stats.valid = 1;
-        dmm_stats.mode = ui.dmm_mode;
-        dmm_stats.decimals = decimals;
-        dmm_stats.count = 1;
-        dmm_stats.min_value = sample;
-        dmm_stats.avg_value = sample;
-        dmm_stats.max_value = sample;
-        ui_text_copy(dmm_stats.unit, unit, sizeof(dmm_stats.unit));
-        if (!near_zero) {
-            dmm_stats.zero_idle = 0;
+        dmm_stats_zero_count = 0;
+        if (dmm_stats_zero_idle) {
+            meter_stats_reset(&dmm_stats);
+            dmm_stats_zero_idle = 0;
         }
-        return;
     }
-
-    if (sample < dmm_stats.min_value) {
-        dmm_stats.min_value = sample;
-    }
-    if (sample > dmm_stats.max_value) {
-        dmm_stats.max_value = sample;
-    }
-
-    if (dmm_stats.count < 60000u) {
-        ++dmm_stats.count;
-    }
-    delta = (int32_t)(sample - dmm_stats.avg_value);
-    dmm_stats.avg_value = (int32_t)(dmm_stats.avg_value + delta / (int32_t)dmm_stats.count);
+    meter_stats_add(&dmm_stats, sample, dmm_unit_text(), meter_text_decimals(dmm_value_text_honest()));
 }
 
 static uint8_t dmm_live_open_display(void) {
@@ -3523,14 +3359,11 @@ static const char *dmm_live_display_value(void) {
     if (ui.dmm_mode == DMM_MODE_LIVE) {
         return "LIVE";
     }
-    if (dmm_low_current_mode()) {
-        if (!dmm_value_is_numeric()) {
-            return "";
-        }
-        format_low_current_value(dmm_value_text(), dmm_low_current_value);
-        return dmm_low_current_value;
+    if (dmm_range.active && dmm_value_is_numeric() &&
+        meter_range_render(&dmm_range, dmm_value_fixed_units(), dmm_unit_text(), dmm_range_value)) {
+        return dmm_range_value;
     }
-    return dmm_mode_uses_real_reading() ? dmm_value_text() : dmm_values[ui.dmm_mode];
+    return dmm_mode_uses_real_reading() ? dmm_value_text_honest() : dmm_values[ui.dmm_mode];
 }
 
 static const char *dmm_live_display_unit(void) {
@@ -3545,6 +3378,9 @@ static const char *dmm_live_display_unit(void) {
     }
     if (ui.dmm_mode == DMM_MODE_LIVE) {
         return "";
+    }
+    if (dmm_range.active && dmm_value_is_numeric()) {
+        return meter_unit_name(dmm_range.unit);
     }
     return dmm_mode_uses_real_reading() ? dmm_unit_text() : dmm_units[ui.dmm_mode];
 }
@@ -6150,37 +5986,27 @@ static uint8_t dmm_alert_kind(void) {
     return SCR_ALERT_NONE;
 }
 
-static void format_fixed_decimal(int32_t value, uint8_t decimals, char out[12]) {
-    char digits[12];
-    uint8_t n = 0;
-    uint8_t pos = 0;
-    uint32_t abs_value = value < 0 ? (uint32_t)(-value) : (uint32_t)value;
+static uint8_t dmm_has_real_numeric_reading(void);
 
-    if (abs_value > 99999999u) {
-        ui_text_copy(out, value < 0 ? "-OVER" : "OVER", 12);
+static uint8_t dmm_range_lockable(void) {
+    return (uint8_t)(ui.dmm_mode != DMM_MODE_AUTO && ui.dmm_mode != DMM_MODE_LIVE &&
+                     ui.dmm_mode != DMM_MODE_DIODE && !dmm_hold_active && !dmm_rel_active &&
+                     dmm_has_real_numeric_reading());
+}
+
+static void dmm_toggle_range_lock(void) {
+    if (dmm_range.active) {
+        dmm_range_unlock();
         return;
     }
-    do {
-        digits[n++] = (char)('0' + abs_value % 10u);
-        abs_value /= 10u;
-    } while (abs_value && n < 11u);
-    while (n <= decimals) {
-        digits[n++] = '0';
+    if (!dmm_range_lockable()) {
+        return;
     }
-    if (value < 0) {
-        out[pos++] = '-';
-    }
-    while (n > 0u && pos < 11u) {
-        --n;
-        out[pos++] = digits[n];
-        if (n == decimals && decimals && pos < 11u) {
-            out[pos++] = '.';
-        }
-    }
-    out[pos] = 0;
+    (void)meter_range_lock(&dmm_range, dmm_value_text_honest(), dmm_unit_text());
 }
 
 static char dmm_stat_text[3][12];
+static char dmm_db_text[2][12];
 static char dmm_rel_ref_text[20];
 
 static const char *dmm_value_for_view(void) {
@@ -6216,14 +6042,36 @@ static void dmm_build_view(scr_dmm_view_t *v) {
     v->alert = dmm_alert_kind();
     v->stats_valid = (uint8_t)(dmm_stats.valid && dmm_stats.count > 1u);
     if (v->stats_valid) {
-        format_fixed_decimal(dmm_stats.min_value, dmm_stats.decimals, dmm_stat_text[0]);
-        format_fixed_decimal(dmm_stats.avg_value, dmm_stats.decimals, dmm_stat_text[1]);
-        format_fixed_decimal(dmm_stats.max_value, dmm_stats.decimals, dmm_stat_text[2]);
+        meter_stats_format(&dmm_stats, 0, dmm_stat_text[0]);
+        meter_stats_format(&dmm_stats, 1, dmm_stat_text[1]);
+        meter_stats_format(&dmm_stats, 2, dmm_stat_text[2]);
     }
     v->stat_min = dmm_stat_text[0];
     v->stat_avg = dmm_stat_text[1];
     v->stat_max = dmm_stat_text[2];
-    v->stat_count = dmm_stats.count;
+    v->stat_count = dmm_stats.valid ? dmm_stats.count : 0u;
+    v->stat_unit = dmm_stats.valid ? meter_unit_name(dmm_stats.unit) : "";
+    v->range_locked = dmm_range.active;
+    v->range_lockable = dmm_range_lockable();
+    v->continuity = (uint8_t)(ui.dmm_mode == DMM_MODE_DIODE && dmm_diode_continuity_active());
+    v->diode_class = METER_DIODE_NONE;
+    if (ui.dmm_mode == DMM_MODE_DIODE && dmm_value_is_numeric() && dmm_reading_is_real() && !dmm_hold_active) {
+        v->diode_class = meter_diode_class(dmm_value_fixed_units(), dmm_unit_text());
+    }
+    v->db_valid = 0;
+    if ((ui.dmm_mode == DMM_MODE_ACV || ui.dmm_mode == DMM_MODE_AUTO) && !dmm_hold_active && !dmm_rel_active &&
+        dmm_value_is_numeric() && dmm_reading_is_real()) {
+        int32_t dbv;
+        int32_t dbu;
+        if (meter_db(dmm_value_fixed_units(), dmm_unit_text(), 1000000u, &dbv) &&
+            meter_db(dmm_value_fixed_units(), dmm_unit_text(), 774597u, &dbu)) {
+            meter_format_db(dbv, dmm_db_text[0]);
+            meter_format_db(dbu, dmm_db_text[1]);
+            v->db_valid = 1;
+        }
+    }
+    v->dbv = dmm_db_text[0];
+    v->dbu = dmm_db_text[1];
 }
 
 static void draw_dmm_panel(void) {
@@ -6653,18 +6501,26 @@ static void ui_switch_mode(ui_mode_t mode) {
         gen_deferred_apply = 0;
         gen_deferred_apply_ms = 0;
     } else {
-        ui.dmm_mode = DMM_MODE_AUTO;
-        ui.auto_range = 1;
+        // Return to the last chosen function instead of reverting to AUTO.
+        // Current ranges are never restored: a probe left in a current jack
+        // must not be presented as a voltage measurement (and vice versa).
+        uint8_t restored = dmm_sanitize_mode(ui_settings.dmm_mode);
+        if (restored >= DMM_MODE_AC_HI_CURR) {
+            restored = DMM_MODE_AUTO;
+        }
+        ui.dmm_mode = restored;
+        ui.auto_range = restored == DMM_MODE_AUTO ? 1u : 0u;
         dmm_hold_active = 0;
         dmm_rel_active = 0;
+        dmm_range_unlock();
         dmm_stats_reset();
         if (old_mode == UI_MODE_DMM) {
-            dmm_set_mode(DMM_MODE_AUTO);
+            dmm_set_mode(restored);
         } else {
             gen_stop();
-            dmm_reenter(DMM_MODE_AUTO);
+            dmm_reenter(restored);
         }
-        ui_settings.dmm_mode = DMM_MODE_AUTO;
+        ui_settings.dmm_mode = restored;
     }
     ui_settings.last_screen = (uint8_t)mode;
     settings_note(&ui_settings);
@@ -6762,7 +6618,7 @@ void ui_init(void) {
     bode_stop_hz = ui_settings.bode_stop_hz;
     bode_steps = bode_clamp_steps(ui_settings.bode_steps);
     ui.dmm_mode = dmm_sanitize_mode(ui_settings.dmm_mode);
-    if (start_mode == UI_MODE_DMM) {
+    if (ui.dmm_mode >= DMM_MODE_AC_HI_CURR) {
         ui.dmm_mode = DMM_MODE_AUTO;
     }
     ui.auto_range = ui.dmm_mode == DMM_MODE_AUTO ? 1u : 0u;
@@ -6951,12 +6807,138 @@ static void softkeys_flash(void) {
     softkeys_flash_for(SOFTKEY_FLASH_MS);
 }
 
+// ---------------------------------------------------------------------------
+// Waveform CSV export (WAV_nn.CSV next to the IMG_nn.BMP screenshot).
+// Every data row has the same width, so any byte range of the file can be
+// rendered on demand without buffering 2048 rows in RAM.
+//   "iiii,uuuuuuuuu.fff,vvvvvvvv,vvvvvvvv\r\n"  (index, time in us, CH1 mV, CH2 mV)
+// ---------------------------------------------------------------------------
+enum {
+    CSV_ROW_LEN = 38,
+    CSV_HEADER_MAX = 192,
+};
+
+static char csv_header[CSV_HEADER_MAX];
+static uint16_t csv_header_len;
+static uint32_t csv_sample_ns;
+
+static void csv_put_u32(char *dst, uint8_t width, uint32_t value, char pad) {
+    for (int8_t i = (int8_t)(width - 1u); i >= 0; --i) {
+        dst[i] = (char)('0' + value % 10u);
+        value /= 10u;
+        if (!value) {
+            for (int8_t j = (int8_t)(i - 1); j >= 0; --j) {
+                dst[j] = pad;
+            }
+            return;
+        }
+    }
+}
+
+static void csv_put_mv(char *dst, int32_t mv) {
+    uint32_t mag = mv < 0 ? (uint32_t)(-mv) : (uint32_t)mv;
+    uint8_t digits = 1;
+    uint32_t t = mag;
+    while (t >= 10u) {
+        t /= 10u;
+        ++digits;
+    }
+    for (uint8_t i = 0; i < 8u; ++i) {
+        dst[i] = ' ';
+    }
+    csv_put_u32(&dst[8u - digits], digits, mag, '0');
+    if (mv < 0 && digits < 8u) {
+        dst[7u - digits] = '-';
+    }
+}
+
+static void csv_header_append(const char *text) {
+    while (*text && csv_header_len < CSV_HEADER_MAX - 1u) {
+        csv_header[csv_header_len++] = *text++;
+    }
+}
+
+static void csv_header_append_u32(uint32_t value) {
+    char buf[11];
+    scope_format_u32(buf, value);
+    csv_header_append(buf);
+}
+
+static uint8_t scope_csv_prepare(void) {
+    if (ui.mode != UI_MODE_SCOPE || !scope_frame_valid || scope_slow_roll_active()) {
+        return 0;
+    }
+    csv_sample_ns = scope_sample_period_ns();
+    csv_header_len = 0;
+    csv_header_append("# OpenScope F2C23T waveform " FIRMWARE_VERSION_TEXT "\r\n# sample_ns=");
+    csv_header_append_u32(csv_sample_ns);
+    csv_header_append(" ch1_mV_div=");
+    csv_header_append_u32(scope_vdiv_mv_for_channel(0));
+    csv_header_append(" ch2_mV_div=");
+    csv_header_append_u32(scope_vdiv_mv_for_channel(1));
+    csv_header_append(" window_start=");
+    csv_header_append_u32(scope_capture_window_start());
+    csv_header_append("\r\nindex,time_us,ch1_mV,ch2_mV\r\n");
+    return 1;
+}
+
+static uint32_t scope_csv_size(void) {
+    return (uint32_t)csv_header_len + (uint32_t)SCOPE_SAMPLE_COUNT * CSV_ROW_LEN;
+}
+
+static void scope_csv_row(uint16_t index, char row[CSV_ROW_LEN]) {
+    uint32_t whole = (uint32_t)index * (csv_sample_ns / 1000u);
+    uint32_t part = (uint32_t)index * (csv_sample_ns % 1000u);
+    whole += part / 1000u;
+    csv_put_u32(&row[0], 4, index, ' ');
+    row[4] = ',';
+    csv_put_u32(&row[5], 9, whole, ' ');
+    row[14] = '.';
+    csv_put_u32(&row[15], 3, part % 1000u, '0');
+    row[18] = ',';
+    csv_put_mv(&row[19], scope_ch_enabled[0] ? scope_raw_delta_mv(0, scope_samples[index * 2u]) : 0);
+    row[27] = ',';
+    csv_put_mv(&row[28], scope_ch_enabled[1] ? scope_raw_delta_mv(1, scope_samples[index * 2u + 1u]) : 0);
+    row[36] = '\r';
+    row[37] = '\n';
+}
+
+static uint8_t scope_csv_render(uint32_t offset, uint8_t *dst, uint16_t len) {
+    char row[CSV_ROW_LEN];
+    uint32_t cached_row = 0xFFFFFFFFu;
+
+    for (uint16_t i = 0; i < len; ++i, ++offset) {
+        if (offset < csv_header_len) {
+            dst[i] = (uint8_t)csv_header[offset];
+            continue;
+        }
+        uint32_t data = offset - csv_header_len;
+        uint32_t r = data / CSV_ROW_LEN;
+        if (r >= SCOPE_SAMPLE_COUNT) {
+            dst[i] = 0;
+            continue;
+        }
+        if (r != cached_row) {
+            scope_csv_row((uint16_t)r, row);
+            cached_row = r;
+        }
+        dst[i] = (uint8_t)row[data % CSV_ROW_LEN];
+    }
+    return 1;
+}
+
 static void capture_screenshot_now(void) {
+    uint8_t ok;
+
     ui.screenshot_state = SCREENSHOT_STATE_SAVING;
     ui.screenshot_overlay_ms = SCREENSHOT_OVERLAY_MS;
     draw_screenshot_overlay(C_BG);
 
-    ui.screenshot_state = usb_msc_store_screenshot() ? SCREENSHOT_STATE_OK : SCREENSHOT_STATE_ERROR;
+    ok = usb_msc_store_screenshot();
+    if (ok && scope_csv_prepare()) {
+        ok = usb_msc_store_file("WAV_", "CSV", scope_csv_size(), scope_csv_render);
+    }
+    ui.screenshot_state = ok ? SCREENSHOT_STATE_OK : SCREENSHOT_STATE_ERROR;
     ui.screenshot_overlay_ms = SCREENSHOT_OVERLAY_MS;
     ui_render();
 }
@@ -6973,6 +6955,7 @@ static void dmm_pause_for_menu_overlay(void) {
 static void dmm_apply_selected_mode(void) {
     dmm_hold_active = 0;
     dmm_rel_active = 0;
+    dmm_range_unlock();
     dmm_stats_reset();
     ui_settings.dmm_mode = ui.dmm_mode;
     settings_note(&ui_settings);
@@ -8523,13 +8506,16 @@ static uint8_t gen_adjust_current_value(int8_t dir, uint8_t repeat) {
         }
     }
     if (ui.gen_param == GEN_PARAM_WAVE) {
+        if (repeat) {
+            return 0;
+        }
         gen_cycle_wave((int8_t)-dir);
         gen_apply();
         return 2;
     }
-    if (repeat) {
-        return 0;
-    }
+    // Digit editors auto-repeat with the input layer's acceleration ramp; the
+    // hardware update is deferred while a key is held so the DDS is written
+    // once the value settles.
     if (ui.gen_param == GEN_PARAM_DUTY) {
         gen_adjust_duty(dir);
         gen_schedule_deferred_apply();
@@ -8540,10 +8526,17 @@ static uint8_t gen_adjust_current_value(int8_t dir, uint8_t repeat) {
         gen_schedule_deferred_apply();
         return 2;
     }
+    if (repeat && gen_freq_edit_pos == GEN_FREQ_EDIT_UNIT) {
+        return 0;   // never race through Hz/kHz/MHz
+    }
 
     uint8_t old_cycles = gen_preview_cycles();
     gen_adjust_frequency(dir);
-    gen_apply();
+    if (repeat) {
+        gen_schedule_deferred_apply();
+    } else {
+        gen_apply();
+    }
     return old_cycles == gen_preview_cycles() ? 1u : 2u;
 }
 
@@ -9413,6 +9406,7 @@ void ui_handle_keys(uint32_t events) {
             ui.auto_range = 1;
             dmm_hold_active = 0;
             dmm_rel_active = 0;
+            dmm_range_unlock();
             dmm_stats_reset();
             dmm_set_mode(DMM_MODE_AUTO);
             ui_settings.dmm_mode = DMM_MODE_AUTO;
@@ -9507,12 +9501,18 @@ void ui_handle_keys(uint32_t events) {
         if (ui.mode == UI_MODE_SCOPE) {
             scope_channel_key(1);
             ui_render_local_change();
+        } else if (ui.mode == UI_MODE_DMM) {
+            dmm_toggle_range_lock();
+            ui_render_local_change();
         }
         return;
     }
     if (events & KEY_CH2) {
         if (ui.mode == UI_MODE_SCOPE) {
             scope_channel_key(2);
+            ui_render_local_change();
+        } else if (ui.mode == UI_MODE_DMM) {
+            dmm_stats_reset();
             ui_render_local_change();
         }
         return;

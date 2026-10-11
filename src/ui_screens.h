@@ -51,6 +51,14 @@ typedef struct {
     const char *stat_avg;
     const char *stat_max;
     uint16_t stat_count;
+    const char *stat_unit;   // driver unit of the statistics ("V", "MV", ...)
+    uint8_t range_locked;    // software range lock active
+    uint8_t range_lockable;  // CH1 would lock the current range
+    uint8_t continuity;      // diode/continuity test: short detected
+    uint8_t diode_class;     // meter_diode_t
+    uint8_t db_valid;        // AC voltage: dB readouts available
+    const char *dbv;
+    const char *dbu;
 } scr_dmm_view_t;
 
 typedef int16_t (*scr_wave_fn_t)(uint16_t point, uint16_t width, int16_t center, int16_t amp);

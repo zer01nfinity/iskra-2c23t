@@ -38,6 +38,8 @@ static uint8_t g_backlight_on;
 static uint8_t g_backlight_percent = 100;
 static volatile uint8_t g_buzzer_on;
 static uint8_t g_buzzer_volume = 50;
+static uint16_t g_tmr5_period = 999u;   // TMR5 auto-reload: 1 MHz / (period + 1)
+static uint8_t g_buzzer_percent;
 static volatile uint8_t g_dmm_beep_irq_armed;
 static volatile uint8_t g_dmm_beep_irq_full;
 static volatile uint8_t g_dmm_beep_edge_seen;
@@ -142,6 +144,10 @@ static uint16_t percent_to_timer_compare(uint8_t percent, uint16_t max_compare) 
     return (uint16_t)((uint32_t)max_compare * percent / 100u);
 }
 
+static uint16_t buzzer_half_period(void) {
+    return (uint16_t)((g_tmr5_period + 1u) / 2u);
+}
+
 static void tmr5_update_counter(void) {
     if (g_backlight_on || g_buzzer_on) {
         TMR_CTRL1(TMR5_BASE) |= 1u;
@@ -154,7 +160,7 @@ void board_backlight_set(uint8_t on) {
     g_backlight_on = on ? 1u : 0u;
     if (on) {
         gpio_config_mask(GPIOA_BASE, 1u << 0, 0xBu); // TMR5 CH1, AF push-pull
-        TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, 999u);
+        TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, g_tmr5_period);
         TMR_CCEN(TMR5_BASE) |= 1u; // CH1 enable
     } else {
         TMR_CCEN(TMR5_BASE) &= ~1u;
@@ -169,7 +175,7 @@ void board_backlight_set_level(uint8_t percent) {
         percent = 100u;
     }
     g_backlight_percent = percent;
-    TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, 999u);
+    TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, g_tmr5_period);
 }
 
 void board_buzzer_init(void) {
@@ -195,9 +201,9 @@ void board_buzzer_init(void) {
     TMR_CTRL1(TMR5_BASE) = 0;
     TMR_CCEN(TMR5_BASE) = 0;
     TMR_PSC(TMR5_BASE) = 71u;   // 1 MHz timer tick when APB1 timer clock is 72 MHz
-    TMR_PR(TMR5_BASE) = 999u;   // about 1 kHz
-    TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, 999u);
-    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(g_buzzer_volume, 500u);
+    TMR_PR(TMR5_BASE) = g_tmr5_period;   // about 1 kHz
+    TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, g_tmr5_period);
+    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(g_buzzer_volume, buzzer_half_period());
     TMR_CCM1(TMR5_BASE) = (6u << 4) | (1u << 3) | (6u << 12) | (1u << 11);
     TMR_EG(TMR5_BASE) = 1u;
     TMR_CTRL1(TMR5_BASE) = 1u << 7; // auto-reload preload, counter off until needed
@@ -213,12 +219,13 @@ static void board_buzzer_set_at(uint8_t on, uint8_t percent) {
     if (!percent) {
         on = 0;
     }
-    if (on == g_buzzer_on && (!on || TMR_C2DT(TMR5_BASE) == percent_to_timer_compare(percent, 500u))) {
+    if (on == g_buzzer_on && (!on || TMR_C2DT(TMR5_BASE) == percent_to_timer_compare(percent, buzzer_half_period()))) {
         return;
     }
     g_buzzer_on = on;
+    g_buzzer_percent = percent;
     if (on) {
-        TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(percent, 500u);
+        TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(percent, buzzer_half_period());
         TMR_CCEN(TMR5_BASE) |= 1u << 4; // CH2 enable
     } else {
         TMR_CCEN(TMR5_BASE) &= ~(1u << 4);
@@ -227,6 +234,25 @@ static void board_buzzer_set_at(uint8_t on, uint8_t percent) {
         gpio_config_mask(GPIOA_BASE, 1u << 1, 0xBu);
     }
     tmr5_update_counter();
+}
+
+void board_buzzer_set_tone(uint16_t hz) {
+    uint16_t period;
+    if (hz < 200u) {
+        hz = 1000u;
+    } else if (hz > 5000u) {
+        hz = 5000u;
+    }
+    period = (uint16_t)(1000000u / hz - 1u);
+    if (period == g_tmr5_period) {
+        return;
+    }
+    g_tmr5_period = period;
+    TMR_PR(TMR5_BASE) = g_tmr5_period;
+    // Keep the backlight duty identical; only its PWM frequency follows the tone.
+    TMR_C1DT(TMR5_BASE) = percent_to_timer_compare(g_backlight_percent, g_tmr5_period);
+    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(g_buzzer_on ? g_buzzer_percent : g_buzzer_volume,
+                                                   buzzer_half_period());
 }
 
 void board_buzzer_set(uint8_t on) {
@@ -246,7 +272,7 @@ void board_buzzer_set_volume(uint8_t percent) {
         percent = 100u;
     }
     g_buzzer_volume = percent;
-    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(g_buzzer_volume, 500u);
+    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(g_buzzer_volume, buzzer_half_period());
     if (!g_buzzer_volume && g_buzzer_on) {
         board_buzzer_set(0);
     }
@@ -262,7 +288,7 @@ static void board_buzzer_start_from_irq(void) {
         return;
     }
     g_buzzer_on = 1;
-    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(percent, 500u);
+    TMR_C2DT(TMR5_BASE) = percent_to_timer_compare(percent, buzzer_half_period());
     TMR_CCEN(TMR5_BASE) |= 1u << 4;
     tmr5_update_counter();
 }
@@ -483,12 +509,17 @@ static uint32_t input_repeat_event(uint32_t now,
                                    uint32_t key,
                                    uint16_t *hold_ms,
                                    uint16_t *repeat_ms) {
+    // Smooth acceleration: a deliberate pause before the first repeat, then
+    // fine steps that speed up gradually the longer the key is held.
     enum {
         INPUT_POLL_MS = 20,
-        REPEAT_START_MS = 360,
-        REPEAT_FAST_MS = 900,
-        REPEAT_SLOW_INTERVAL_MS = 120,
-        REPEAT_FAST_INTERVAL_MS = 40,
+        REPEAT_START_MS = 420,
+        REPEAT_STAGE2_MS = 1400,
+        REPEAT_STAGE3_MS = 2600,
+        REPEAT_STAGE1_INTERVAL_MS = 160,
+        REPEAT_STAGE2_INTERVAL_MS = 80,
+        REPEAT_STAGE3_INTERVAL_MS = 40,
+        REPEAT_HOLD_CAP_MS = 3000,
     };
     uint16_t interval;
 
@@ -503,14 +534,20 @@ static uint32_t input_repeat_event(uint32_t now,
         return 0;
     }
 
-    if (*hold_ms < 2000u) {
+    if (*hold_ms < REPEAT_HOLD_CAP_MS) {
         *hold_ms = (uint16_t)(*hold_ms + INPUT_POLL_MS);
     }
     if (*hold_ms < REPEAT_START_MS) {
         return 0;
     }
 
-    interval = *hold_ms >= REPEAT_FAST_MS ? REPEAT_FAST_INTERVAL_MS : REPEAT_SLOW_INTERVAL_MS;
+    if (*hold_ms >= REPEAT_STAGE3_MS) {
+        interval = REPEAT_STAGE3_INTERVAL_MS;
+    } else if (*hold_ms >= REPEAT_STAGE2_MS) {
+        interval = REPEAT_STAGE2_INTERVAL_MS;
+    } else {
+        interval = REPEAT_STAGE1_INTERVAL_MS;
+    }
     *repeat_ms = (uint16_t)(*repeat_ms + INPUT_POLL_MS);
     if (*repeat_ms >= interval) {
         *repeat_ms = 0;

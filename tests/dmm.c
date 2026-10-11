@@ -62,9 +62,13 @@ static void test_stock_decoding(void) {
     reading(2, "1234", 8, 0, 0, 2, "123.4", "V");
     reading(5, "0123", 8, 0x10, 0x10, 0, "12.3", "UF");
     reading(3, "1234", 0, 0, 0x20, 0, "1234.0", "OHM");
+    assert(strcmp(dmm_value_text_honest(), "1234") == 0);
+    reading(3, "1234", 4, 0, 0x20, 0, "12.34", "OHM");
+    assert(strcmp(dmm_value_text_honest(), "12.34") == 0);
     reading(1, "1234", 0, 0, 0, 2, "1234", "V");
     reading(12, "1234", 2, 0x10, 0, 1, "1.234", "UA");
-    assert(strcmp(dmm_live_display_value(), "1.2340") == 0);
+    // Fork: show exactly the chip's digits (no stock-style zero padding).
+    assert(strcmp(dmm_live_display_value(), "1.234") == 0);
     assert(strcmp(dmm_live_display_unit(), "UA") == 0);
     reading(10, "1234", 2, 0, 1, 1, "1.234", "MA");
     assert(strcmp(dmm_live_display_unit(), "MA") == 0);
@@ -281,6 +285,48 @@ static void test_packet_boundaries(void) {
     assert(rx_ready && memcmp((const void *)rx_pending, frame, 9) == 0);
 }
 
+static void test_range_lock_and_stats(void) {
+    // DC volts 1.234 V: lock the range, then feed readings from other chip ranges.
+    reading(1, "1234", 2, 0, 0, 2, "1.234", "V");
+    assert(dmm_range_lockable());
+    dmm_toggle_range_lock();
+    assert(dmm_range.active);
+    reading(1, "5678", 2, 0, 0, 2, "5.678", "V");
+    ui.dmm_mode = 1;
+    assert(strcmp(dmm_live_display_value(), "5.678") == 0);
+    reading(1, "1234", 8, 0, 1, 2, "123.4", "MV");        // chip autoranged to mV
+    assert(strcmp(dmm_live_display_value(), "0.123") == 0);
+    assert(strcmp(dmm_live_display_unit(), "V") == 0);
+    reading(1, "1234", 4, 0, 0, 2, "12.34", "V");         // above the 9.999 V range
+    assert(strcmp(dmm_live_display_value(), "OL") == 0);
+    dmm_toggle_range_lock();
+    assert(!dmm_range.active && strcmp(dmm_live_display_value(), "12.34") == 0);
+
+    // AUTO and diode modes cannot be locked
+    reading(0, "1234", 2, 0, 0, 2, "1.234", "V");
+    assert(!dmm_range_lockable());
+    reading(4, "0620", 2, 0, 0, 2, "0.620", "V");
+    assert(!dmm_range_lockable());
+
+    // statistics survive the chip switching mV <-> V and reset on demand
+    ui.mode = UI_MODE_DMM;
+    dmm_stats_reset();
+    reading(1, "1234", 8, 0, 1, 2, "123.4", "MV");
+    dmm_stats_update();
+    reading(1, "1500", 2, 0, 0, 2, "1.500", "V");
+    dmm_stats_update();
+    reading(1, "0900", 2, 0, 0, 2, "0.900", "V");
+    dmm_stats_update();
+    assert(dmm_stats.valid && dmm_stats.count == 3 && dmm_stats.unit.exp3 == 0);
+    char out[12];
+    meter_stats_format(&dmm_stats, 0, out);
+    assert(strcmp(out, "0.1234") == 0);
+    meter_stats_format(&dmm_stats, 2, out);
+    assert(strcmp(out, "1.5000") == 0);
+    dmm_stats_reset();
+    assert(!dmm_stats.valid);
+}
+
 int main(void) {
     test_stock_decoding();
     test_all_numeric_digits();
@@ -289,6 +335,7 @@ int main(void) {
     test_synthetic_readings();
     test_diode_thresholds();
     test_packet_boundaries();
+    test_range_lock_and_stats();
     assert(strcmp(FIRMWARE_VERSION_TEXT, EXPECTED_FW_VERSION) == 0);
     puts("DMM decoding, display, REL, continuity and UART framing tests passed");
     return 0;

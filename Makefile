@@ -56,7 +56,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_rle.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_rle.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -78,13 +78,13 @@ HOST_TEST_LINK := -Wl,-dead_strip
 else
 HOST_TEST_LINK := -Wl,--gc-sections -lm
 endif
-UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c
+UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c
 HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4 \
                   $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4 \
                   $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4 \
                   $(BUILD_ROOT)/tests/scope_window-old $(BUILD_ROOT)/tests/scope_window-hw4 \
                   $(BUILD_ROOT)/tests/scope_measurements-old $(BUILD_ROOT)/tests/scope_measurements-hw4 \
-                  $(BUILD_ROOT)/tests/fft \
+                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter \
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
@@ -104,6 +104,7 @@ test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/scope_measurements-old
 	$(BUILD_ROOT)/tests/scope_measurements-hw4
 	$(BUILD_ROOT)/tests/fft
+	$(BUILD_ROOT)/tests/meter
 	$(BUILD_ROOT)/tests/generator-old
 	$(BUILD_ROOT)/tests/generator-hw4
 	$(BUILD_ROOT)/tests/fpga_timing-old
@@ -136,6 +137,10 @@ $(BUILD_ROOT)/tests/%-old: tests/%.c src/ui.c src/settings.h src/fft.h
 $(BUILD_ROOT)/tests/%-hw4: tests/%.c src/ui.c src/settings.h src/fft.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=1 $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/meter: tests/meter.c src/meter.c src/meter.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/fft: tests/fft.c src/fft.c src/fft.h
 	@mkdir -p $(dir $@)
