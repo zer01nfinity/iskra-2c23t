@@ -17,6 +17,14 @@ enum {
     USB_EP0_RX = 0x0080,
     USB_EP1_TX = 0x00C0,
     USB_EP1_RX = 0x0100,
+    // CDC ACM (virtual serial port): EP2 interrupt IN, EP3 bulk IN/OUT.
+    USB_EP2_SIZE = 8,
+    USB_EP3_SIZE = 64,
+    USB_EP2_TX = 0x0140,
+    USB_EP3_TX = 0x0148,
+    USB_EP3_RX = 0x0188,   // PMA ends at 0x01C8 of 0x0200
+    CDC_RX_RING = 256,
+    CDC_TX_RING = 1024,
 
     USB_ISTR_CTR = 0x8000,
     USB_ISTR_RESET = 0x0400,
@@ -47,6 +55,7 @@ enum {
 
     USB_EP_TYPE_BULK = 0x0000,
     USB_EP_TYPE_CONTROL = 0x0200,
+    USB_EP_TYPE_INTERRUPT = 0x0600,
     USB_STAT_DISABLED = 0,
     USB_STAT_STALL = 1,
     USB_STAT_NAK = 2,
@@ -68,6 +77,7 @@ enum UsbEp0State {
     EP0_TX_DATA,
     EP0_TX_STATUS,
     EP0_WAIT_OUT_STATUS,
+    EP0_RX_DATA,
 };
 
 enum MscState {
@@ -78,22 +88,56 @@ enum MscState {
     MSC_DISCARD_OUT_DATA,
 };
 
+// Composite device: interface 0 = mass storage, interfaces 1+2 = CDC ACM
+// (grouped by an Interface Association Descriptor so every OS binds its
+// built-in serial driver). bcdDevice/serial differ from the MSC-only build so
+// Windows does not reuse a cached single-function configuration.
 static const uint8_t usb_device_desc[] = {
-    18, 1, 0x00, 0x02, 0x00, 0x00, 0x00, USB_EP0_SIZE,
-    0x3C, 0x2E, 0x20, 0x57, 0x00, 0x02, 1, 2, 3, 1,
+    18, 1, 0x00, 0x02, 0xEF, 0x02, 0x01, USB_EP0_SIZE,
+    0x3C, 0x2E, 0x20, 0x57, 0x10, 0x02, 1, 2, 3, 1,
 };
 
+enum { USB_CONFIG_LEN = 9 + 23 + 8 + 35 + 23 };
+
 static const uint8_t usb_config_desc[] = {
-    9, 2, 32, 0, 1, 1, 0, 0x80, 50,
+    9, 2, USB_CONFIG_LEN, 0, 3, 1, 0, 0x80, 50,
+    // interface 0: mass storage (bulk-only)
     9, 4, 0, 0, 2, 0x08, 0x06, 0x50, 0,
     7, 5, 0x81, 0x02, USB_EP1_SIZE, 0, 0,
     7, 5, 0x01, 0x02, USB_EP1_SIZE, 0, 0,
+    // IAD: interfaces 1..2 form one CDC function
+    8, 11, 1, 2, 0x02, 0x02, 0x01, 4,
+    // interface 1: CDC communication
+    9, 4, 1, 0, 1, 0x02, 0x02, 0x01, 4,
+    5, 0x24, 0x00, 0x10, 0x01,          // header, CDC 1.10
+    5, 0x24, 0x01, 0x00, 2,             // call management: data interface 2
+    4, 0x24, 0x02, 0x02,                // ACM: line coding + serial state
+    5, 0x24, 0x06, 1, 2,                // union: master 1, slave 2
+    7, 5, 0x82, 0x03, USB_EP2_SIZE, 0, 0xFF,
+    // interface 2: CDC data
+    9, 4, 2, 0, 2, 0x0A, 0x00, 0x00, 0,
+    7, 5, 0x83, 0x02, USB_EP3_SIZE, 0, 0,
+    7, 5, 0x03, 0x02, USB_EP3_SIZE, 0, 0,
 };
 
 static const uint8_t usb_lang_desc[] = {4, 3, 0x09, 0x04};
 static const char usb_manufacturer[] = "F2C23T";
 static const char usb_product[] = "Runtime Storage";
-static const char usb_serial[] = "0001";
+static const char usb_serial[] = "OS0210";
+static const char usb_cdc_name[] = "OpenScope Remote";
+
+// ---- CDC state (ring buffers shared between the USB IRQ and the main loop) ----
+static uint8_t cdc_line_coding[7] = {0x00, 0xC2, 0x01, 0x00, 0, 0, 8};   // 115200 8N1
+static volatile uint8_t cdc_dtr;
+static volatile uint8_t cdc_rx_buf[CDC_RX_RING];
+static volatile uint16_t cdc_rx_head;   // written by IRQ
+static volatile uint16_t cdc_rx_tail;   // read by main loop
+static volatile uint8_t cdc_rx_paused;
+static volatile uint8_t cdc_tx_buf[CDC_TX_RING];
+static volatile uint16_t cdc_tx_head;   // written by main loop
+static volatile uint16_t cdc_tx_tail;   // read by IRQ
+static volatile uint8_t cdc_tx_busy;
+static volatile uint8_t cdc_tx_last_full;
 
 static volatile enum UsbEp0State ep0_state;
 static const uint8_t *ep0_ptr;
@@ -336,6 +380,8 @@ static uint16_t make_string_desc(uint8_t index) {
         s = usb_product;
     } else if (index == 3) {
         s = usb_serial;
+    } else if (index == 4) {
+        s = usb_cdc_name;
     } else {
         return 0;
     }
@@ -1786,6 +1832,174 @@ static void ep1_in(void) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// CDC ACM data path
+// ---------------------------------------------------------------------------
+
+static void cdc_configure_endpoints(uint8_t active) {
+    ep_set_type(2, USB_EP_TYPE_INTERRUPT);
+    pma_set_tx(2, USB_EP2_TX, 0);
+    ep_set_tx_stat(2, USB_STAT_NAK);
+    ep_set_rx_stat(2, USB_STAT_DISABLED);
+
+    ep_set_type(3, USB_EP_TYPE_BULK);
+    pma_set_tx(3, USB_EP3_TX, 0);
+    pma_set_rx(3, USB_EP3_RX, USB_EP3_SIZE);
+    ep_set_tx_stat(3, USB_STAT_NAK);
+    ep_set_rx_stat(3, active ? USB_STAT_VALID : USB_STAT_NAK);
+
+    cdc_rx_head = cdc_rx_tail = 0;
+    cdc_tx_head = cdc_tx_tail = 0;
+    cdc_tx_busy = 0;
+    cdc_tx_last_full = 0;
+    cdc_rx_paused = 0;
+}
+
+static uint16_t cdc_rx_free(void) {
+    return (uint16_t)(CDC_RX_RING - 1u - ((cdc_rx_head - cdc_rx_tail) & (CDC_RX_RING - 1u)));
+}
+
+// Called with the IN endpoint idle (IRQ context or interrupts masked).
+static void cdc_tx_start(void) {
+    uint8_t packet[USB_EP3_SIZE];
+    uint16_t n = 0;
+
+    while (n < USB_EP3_SIZE && cdc_tx_tail != cdc_tx_head) {
+        packet[n++] = cdc_tx_buf[cdc_tx_tail];
+        cdc_tx_tail = (uint16_t)((cdc_tx_tail + 1u) & (CDC_TX_RING - 1u));
+    }
+    if (!n && !cdc_tx_last_full) {
+        cdc_tx_busy = 0;
+        return;
+    }
+    // n == 0 here means a zero-length packet terminating a 64-byte transfer.
+    pma_write(USB_EP3_TX, packet, n);
+    pma_set_tx(3, USB_EP3_TX, n);
+    cdc_tx_last_full = n == USB_EP3_SIZE ? 1u : 0u;
+    cdc_tx_busy = 1;
+    ep_set_tx_stat(3, USB_STAT_VALID);
+}
+
+static void ep3_in(void) {
+    ep_clear_tx_ctr(3);
+    cdc_tx_busy = 0;
+    cdc_tx_start();
+}
+
+static void ep3_out(void) {
+    uint8_t packet[USB_EP3_SIZE];
+    uint16_t len = pma_get_rx_count(3);
+    if (len > USB_EP3_SIZE) {
+        len = USB_EP3_SIZE;
+    }
+    pma_read(USB_EP3_RX, packet, len);
+    ep_clear_rx_ctr(3);
+    for (uint16_t i = 0; i < len; ++i) {
+        uint16_t next = (uint16_t)((cdc_rx_head + 1u) & (CDC_RX_RING - 1u));
+        if (next == cdc_rx_tail) {
+            break;   // overflow: the main loop is not keeping up, drop the rest
+        }
+        cdc_rx_buf[cdc_rx_head] = packet[i];
+        cdc_rx_head = next;
+    }
+    // Flow control: keep NAKing until a whole packet fits again.
+    if (cdc_rx_free() >= USB_EP3_SIZE) {
+        ep_set_rx_stat(3, USB_STAT_VALID);
+    } else {
+        cdc_rx_paused = 1;
+    }
+}
+
+uint8_t usb_cdc_connected(void) {
+    return (uint8_t)(usb_ready && usb_configured);
+}
+
+uint16_t usb_cdc_read(uint8_t *dst, uint16_t max) {
+    uint16_t n = 0;
+    while (n < max && cdc_rx_tail != cdc_rx_head) {
+        dst[n++] = cdc_rx_buf[cdc_rx_tail];
+        cdc_rx_tail = (uint16_t)((cdc_rx_tail + 1u) & (CDC_RX_RING - 1u));
+    }
+    if (cdc_rx_paused && cdc_rx_free() >= USB_EP3_SIZE) {
+        cdc_rx_paused = 0;
+        ep_set_rx_stat(3, USB_STAT_VALID);
+    }
+    return n;
+}
+
+#if defined(__arm__) || defined(__thumb__)
+#define CDC_IRQ_OFF() __asm__ volatile("cpsid i" ::: "memory")
+#define CDC_IRQ_ON() __asm__ volatile("cpsie i" ::: "memory")
+#else
+#define CDC_IRQ_OFF() ((void)0)   // host tests
+#define CDC_IRQ_ON() ((void)0)
+#endif
+
+static void cdc_kick(void) {
+    CDC_IRQ_OFF();
+    if (!cdc_tx_busy) {
+        cdc_tx_start();
+    }
+    CDC_IRQ_ON();
+}
+
+uint8_t usb_cdc_write(const uint8_t *src, uint16_t len) {
+    uint32_t stall = 0;
+    while (len) {
+        uint16_t next = (uint16_t)((cdc_tx_head + 1u) & (CDC_TX_RING - 1u));
+        if (!usb_cdc_connected()) {
+            return 0;
+        }
+        if (next == cdc_tx_tail) {
+            cdc_kick();
+            if (++stall > 2000000u) {   // host stopped reading (~0.5 s)
+                return 0;
+            }
+            continue;
+        }
+        stall = 0;
+        cdc_tx_buf[cdc_tx_head] = *src++;
+        cdc_tx_head = next;
+        --len;
+    }
+    cdc_kick();
+    return 1;
+}
+
+uint8_t usb_cdc_flush(void) {
+    uint32_t wait = 0;
+    cdc_kick();
+    while (usb_cdc_connected() && (cdc_tx_head != cdc_tx_tail || cdc_tx_busy)) {
+        if (++wait > 4000000u) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static void cdc_class_setup(uint8_t bm, uint8_t req, uint16_t value, uint16_t len) {
+    if (req == 0x20u && bm == 0x21u) {            // SET_LINE_CODING (7 data bytes follow)
+        ep0_state = EP0_RX_DATA;
+        ep_set_rx_stat(0, USB_STAT_VALID);
+        (void)len;
+        return;
+    }
+    if (req == 0x21u && bm == 0xA1u) {            // GET_LINE_CODING
+        ep0_send(cdc_line_coding, sizeof(cdc_line_coding), len);
+        return;
+    }
+    if (req == 0x22u) {                           // SET_CONTROL_LINE_STATE
+        cdc_dtr = (uint8_t)(value & 1u);
+        ep0_send_zlp();
+        return;
+    }
+    if (req == 0x23u) {                           // SEND_BREAK
+        ep0_send_zlp();
+        return;
+    }
+    ep0_stall();
+}
+
 static void usb_handle_setup(const uint8_t *setup) {
     uint8_t bm = setup[0];
     uint8_t req = setup[1];
@@ -1795,6 +2009,10 @@ static void usb_handle_setup(const uint8_t *setup) {
     uint16_t n;
 
     if ((bm & 0x60u) == 0x20u) {
+        if ((bm & 0x1Fu) == 0x01u && (index & 0xFFu) != 0u) {
+            cdc_class_setup(bm, req, value, len);
+            return;
+        }
         if (req == 0xFE && len == 1u) {
             msc_small[0] = 0;
             ep0_send(msc_small, 1, len);
@@ -1843,6 +2061,14 @@ static void usb_handle_setup(const uint8_t *setup) {
         ep_set_tx_stat(1, USB_STAT_NAK);
         ep_set_rx_stat(1, USB_STAT_VALID);
         msc_state = MSC_IDLE;
+        cdc_configure_endpoints(usb_configured != 0u);
+        ep0_send_zlp();
+        break;
+    case 0x0A:                                    // GET_INTERFACE: only alt setting 0
+        msc_small[0] = 0;
+        ep0_send(msc_small, 1, len);
+        break;
+    case 0x0B:                                    // SET_INTERFACE
         ep0_send_zlp();
         break;
     case 0x08:
@@ -1873,6 +2099,14 @@ static void ep0_rx(void) {
         ep_set_tx_stat(0, USB_STAT_NAK);
         ep_set_rx_stat(0, USB_STAT_NAK);
         usb_handle_setup(setup);
+    } else if (ep0_state == EP0_RX_DATA) {
+        uint16_t n = pma_get_rx_count(0);
+        if (n > sizeof(cdc_line_coding)) {
+            n = sizeof(cdc_line_coding);
+        }
+        pma_read(USB_EP0_RX, cdc_line_coding, n);
+        ep_clear_rx_ctr(0);
+        ep0_send_zlp();
     } else {
         ep_clear_rx_ctr(0);
         ep_set_rx_stat(0, USB_STAT_VALID);
@@ -1908,6 +2142,9 @@ static void usb_reset_core(void) {
     pma_set_rx(1, USB_EP1_RX, USB_EP1_SIZE);
     ep_set_tx_stat(1, USB_STAT_NAK);
     ep_set_rx_stat(1, USB_STAT_NAK);
+
+    cdc_configure_endpoints(0);
+    cdc_dtr = 0;
 
     ep0_state = EP0_IDLE;
     ep0_address_pending = 0;
@@ -2055,6 +2292,13 @@ void USB_LP_CAN1_RX0_IRQHandler(void) {
                 }
                 if (USB_EPR(1) & USB_EP_CTR_TX) {
                     ep1_in();
+                }
+            } else if (ep == 3) {
+                if (reg & USB_EP_CTR_RX) {
+                    ep3_out();
+                }
+                if (USB_EPR(3) & USB_EP_CTR_TX) {
+                    ep3_in();
                 }
             } else {
                 if (reg & USB_EP_CTR_RX) {

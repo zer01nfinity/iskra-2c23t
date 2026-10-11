@@ -217,6 +217,112 @@ static void test_screenshot(void) {
     free(expected);
 }
 
+static void test_usb_descriptors(void) {
+    // device: composite with IAD
+    assert(usb_device_desc[0] == 18 && usb_device_desc[4] == 0xEF && usb_device_desc[5] == 0x02 &&
+           usb_device_desc[6] == 0x01);
+    // configuration: total length and descriptor chain are consistent
+    uint16_t total = (uint16_t)(usb_config_desc[2] | (usb_config_desc[3] << 8));
+    assert(total == sizeof(usb_config_desc));
+    uint8_t interfaces = 0, endpoints = 0, iads = 0;
+    uint8_t ep_seen[16] = {0};
+    for (uint16_t off = 0; off < sizeof(usb_config_desc);) {
+        uint8_t len = usb_config_desc[off], type = usb_config_desc[off + 1];
+        assert(len >= 2 && off + len <= sizeof(usb_config_desc));
+        if (type == 4) ++interfaces;
+        if (type == 11) ++iads;
+        if (type == 5) {
+            uint8_t addr = usb_config_desc[off + 2];
+            uint8_t slot = (uint8_t)((addr & 0x0F) | ((addr & 0x80) ? 8 : 0));
+            assert(!ep_seen[slot]);
+            ep_seen[slot] = 1;
+            ++endpoints;
+        }
+        off = (uint16_t)(off + len);
+    }
+    assert(interfaces == usb_config_desc[4] && interfaces == 3 && iads == 1 && endpoints == 5);
+    // packet memory: buffers do not overlap and fit into 512 bytes after the BTABLE
+    assert(USB_EP0_TX >= 64 && USB_EP0_RX >= USB_EP0_TX + USB_EP0_SIZE && USB_EP1_TX >= USB_EP0_RX + USB_EP0_SIZE);
+    assert(USB_EP1_RX >= USB_EP1_TX + USB_EP1_SIZE && USB_EP2_TX >= USB_EP1_RX + USB_EP1_SIZE);
+    assert(USB_EP3_TX >= USB_EP2_TX + USB_EP2_SIZE && USB_EP3_RX >= USB_EP3_TX + USB_EP3_SIZE);
+    assert(USB_EP3_RX + USB_EP3_SIZE <= 512);
+    // string index 4 names the serial port
+    assert(make_string_desc(4) > 2);
+}
+
+static void host_send_out(const uint8_t *data, uint16_t len) {
+    pma_write(USB_EP3_RX, data, len);
+    USB_PMA16(3 * 8 + 6) = (uint16_t)(len & 0x3FFu);
+    ep3_out();
+}
+
+static uint16_t host_take_in(uint8_t *dst) {
+    uint16_t len = (uint16_t)(USB_PMA16(3 * 8 + 2) & 0x3FFu);
+    pma_read(USB_EP3_TX, dst, len);
+    return len;
+}
+
+static void test_cdc_data_path(void) {
+    usb_ready = 1;
+    usb_configured = 1;
+    cdc_configure_endpoints(1);
+
+    // OUT: bytes arrive in order and flow control pauses near a full ring
+    uint8_t pkt[64];
+    for (int i = 0; i < 64; ++i) pkt[i] = (uint8_t)i;
+    host_send_out(pkt, 64);
+    host_send_out(pkt, 10);
+    uint8_t got[300];
+    uint16_t n = usb_cdc_read(got, sizeof(got));
+    assert(n == 74 && got[0] == 0 && got[63] == 63 && got[64] == 0 && got[73] == 9);
+    for (int k = 0; k < 4; ++k) host_send_out(pkt, 64);   // 256 bytes into a 255-byte ring
+    assert(cdc_rx_paused);
+    n = usb_cdc_read(got, sizeof(got));
+    assert(n == 255 && !cdc_rx_paused);
+
+    // IN: data leaves in 64-byte packets, a full last packet is followed by a ZLP
+    uint8_t msg[200];
+    for (int i = 0; i < 200; ++i) msg[i] = (uint8_t)(i * 7);
+    assert(usb_cdc_write(msg, 128));
+    uint8_t rx[1024];
+    uint16_t total = 0, len;
+    unsigned packets = 0, zlps = 0;
+    while (cdc_tx_busy) {
+        len = host_take_in(rx + total);
+        if (!len) ++zlps;
+        total = (uint16_t)(total + len);
+        ++packets;
+        ep3_in();
+    }
+    assert(total == 128 && packets == 3 && zlps == 1 && !memcmp(rx, msg, 128));
+    assert(usb_cdc_write(msg, 100));
+    total = 0;
+    zlps = 0;
+    while (cdc_tx_busy) {
+        len = host_take_in(rx + total);
+        if (!len) ++zlps;
+        total = (uint16_t)(total + len);
+        ep3_in();
+    }
+    assert(total == 100 && zlps == 0 && !memcmp(rx, msg, 100));
+
+    // SET_LINE_CODING data stage is accepted
+    uint8_t setup[8] = {0x21, 0x20, 0, 0, 1, 0, 7, 0};
+    usb_handle_setup(setup);
+    assert(ep0_state == EP0_RX_DATA);
+    uint8_t coding[7] = {0x00, 0x96, 0x00, 0x00, 0, 0, 8};   // 38400 8N1
+    pma_write(USB_EP0_RX, coding, 7);
+    USB_PMA16(0 * 8 + 6) = 7;
+    ep0_rx();
+    assert(!memcmp(cdc_line_coding, coding, 7) && ep0_state == EP0_TX_STATUS);
+    // DTR via SET_CONTROL_LINE_STATE
+    uint8_t dtr[8] = {0x21, 0x22, 1, 0, 1, 0, 0, 0};
+    usb_handle_setup(dtr);
+    assert(cdc_dtr == 1);
+    usb_ready = 0;
+    usb_configured = 0;
+}
+
 int main(void) {
     test_export(512, FAT_TYPE_12, 1);
     test_export(4096, FAT_TYPE_12, 2);
@@ -224,5 +330,7 @@ int main(void) {
     test_export(512, FAT_TYPE_32, 1);
     test_failures();
     test_screenshot();
+    test_usb_descriptors();
+    test_cdc_data_path();
     puts("bootloader FAT export checks passed (" HW_TARGET_NAME ")");
 }

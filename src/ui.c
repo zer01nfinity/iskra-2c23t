@@ -9638,6 +9638,177 @@ void ui_set_load_sample(uint32_t active_ticks, uint32_t idle_ticks) {
     }
 }
 
+// ===========================================================================
+// Remote control API (USB serial). Every call runs in the main loop.
+// ===========================================================================
+
+uint8_t ui_remote_screen(void) {
+    if (ui.overlay == UI_OVERLAY_MODE_MENU) {
+        return UI_REMOTE_MENU;
+    }
+    if (ui.overlay == UI_OVERLAY_SETTINGS) {
+        return UI_REMOTE_SETTINGS;
+    }
+    if (ui.mode == UI_MODE_SCOPE) {
+        return UI_REMOTE_SCOPE;
+    }
+    return ui.mode == UI_MODE_GEN ? UI_REMOTE_GEN : UI_REMOTE_DMM;
+}
+
+void ui_remote_set_screen(uint8_t screen) {
+    ui.idle_ms = 0;
+    if (screen == UI_REMOTE_MENU || screen == UI_REMOTE_SETTINGS) {
+        dmm_pause_for_menu_overlay();
+        ui.overlay = screen == UI_REMOTE_MENU ? UI_OVERLAY_MODE_MENU : UI_OVERLAY_SETTINGS;
+        ui.chrome_visible = 1;
+    } else {
+        ui_mode_t mode = screen == UI_REMOTE_SCOPE ? UI_MODE_SCOPE : (screen == UI_REMOTE_GEN ? UI_MODE_GEN : UI_MODE_DMM);
+        ui.overlay = UI_OVERLAY_NONE;
+        if (ui.mode != mode) {
+            ui_switch_mode(mode);
+        }
+    }
+    ui_render();
+}
+
+void ui_remote_meter(ui_remote_meter_t *out) {
+    out->mode = ui.dmm_mode;
+    out->valid = (uint8_t)(ui.mode == UI_MODE_DMM && dmm_has_reading() && dmm_reading_is_real());
+    out->numeric = (uint8_t)(out->valid && dmm_value_is_numeric());
+    out->value = out->valid ? dmm_value_text_honest() : "";
+    out->unit = out->numeric ? dmm_unit_text() : "";
+    out->hold = dmm_hold_active;
+    out->rel = dmm_rel_active;
+    out->range_locked = dmm_range.active;
+}
+
+uint8_t ui_remote_set_meter_mode(uint8_t mode) {
+    mode = dmm_sanitize_mode(mode);
+    if (ui.mode != UI_MODE_DMM || ui.overlay != UI_OVERLAY_NONE) {
+        ui_remote_set_screen(UI_REMOTE_DMM);
+    }
+    ui.dmm_mode = mode;
+    ui.auto_range = mode == DMM_MODE_AUTO ? 1u : 0u;
+    dmm_apply_selected_mode();
+    if (mode == DMM_MODE_AUTO) {
+        dmm_set_mode(DMM_MODE_AUTO);
+    }
+    ui_render();
+    return 1;
+}
+
+void ui_remote_stats(ui_remote_stats_t *out) {
+    out->valid = dmm_stats.valid;
+    out->count = dmm_stats.valid ? dmm_stats.count : 0u;
+    out->unit = dmm_stats.valid ? meter_unit_name(dmm_stats.unit) : "";
+    meter_stats_format(&dmm_stats, 0, out->min);
+    meter_stats_format(&dmm_stats, 1, out->avg);
+    meter_stats_format(&dmm_stats, 2, out->max);
+}
+
+void ui_remote_stats_reset(void) {
+    dmm_stats_reset();
+    if (ui.mode == UI_MODE_DMM) {
+        ui_render_local_change();
+    }
+}
+
+void ui_remote_gen(ui_remote_gen_t *out) {
+    out->wave = ui.gen_wave;
+    out->freq_hz = ui.gen_freq_hz;
+    out->duty_percent = ui.gen_duty_percent;
+    out->amp_tenths_v = ui.gen_amp_tenths_v;
+    out->output_on = (uint8_t)(gen_running ? 1u : 0u);
+    out->sweep_mode = gen_sweep_mode;
+    out->fm_mode = gen_fm_mode;
+}
+
+uint8_t ui_remote_set_gen(const ui_remote_gen_t *in, uint8_t fields) {
+    if ((fields & UI_REMOTE_GEN_WAVE) && in->wave >= SIGGEN_WAVE_COUNT) {
+        return 0;
+    }
+    if ((fields & UI_REMOTE_GEN_FREQ) && (in->freq_hz < GEN_MIN_FREQ_HZ || in->freq_hz > GEN_MAX_FREQ_HZ)) {
+        return 0;
+    }
+    if ((fields & UI_REMOTE_GEN_DUTY) && (in->duty_percent < 1u || in->duty_percent > 100u)) {
+        return 0;
+    }
+    if ((fields & UI_REMOTE_GEN_AMP) && (in->amp_tenths_v < 1u || in->amp_tenths_v > 33u)) {
+        return 0;
+    }
+    if (fields & UI_REMOTE_GEN_WAVE) {
+        ui.gen_wave = in->wave;
+        gen_normalize_param();
+        if (ui.gen_wave == SIGGEN_WAVE_ARBITRARY) {
+            arb_scan_files();
+            arb_load_waveform();
+        }
+    }
+    if (fields & UI_REMOTE_GEN_FREQ) {
+        ui.gen_freq_hz = in->freq_hz;
+        gen_freq_sync_editor_unit();
+    }
+    if (fields & UI_REMOTE_GEN_DUTY) {
+        ui.gen_duty_percent = in->duty_percent;
+    }
+    if (fields & UI_REMOTE_GEN_AMP) {
+        ui.gen_amp_tenths_v = in->amp_tenths_v;
+    }
+    if (fields & UI_REMOTE_GEN_OUTPUT) {
+        gen_running = in->output_on ? 1u : 0u;
+        if (ui.mode == UI_MODE_GEN) {
+            ui.running = gen_running;
+        }
+    }
+    gen_prepare_state();
+    gen_apply();
+    if (ui.mode == UI_MODE_GEN && ui.overlay == UI_OVERLAY_NONE) {
+        ui_render_mode_content();
+    } else {
+        ui_redraw_battery_status();   // status tags (OUT / SWP / FM)
+    }
+    return 1;
+}
+
+void ui_remote_scope_run(uint8_t run) {
+    if (ui.mode != UI_MODE_SCOPE) {
+        return;
+    }
+    ui.running = run ? 1u : 0u;
+    if (ui.running) {
+        scope_hw_arm();
+    }
+    ui_render_mode_content();
+}
+
+uint8_t ui_remote_scope_running(void) {
+    return (uint8_t)(ui.mode == UI_MODE_SCOPE && ui.running);
+}
+
+uint8_t ui_remote_wave_begin(uint32_t *size) {
+    if (!scope_csv_prepare()) {
+        return 0;
+    }
+    *size = scope_csv_size();
+    return 1;
+}
+
+uint8_t ui_remote_wave_read(uint32_t offset, uint8_t *dst, uint16_t len) {
+    return scope_csv_render(offset, dst, len);
+}
+
+void ui_remote_refresh(void) {
+    ui_render();
+}
+
+const char *ui_remote_version(void) {
+    return FIRMWARE_VERSION_TEXT;
+}
+
+const char *ui_remote_hw(void) {
+    return HW_TARGET_NAME;
+}
+
 void ui_tick(uint32_t elapsed_ms) {
     uint8_t rendered = 0;
     uint8_t battery_changed = 0;

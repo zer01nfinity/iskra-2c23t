@@ -4,6 +4,7 @@
 #include "display.h"
 #include "fw_update.h"
 #include "meter.h"
+#include "remote.h"
 #include "settings.h"
 #include "siggen.h"
 #include "ui.h"
@@ -260,6 +261,7 @@ int main(void) {
             shutdown_now(0);
         }
         fw_update_service();
+        remote_poll();
         uint32_t active_ticks = load_counter_elapsed(active_start, load_counter_read());
 
         uint32_t idle_start = load_counter_read();

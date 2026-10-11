@@ -24,4 +24,13 @@ typedef uint8_t (*usb_msc_render_fn_t)(uint32_t offset, uint8_t *dst, uint16_t l
 uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render);
 boot_export_result_t usb_msc_export_bootloader(const char *version,
                                                boot_export_progress_fn_t progress);
+// ---- CDC ACM virtual serial port (composite with the mass-storage drive) ----
+uint8_t usb_cdc_connected(void);
+// Non-blocking: copies up to `max` received bytes.
+uint16_t usb_cdc_read(uint8_t *dst, uint16_t max);
+// Blocking with timeout: queues `len` bytes for the host. Returns 0 if the host
+// is gone or stopped reading.
+uint8_t usb_cdc_write(const uint8_t *src, uint16_t len);
+// Waits until everything queued has been sent.
+uint8_t usb_cdc_flush(void);
 void USB_LP_CAN1_RX0_IRQHandler(void);
