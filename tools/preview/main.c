@@ -113,6 +113,9 @@ int main(int argc, char **argv) {
             v.stat_min = "12.301";
             v.stat_avg = "12.344";
             v.stat_max = "12.398";
+            v.stat_count = 214;
+            v.stat_unit = "V";
+            v.range_lockable = 1;
             snprintf(name, sizeof(name), "dmm_dcv_%s", suffix);
             render(dir, name, draw_dmm_scene, &v);
 
@@ -138,6 +141,25 @@ int main(int argc, char **argv) {
             snprintf(name, sizeof(name), "dmm_acv_danger_%s", suffix);
             render(dir, name, draw_dmm_scene, &v);
 
+            {
+                scr_dmm_view_t r = v;
+                r.alert = SCR_ALERT_NONE;
+                r.mode = 1; r.value = "OL"; r.unit = "V"; r.range_locked = 1; r.range_lockable = 0;
+                r.stats_valid = 1; r.stat_min = "1.204"; r.stat_avg = "4.870"; r.stat_max = "9.998";
+                snprintf(name, sizeof(name), "dmm_range_ol_%s", suffix);
+                render(dir, name, draw_dmm_scene, &r);
+                r.mode = 2; r.value = "230.4"; r.range_locked = 0; r.range_lockable = 1;
+                r.alert = SCR_ALERT_DANGER_V; r.db_valid = 1; r.dbv = "+47.25"; r.dbu = "+49.47";
+                snprintf(name, sizeof(name), "dmm_acv_db_%s", suffix);
+                render(dir, name, draw_dmm_scene, &r);
+                r.alert = SCR_ALERT_NONE; r.db_valid = 0; r.range_lockable = 0;
+                r.mode = 4; r.value = "0.312"; r.unit = "V"; r.diode_class = 2; r.stats_valid = 0;
+                snprintf(name, sizeof(name), "dmm_diode_%s", suffix);
+                render(dir, name, draw_dmm_scene, &r);
+                r.value = "0.012"; r.diode_class = 1; r.continuity = 1;
+                snprintf(name, sizeof(name), "dmm_continuity_%s", suffix);
+                render(dir, name, draw_dmm_scene, &r);
+            }
             v.mode = 6;
             v.value = "OPEN";
             v.unit = "";

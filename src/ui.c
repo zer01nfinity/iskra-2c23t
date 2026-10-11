@@ -3446,10 +3446,6 @@ static uint8_t dmm_voltage_warning_level(void) {
     return 0;
 }
 
-static uint8_t dmm_auto_range_display(void) {
-    return ui.auto_range || ui.dmm_mode == DMM_MODE_AUTO;
-}
-
 static int16_t scope_sine(uint16_t phase) {
     return scope_sine_lut[(phase >> 2) & 63u];
 }
@@ -6038,7 +6034,7 @@ static void dmm_build_view(scr_dmm_view_t *v) {
         }
         v->rel_ref = dmm_rel_ref_text;
     }
-    v->auto_range = dmm_auto_range_display();
+    v->auto_range = 1;   // the meter chip always autoranges; CH1 provides a real range lock
     v->alert = dmm_alert_kind();
     v->stats_valid = (uint8_t)(dmm_stats.valid && dmm_stats.count > 1u);
     if (v->stats_valid) {

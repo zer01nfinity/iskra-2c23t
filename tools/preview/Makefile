@@ -6,7 +6,7 @@ CC ?= cc
 CFLAGS := -O1 -g -Wall -Wextra -I $(ROOT)/src -DHOST_PREVIEW=1
 
 SRCS := $(BUILD)/display_host.c $(ROOT)/src/font.c $(ROOT)/src/fonts_gen.c $(ROOT)/src/theme.c \
-        $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c stubs.c main.c
+        $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/meter.c stubs.c main.c
 
 all: $(OUT)/.done
 
