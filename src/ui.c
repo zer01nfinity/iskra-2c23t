@@ -8793,12 +8793,14 @@ static void ui_handle_menu_keys(uint32_t events) {
         return;
     }
 
-    if (events & KEY_DOWN) {
+    // KEY_UP is wired to the physically lower arrow (see board.c and the sweep /
+    // math menus), so it moves the selection down the list.
+    if (events & KEY_UP) {
         cycle_u8(&ui.settings_row, SETTINGS_SELECTABLE_COUNT, 1);
         ui_render();
         return;
     }
-    if (events & KEY_UP) {
+    if (events & KEY_DOWN) {
         cycle_u8(&ui.settings_row, SETTINGS_SELECTABLE_COUNT, -1);
         ui_render();
         return;

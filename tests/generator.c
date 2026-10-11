@@ -298,10 +298,10 @@ static void test_settings_export(void) {
     ui_handle_menu_keys(KEY_OK);
     assert(boot_exports == 1 && ui.boot_export_state == BOOT_EXPORT_UI_RESULT);
     assert(ui.boot_export_result == BOOT_EXPORT_OK && ui.boot_export_percent == 100);
-    ui_handle_menu_keys(KEY_DOWN);
+    ui_handle_menu_keys(KEY_UP);   // physically lower arrow: next row
     assert(ui.settings_row == 0 && ui.boot_export_state == BOOT_EXPORT_UI_NONE);
     for (uint8_t i = 0; i < SETTINGS_SELECTABLE_COUNT; ++i) {
-        ui_handle_menu_keys(KEY_DOWN);
+        ui_handle_menu_keys(KEY_UP);
         assert(ui.settings_row < SETTINGS_ROW_COUNT - 1u);
     }
     // left/right on the export row never starts an export
