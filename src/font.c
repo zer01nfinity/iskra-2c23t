@@ -117,7 +117,7 @@ uint16_t utf8_length(const char *s) {
     return n;
 }
 
-const uint8_t *font_glyph(const font_t *font, uint32_t cp) {
+const font_glyph_t *font_glyph(const font_t *font, uint32_t cp) {
     uint32_t index = 0;
     uint8_t found = 0;
 
@@ -139,5 +139,5 @@ const uint8_t *font_glyph(const font_t *font, uint32_t cp) {
             }
         }
     }
-    return font->bits + index * font->bytes_per_glyph;
+    return &font->glyphs[index];
 }

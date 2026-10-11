@@ -93,6 +93,11 @@ static uint8_t fpga_hw4_bitbang_transfer_byte(uint8_t value) {
     return result;
 }
 
+static void fpga_hw4_bitstream_emit(uint8_t byte, void *ctx) {
+    (void)ctx;
+    (void)fpga_hw4_bitbang_transfer_byte(byte);
+}
+
 static uint32_t fpga_hw4_read_register32(uint32_t addr) {
     uint8_t bytes[4];
 
@@ -228,13 +233,7 @@ void fpga_init_once(void) {
     (void)fpga_hw4_bitbang_transfer_byte(0);
     gpio_clear(GPIOA_BASE, FPGA_HW4_SELECT_PIN);
     (void)fpga_hw4_bitbang_transfer_byte(0x3Bu);
-    {
-        fpga_rle_t it;
-        fpga_rle_init(&it);
-        for (uint32_t i = 0; i < fpga_bitstream_len; ++i) {
-            (void)fpga_hw4_bitbang_transfer_byte(fpga_rle_next(&it));
-        }
-    }
+    (void)fpga_bitstream_stream(fpga_hw4_bitstream_emit, 0);
     gpio_set(GPIOA_BASE, FPGA_HW4_SELECT_PIN);
 
     status = fpga_hw4_read_register32(0x41000000u);
@@ -332,6 +331,11 @@ static void spi3_write_raw(uint8_t value) {
     (void)SPI_DT(SPI3_BASE);
 }
 
+static void fpga_spi3_bitstream_emit(uint8_t byte, void *ctx) {
+    (void)ctx;
+    spi3_write_raw(byte);
+}
+
 static uint8_t spi3_transfer_raw_timeout(uint8_t value, uint8_t *out) {
     uint32_t timeout = SPI_CAPTURE_TIMEOUT;
 
@@ -410,13 +414,7 @@ void fpga_init_once(void) {
     gpio_set(GPIOC_BASE, 1u << 9);
     delay_ms(1);
 
-    {
-        fpga_rle_t it;
-        fpga_rle_init(&it);
-        for (uint32_t i = 0; i < fpga_bitstream_len; ++i) {
-            spi3_write_raw(fpga_rle_next(&it));
-        }
-    }
+    (void)fpga_bitstream_stream(fpga_spi3_bitstream_emit, 0);
     for (uint16_t i = 0; i < 200u; ++i) {
         spi3_write_raw(0);
     }

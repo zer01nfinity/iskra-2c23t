@@ -9,13 +9,22 @@ typedef struct {
     uint16_t glyph_index;  // index of `first` inside the bitmap array
 } font_range_t;
 
+// Glyph bitmaps are cropped to their ink box inside the fixed-size cell.
 typedef struct {
-    uint8_t width;             // cell width in pixels
+    uint16_t offset;           // byte offset of the box bitmap in font_t.bits
+    uint8_t x;                 // box position inside the cell
+    uint8_t y;
+    uint8_t w;                 // box size (0 for blank glyphs)
+    uint8_t h;
+} font_glyph_t;
+
+typedef struct {
+    uint8_t width;             // cell width (advance) in pixels
     uint8_t height;            // cell height in pixels
     uint8_t bpp;               // bits per pixel (1 or 2)
-    uint8_t bytes_per_glyph;
     uint8_t baseline;          // rows from the cell top to the baseline
     const uint8_t *bits;
+    const font_glyph_t *glyphs;
     const font_range_t *ranges;
     uint8_t range_count;
 } font_t;
@@ -30,13 +39,13 @@ uint32_t utf8_next(const char **s);
 // Number of code points in a UTF-8 string.
 uint16_t utf8_length(const char *s);
 
-// Pointer to the packed glyph for `cp`, or the '?' glyph when the font lacks it.
-const uint8_t *font_glyph(const font_t *font, uint32_t cp);
+// Glyph record for `cp`, or the '?' glyph when the font lacks it.
+const font_glyph_t *font_glyph(const font_t *font, uint32_t cp);
 
-// Coverage value (0..(1<<bpp)-1) of pixel (x, y) inside a packed glyph.
-static inline uint8_t font_glyph_pixel(const font_t *font, const uint8_t *glyph, uint8_t x, uint8_t y) {
-    uint32_t bit = ((uint32_t)y * font->width + x) * font->bpp;
-    uint8_t byte = glyph[bit >> 3];
+// Coverage value (0..(1<<bpp)-1) of pixel (x, y) inside the glyph's box.
+static inline uint8_t font_glyph_pixel(const font_t *font, const font_glyph_t *g, uint8_t x, uint8_t y) {
+    uint32_t bit = ((uint32_t)y * g->w + x) * font->bpp;
+    uint8_t byte = font->bits[g->offset + (bit >> 3)];
     uint8_t shift = (uint8_t)(8u - font->bpp - (bit & 7u));
     return (uint8_t)((byte >> shift) & ((1u << font->bpp) - 1u));
 }

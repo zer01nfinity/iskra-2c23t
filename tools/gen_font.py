@@ -2,9 +2,11 @@
 """
 gen_font.py — rasterise PT Mono (SIL OFL) into packed bitmap fonts for the firmware.
 
-Produces src/fonts_gen.c and src/fonts_gen.h. Each font is monospace, row-major,
-`bpp` bits per pixel (2 = four grey levels for anti-aliasing), packed MSB-first,
-no row padding: bit index of pixel (x, y) is (y * width + x) * bpp.
+Produces src/fonts_gen.c and src/fonts_gen.h. Each font is monospace (fixed
+advance), `bpp` bits per pixel (2 = four grey levels for anti-aliasing). Every
+glyph is cropped to its ink bounding box and stored row-major, MSB-first, with
+no row padding: bit index of pixel (x, y) inside the box is (y * w + x) * bpp.
+A per-glyph record holds the byte offset and the box position/size.
 
 Glyphs are grouped into contiguous code-point ranges so lookup is a tiny table
 walk. The character set covers ASCII, Ukrainian/Russian Cyrillic and a few
@@ -129,9 +131,21 @@ def build_font(name, face, size, bpp, ranges):
     bpg = len(packed[0])
     return {
         "name": name, "w": w, "h": nh, "bpp": bpp, "bpg": bpg,
-        "ranges": ranges, "glyphs": packed, "cps": cps, "face": face, "size": size,
+        "ranges": ranges, "glyphs": packed, "unpacked": trimmed, "cps": cps, "face": face, "size": size,
         "baseline": ascent - top,
     }
+
+
+def crop_glyph(bits, w, h, bpp):
+    """Return (x0, y0, bw, bh, packed bytes) for the ink bounding box."""
+    rows = [bits[y * w:(y + 1) * w] for y in range(h)]
+    ys = [y for y in range(h) if any(rows[y])]
+    if not ys:
+        return 0, 0, 0, 0, b""
+    xs = [x for x in range(w) if any(rows[y][x] for y in ys)]
+    x0, x1, y0, y1 = xs[0], xs[-1], ys[0], ys[-1]
+    box = [rows[y][x] for y in range(y0, y1 + 1) for x in range(x0, x1 + 1)]
+    return x0, y0, x1 - x0 + 1, y1 - y0 + 1, pack(box, bpp)
 
 
 def emit_c(fonts):
@@ -149,10 +163,22 @@ def emit_c(fonts):
     ]
     for f in fonts:
         n = f["name"]
+        records = []
+        blob = bytearray()
+        for bits in f["unpacked"]:
+            x0, y0, bw, bh, packed = crop_glyph(bits, f["w"], f["h"], f["bpp"])
+            records.append((len(blob), x0, y0, bw, bh))
+            blob += packed
+        assert len(blob) < 65536
+        data = bytes(blob)
+        f["stored"] = len(data) + 6 * len(records)
         c.append(f"static const uint8_t {n}_bits[] = {{")
-        data = b"".join(f["glyphs"])
         for i in range(0, len(data), 24):
             c.append("    " + ",".join(f"0x{b:02X}" for b in data[i:i + 24]) + ",")
+        c.append("};")
+        c.append(f"static const font_glyph_t {n}_glyphs[] = {{")
+        for i in range(0, len(records), 4):
+            c.append("    " + " ".join(f"{{{o}u,{x}u,{y}u,{w}u,{h}u}}," for o, x, y, w, h in records[i:i + 4]))
         c.append("};")
         c.append(f"static const font_range_t {n}_ranges[] = {{")
         idx = 0
@@ -161,11 +187,11 @@ def emit_c(fonts):
             idx += hi - lo + 1
         c.append("};")
         c.append(
-            f"const font_t {n} = {{ {f['w']}u, {f['h']}u, {f['bpp']}u, {f['bpg']}u, "
-            f"{f['baseline']}u, {n}_bits, {n}_ranges, {len(f['ranges'])}u }};"
+            f"const font_t {n} = {{ {f['w']}u, {f['h']}u, {f['bpp']}u, "
+            f"{f['baseline']}u, {n}_bits, {n}_glyphs, {n}_ranges, {len(f['ranges'])}u }};"
         )
         c.append("")
-        h.append(f"extern const font_t {n};  // {f['w']}x{f['h']} px, {len(f['cps'])} glyphs, {len(data)} bytes")
+        h.append(f"extern const font_t {n};  // {f['w']}x{f['h']} px, {len(f['cps'])} glyphs, {f['stored']} bytes")
     (ROOT / "src" / "fonts_gen.c").write_text("\n".join(c) + "\n")
     (ROOT / "src" / "fonts_gen.h").write_text("\n".join(h) + "\n")
 
@@ -204,7 +230,7 @@ def main():
     emit_c(fonts)
     total = 0
     for f in fonts:
-        n = len(f["glyphs"]) * f["bpg"]
+        n = f["stored"]
         total += n
         print(f"{f['name']:8s} {f['w']:2d}x{f['h']:2d} bpp={f['bpp']} baseline={f['baseline']} glyphs={len(f['glyphs'])} bytes={n}")
     print("total", total)

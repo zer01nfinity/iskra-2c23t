@@ -612,17 +612,19 @@ static const uint8_t alpha_2bpp[4] = {0u, 85u, 170u, 255u};
 
 static void lcd_glyph(uint16_t x, uint16_t y, const font_t *font, uint32_t cp,
                       uint16_t fg, uint16_t bg, uint8_t opaque) {
-    const uint8_t *glyph = font_glyph(font, cp);
+    const font_glyph_t *g = font_glyph(font, cp);
+    uint16_t gx = (uint16_t)(x + g->x);
+    uint16_t gy = (uint16_t)(y + g->y);
 
     if (lcd_pass != LCD_PASS_RENDER) {
         // Direct mode (outside lcd_render): draw opaque cells without blending.
-        for (uint8_t row = 0; row < font->height; ++row) {
-            for (uint8_t col = 0; col < font->width; ++col) {
-                uint8_t q = font_glyph_pixel(font, glyph, col, row);
-                if (q) {
-                    lcd_rect((uint16_t)(x + col), (uint16_t)(y + row), 1, 1, fg);
-                } else if (opaque) {
-                    lcd_rect((uint16_t)(x + col), (uint16_t)(y + row), 1, 1, bg);
+        if (opaque) {
+            lcd_rect(x, y, font->width, font->height, bg);
+        }
+        for (uint8_t row = 0; row < g->h; ++row) {
+            for (uint8_t col = 0; col < g->w; ++col) {
+                if (font_glyph_pixel(font, g, col, row)) {
+                    lcd_rect((uint16_t)(gx + col), (uint16_t)(gy + row), 1, 1, fg);
                 }
             }
         }
@@ -632,17 +634,17 @@ static void lcd_glyph(uint16_t x, uint16_t y, const font_t *font, uint32_t cp,
     if (opaque) {
         lcd_rect_band(x, y, font->width, font->height, bg);
     }
-    for (uint8_t row = 0; row < font->height; ++row) {
-        uint16_t py = (uint16_t)(y + row);
+    for (uint8_t row = 0; row < g->h; ++row) {
+        uint16_t py = (uint16_t)(gy + row);
         if (py >= LCD_HEIGHT) {
             break;
         }
-        for (uint8_t col = 0; col < font->width; ++col) {
-            uint8_t q = font_glyph_pixel(font, glyph, col, row);
+        for (uint8_t col = 0; col < g->w; ++col) {
+            uint8_t q = font_glyph_pixel(font, g, col, row);
             if (!q) {
                 continue;
             }
-            uint16_t px = (uint16_t)(x + col);
+            uint16_t px = (uint16_t)(gx + col);
             if (px >= LCD_WIDTH) {
                 break;
             }
