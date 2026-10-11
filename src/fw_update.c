@@ -546,43 +546,85 @@ void fw_update_status(fw_update_status_t *status) {
 // application page invalidates that word, so after a reset the bootloader
 // stays in its USB upgrade mode until a new image is written. The bootloader
 // itself is never touched. The page holds the vector table and the start of
-// .text, so the erase and the reset run from RAM with interrupts disabled.
+// .text, so the erase and the hand-over run from RAM with interrupts disabled.
+//
+// A SYSRESETREQ would also reset GPIOB and drop the power latch (PB2), which
+// turns the meter off. Instead the routine puts the core and clocks back into
+// their reset state by hand, resets every peripheral except GPIOB, and jumps
+// to the bootloader's reset vector, so the meter stays on.
 // ---------------------------------------------------------------------------
+#define FW_REG(addr) (*(volatile uint32_t *)(addr))
+
 __attribute__((section(".data.ramfunc"), noinline, used))
-static void fw_ram_erase_app_and_reset(uint32_t page) {
-    volatile uint32_t *flash_sts = (volatile uint32_t *)0x4002200Cu;
-    volatile uint32_t *flash_ctrl = (volatile uint32_t *)0x40022010u;
-    volatile uint32_t *flash_addr = (volatile uint32_t *)0x40022014u;
-    volatile uint32_t *flash_keyr = (volatile uint32_t *)0x40022004u;
+static void fw_ram_erase_app_and_enter_boot(uint32_t page) {
     uint32_t timeout;
+    uint32_t i;
 
     __asm__ volatile("cpsid i" ::: "memory");
-    if (*flash_ctrl & (1u << 7)) {
-        *flash_keyr = 0x45670123u;
-        *flash_keyr = 0xCDEF89ABu;
+
+    // Erase the first application page.
+    if (FW_REG(0x40022010u) & (1u << 7)) {
+        FW_REG(0x40022004u) = 0x45670123u;
+        FW_REG(0x40022004u) = 0xCDEF89ABu;
     }
     timeout = 0x00FFFFFFu;
-    while ((*flash_sts & 1u) && --timeout) {
+    while ((FW_REG(0x4002200Cu) & 1u) && --timeout) {
     }
-    *flash_sts = (1u << 5) | (1u << 2) | (1u << 4);
-    *flash_ctrl |= 1u << 1;          // page erase
-    *flash_addr = page;
-    *flash_ctrl |= 1u << 6;          // start
+    FW_REG(0x4002200Cu) = (1u << 5) | (1u << 2) | (1u << 4);
+    FW_REG(0x40022010u) |= 1u << 1;          // page erase
+    FW_REG(0x40022014u) = page;
+    FW_REG(0x40022010u) |= 1u << 6;          // start
     timeout = 0x00FFFFFFu;
-    while ((*flash_sts & 1u) && --timeout) {
+    while ((FW_REG(0x4002200Cu) & 1u) && --timeout) {
     }
-    *flash_ctrl &= ~(1u << 1);
-    *flash_ctrl |= 1u << 7;          // lock
-    __asm__ volatile("dsb" ::: "memory");
-    *(volatile uint32_t *)0xE000ED0Cu = 0x05FA0004u;   // SYSRESETREQ
-    __asm__ volatile("dsb" ::: "memory");
+    FW_REG(0x40022010u) &= ~(1u << 1);
+    FW_REG(0x40022010u) |= 1u << 7;          // lock
+
+    // Core: SysTick off, every NVIC line disabled and cleared.
+    FW_REG(0xE000E010u) = 0;
+    for (i = 0; i < 8u; ++i) {
+        FW_REG(0xE000E180u + 4u * i) = 0xFFFFFFFFu;
+        FW_REG(0xE000E280u + 4u * i) = 0xFFFFFFFFu;
+    }
+    FW_REG(0xE000ED04u) = (1u << 25) | (1u << 27);   // clear pending SysTick/PendSV
+
+    // Peripherals: pulse the resets, keeping GPIOB (bit 3) so PB2 holds power.
+    FW_REG(0x4002100Cu) = 0xFFFFFFF7u;
+    FW_REG(0x4002100Cu) = 0;
+    FW_REG(0x40021010u) = 0xFFFFFFFFu;       // APB1, including USB
+    FW_REG(0x40021010u) = 0;
+
+    // Clocks: back to HSI with the PLL off, as after a power-on reset.
+    FW_REG(0x40021000u) |= 1u;               // HSI on
+    timeout = 0x000FFFFFu;
+    while (!(FW_REG(0x40021000u) & 2u) && --timeout) {
+    }
+    FW_REG(0x40021004u) &= ~3u;              // SYSCLK = HSI
+    timeout = 0x000FFFFFu;
+    while ((FW_REG(0x40021004u) & 0xCu) && --timeout) {
+    }
+    FW_REG(0x40021000u) &= ~(1u << 24);      // PLL off
+    timeout = 0x000FFFFFu;
+    while ((FW_REG(0x40021000u) & (1u << 25)) && --timeout) {
+    }
+    FW_REG(0x40021004u) = 0;
+    FW_REG(0x40021008u) = 0x009F0000u;       // clear clock interrupt flags
+
+    // Hand over to the bootloader as if it had just come out of reset.
+    FW_REG(0xE000ED08u) = 0x08000000u;       // VTOR
+    __asm__ volatile(
+        "dsb\n"
+        "isb\n"
+        "msr msp, %0\n"
+        "cpsie i\n"
+        "bx %1\n"
+        :
+        : "r"(FW_REG(0x08000000u)), "r"(FW_REG(0x08000004u))
+        : "memory");
     while (1) {
     }
 }
 
 void fw_enter_bootloader(void) {
-    // Keep the power latch (PB2) high across the reset as far as the hardware allows.
-    *(volatile uint32_t *)0x40021018u |= (1u << 3);
-    *(volatile uint32_t *)0x40010C10u = 1u << 2;
-    fw_ram_erase_app_and_reset(FW_APP_BASE);
+    fw_ram_erase_app_and_enter_boot(FW_APP_BASE);
 }

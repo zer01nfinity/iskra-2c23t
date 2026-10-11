@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'">
+  <title>OpenScope Desktop</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand">
+      <span class="brand-mark">◆</span>
+      <span class="brand-name">OPENSCOPE</span>
+      <span class="brand-sub" data-i18n="subtitle">F2C23T · ПУЛЬТ</span>
+    </div>
+    <nav class="screen-tabs" id="screenTabs">
+      <button data-screen="DMM" data-i18n="tabDmm">МУЛЬТИМЕТР</button>
+      <button data-screen="SCOPE" data-i18n="tabScope">ОСЦИЛОГРАФ</button>
+      <button data-screen="GEN" data-i18n="tabGen">ГЕНЕРАТОР</button>
+    </nav>
+    <div class="titlebar-right">
+      <button class="conn" id="connBtn" title="">
+        <span class="led" id="connLed"></span>
+        <span id="connText" data-i18n="disconnected">НЕМАЄ ПРИСТРОЮ</span>
+      </button>
+      <button class="lang" id="langBtn">EN</button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="col-main">
+      <article class="panel readout" id="readoutPanel">
+        <span class="ticks"></span>
+        <div class="readout-head">
+          <div class="mode-name" id="modeName">—</div>
+          <div class="readout-flags" id="flags"></div>
+          <div class="range" id="rangeText" data-i18n="autoRange">АВТОДІАПАЗОН</div>
+        </div>
+        <div class="alert" id="alert" hidden></div>
+        <div class="value-row">
+          <div class="value" id="value">----</div>
+          <div class="unit" id="unit"></div>
+        </div>
+        <div class="readout-foot">
+          <div class="aux" id="aux"></div>
+          <div class="rate"><span id="rate">0.0</span> <span data-i18n="perSecond">вим./с</span></div>
+        </div>
+      </article>
+
+      <article class="panel chart-panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="trend">ТРЕНД</span>
+          <span class="chart-legend" id="chartLegend"></span>
+          <div class="seg" id="windowSeg">
+            <button data-window="30">30 с</button>
+            <button data-window="120" class="on">2 хв</button>
+            <button data-window="600">10 хв</button>
+            <button data-window="0" data-i18n="all">УСЕ</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="chart"></canvas>
+          <div class="chart-tip" id="chartTip" hidden></div>
+        </div>
+      </article>
+    </section>
+
+    <aside class="col-side">
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="function">ФУНКЦІЯ</span></div>
+        <div class="mode-grid" id="modeGrid"></div>
+      </article>
+
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="controls">КЕРУВАННЯ</span></div>
+        <div class="toggles">
+          <button class="toggle" id="holdBtn" data-flag="HOLD"><span class="led"></span><span data-i18n="hold">ФІКСАЦІЯ</span></button>
+          <button class="toggle" id="relBtn" data-flag="REL"><span class="led"></span><span data-i18n="rel">ВІДНОСНО</span></button>
+          <button class="toggle" id="lockBtn" data-flag="LOCK"><span class="led"></span><span data-i18n="lock">ДІАПАЗОН</span></button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="stats">СТАТИСТИКА</span>
+          <button class="link" id="statsReset" data-i18n="reset">СКИНУТИ</button>
+        </div>
+        <div class="stats">
+          <div><span class="k" data-i18n="min">МІН</span><span class="v" id="statMin">—</span></div>
+          <div><span class="k" data-i18n="avg">СЕР</span><span class="v" id="statAvg">—</span></div>
+          <div><span class="k" data-i18n="max">МАКС</span><span class="v" id="statMax">—</span></div>
+          <div><span class="k">N</span><span class="v" id="statN">0</span></div>
+        </div>
+      </article>
+
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="logging">ЗАПИС</span></div>
+        <div class="log-row">
+          <button class="rec" id="recBtn"><span class="rec-dot"></span><span id="recText" data-i18n="record">ЗАПИСАТИ</span></button>
+          <div class="log-info"><span id="logCount">0</span> <span data-i18n="samples">точок</span> · <span id="logTime">00:00</span></div>
+        </div>
+        <div class="btn-row">
+          <button id="exportBtn" data-i18n="exportCsv">ЕКСПОРТ CSV</button>
+          <button id="clearBtn" data-i18n="clear">ОЧИСТИТИ</button>
+        </div>
+      </article>
+
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="device">ПРИЛАД</span><span class="idn" id="idn"></span></div>
+        <div class="btn-row">
+          <button id="shotBtn" data-i18n="screenshot">ЗНІМОК ЕКРАНА</button>
+          <button id="bootBtn" class="danger" data-i18n="bootloader">ЗАВАНТАЖУВАЧ</button>
+        </div>
+        <img class="shot" id="shot" alt="" hidden>
+      </article>
+    </aside>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="app.js"></script>
+</body>
+</html>
