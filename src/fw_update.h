@@ -31,3 +31,8 @@ uint8_t fw_update_request_apply(void);
 void fw_update_clear(void);
 void fw_update_service(void);
 void fw_update_status(fw_update_status_t *status);
+
+// Erase the first application page and reset so the stock bootloader stays in
+// its USB upgrade mode (no buttons needed). Does not return. The application
+// is unusable until a new image is flashed through the bootloader.
+void fw_enter_bootloader(void);

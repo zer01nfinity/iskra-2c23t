@@ -199,6 +199,7 @@ def mtools_inject(image_path: Path, firmware: Path, dest_name: str):
 
 
 USE_DIALOG = False
+USE_SERIAL = True
 WAIT_SECONDS = WAIT_FOR_IAP_S
 
 
@@ -252,6 +253,50 @@ def raw_write_phase(raw, firmware: Path, dest_name: str, mcopy: str):
 
 # ───────────────────────── main flow ─────────────────────────
 
+def request_bootloader_over_serial():
+    """If OpenScope v2026.10.1-u4+ is running, ask it to reboot into the bootloader."""
+    import glob, select, termios, tty
+    for path in sorted(glob.glob("/dev/cu.usbmodem*")):
+        try:
+            fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
+        except OSError:
+            continue
+        try:
+            tty.setraw(fd)
+            termios.tcflush(fd, termios.TCIOFLUSH)
+            os.write(fd, b"\n*IDN?\n")
+            reply = b""
+            deadline = time.time() + 1.5
+            while time.time() < deadline and b"\n" not in reply.split(b"OpenScope", 1)[-1]:
+                r, _, _ = select.select([fd], [], [], 0.2)
+                if r:
+                    try:
+                        reply += os.read(fd, 256)
+                    except BlockingIOError:
+                        pass
+            if b"OpenScope" not in reply:
+                continue
+            os.write(fd, b"BOOTLOADER CONFIRM\n")
+            time.sleep(0.3)
+            try:
+                answer = os.read(fd, 256)
+            except OSError:
+                answer = b""
+            if b"ERR" in answer:
+                print("  firmware does not support BOOTLOADER yet - use MENU + Power")
+                return False
+            print(f"  asked OpenScope on {path} to reboot into the bootloader")
+            return True
+        except OSError:
+            continue
+        finally:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+    return False
+
+
 def wait_for_iap(timeout_s):
     t0 = time.time()
     last = None
@@ -284,6 +329,8 @@ def flash(firmware: Path, dry_run: bool):
     if not dry_run and not shutil.which("mcopy"):
         die("mtools not found — install with: brew install mtools")
 
+    if not find_iap_disk() and USE_SERIAL:
+        request_bootloader_over_serial()
     iap = wait_for_iap(WAIT_SECONDS)
     if not iap:
         die("bootloader volume never appeared. Hold MENU, press Power, keep USB connected.")
@@ -366,10 +413,13 @@ def main():
     ap.add_argument("--status", action="store_true", help="report device mode and exit")
     ap.add_argument("--wait", type=int, default=WAIT_FOR_IAP_S,
                     help="seconds to wait for bootloader mode (default %(default)s)")
+    ap.add_argument("--no-serial", action="store_true",
+                    help="do not ask a running OpenScope to enter the bootloader over USB serial")
     ap.add_argument("--dialog", action="store_true",
                     help="use the macOS authorization window instead of sudo")
     args = ap.parse_args()
-    global USE_DIALOG, WAIT_SECONDS
+    global USE_DIALOG, WAIT_SECONDS, USE_SERIAL
+    USE_SERIAL = not args.no_serial
     USE_DIALOG = args.dialog
     WAIT_SECONDS = args.wait
     if sys.platform != "darwin":

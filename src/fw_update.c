@@ -536,3 +536,53 @@ void fw_update_status(fw_update_status_t *status) {
     *status = fw_status;
     __asm__ volatile("cpsie i" ::: "memory");
 }
+
+// ---------------------------------------------------------------------------
+// Enter the stock bootloader without buttons.
+//
+// The FNIRSI bootloader (0x08000000..0x08006FFF) starts the application only
+// when the application's initial stack pointer looks valid and MENU is not
+// held (decision at 0x08002EF8 in the HW4.0 bootloader). Erasing the first
+// application page invalidates that word, so after a reset the bootloader
+// stays in its USB upgrade mode until a new image is written. The bootloader
+// itself is never touched. The page holds the vector table and the start of
+// .text, so the erase and the reset run from RAM with interrupts disabled.
+// ---------------------------------------------------------------------------
+__attribute__((section(".data.ramfunc"), noinline, used))
+static void fw_ram_erase_app_and_reset(uint32_t page) {
+    volatile uint32_t *flash_sts = (volatile uint32_t *)0x4002200Cu;
+    volatile uint32_t *flash_ctrl = (volatile uint32_t *)0x40022010u;
+    volatile uint32_t *flash_addr = (volatile uint32_t *)0x40022014u;
+    volatile uint32_t *flash_keyr = (volatile uint32_t *)0x40022004u;
+    uint32_t timeout;
+
+    __asm__ volatile("cpsid i" ::: "memory");
+    if (*flash_ctrl & (1u << 7)) {
+        *flash_keyr = 0x45670123u;
+        *flash_keyr = 0xCDEF89ABu;
+    }
+    timeout = 0x00FFFFFFu;
+    while ((*flash_sts & 1u) && --timeout) {
+    }
+    *flash_sts = (1u << 5) | (1u << 2) | (1u << 4);
+    *flash_ctrl |= 1u << 1;          // page erase
+    *flash_addr = page;
+    *flash_ctrl |= 1u << 6;          // start
+    timeout = 0x00FFFFFFu;
+    while ((*flash_sts & 1u) && --timeout) {
+    }
+    *flash_ctrl &= ~(1u << 1);
+    *flash_ctrl |= 1u << 7;          // lock
+    __asm__ volatile("dsb" ::: "memory");
+    *(volatile uint32_t *)0xE000ED0Cu = 0x05FA0004u;   // SYSRESETREQ
+    __asm__ volatile("dsb" ::: "memory");
+    while (1) {
+    }
+}
+
+void fw_enter_bootloader(void) {
+    // Keep the power latch (PB2) high across the reset as far as the hardware allows.
+    *(volatile uint32_t *)0x40021018u |= (1u << 3);
+    *(volatile uint32_t *)0x40010C10u = 1u << 2;
+    fw_ram_erase_app_and_reset(FW_APP_BASE);
+}

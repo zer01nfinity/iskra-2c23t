@@ -1,6 +1,8 @@
 #include "remote.h"
 
 #include "board.h"
+#include "fw_update.h"
+#include "settings.h"
 #include "screenshot.h"
 #include "siggen.h"
 #include "ui.h"
@@ -245,6 +247,7 @@ static void cmd_help(void) {
     put_line("GEN?  GEN:WAVE <name>  GEN:FREQ <hz|1k|2M>  GEN:DUTY <%>  GEN:AMP <volts>  GEN:OUT ON|OFF");
     put_line("SCOPE:RUN  SCOPE:STOP  SCOPE:RUN?  WAVE? (CSV block)  SCREENSHOT? (BMP block)");
     put_line("KEY <MENU|OK|UP|DOWN|LEFT|RIGHT|F1..F4|AUTO|SAVE|CH1|CH2> [LONG]");
+    put_line("BOOTLOADER CONFIRM (reboot into the USB upgrade mode)");
     put_line("OK");
 }
 
@@ -437,6 +440,18 @@ static void cmd_key(char *arg) {
     put_line("ERR unknown key");
 }
 
+#ifndef REMOTE_HOST_TEST
+static void remote_enter_bootloader(void) {
+    ui_note_runtime_settings();
+    settings_flush();
+    (void)usb_cdc_flush();
+    delay_ms(30);
+    usb_msc_set_enabled(0);   // clean USB disconnect before the reset
+    delay_ms(20);
+    fw_enter_bootloader();
+}
+#endif
+
 static uint8_t wave_reader(uint32_t offset, uint8_t *dst, uint16_t len) {
     return ui_remote_wave_read(offset, dst, len);
 }
@@ -517,6 +532,13 @@ void remote_execute(char *line, remote_out_fn_t out) {
         send_block(SCREENSHOT_FILE_SIZE, screenshot_render_current);
     } else if (str_eq(cmd, "KEY")) {
         cmd_key(arg);
+    } else if (str_eq(cmd, "BOOTLOADER")) {
+        if (!str_eq(arg, "CONFIRM")) {
+            put_line("ERR this erases the app start; send: BOOTLOADER CONFIRM");
+            return;
+        }
+        put_line("OK entering bootloader");
+        remote_enter_bootloader();
     } else {
         put_line("ERR unknown command, try HELP");
     }

@@ -1,3 +1,6 @@
+#define REMOTE_HOST_TEST 1
+static unsigned boot_requests;
+static void remote_enter_bootloader(void) { ++boot_requests; }
 #include "../src/remote.c"
 
 #include <assert.h>
@@ -139,6 +142,9 @@ int main(void) {
     check_block((const char *)out_buf, SCREENSHOT_FILE_SIZE);
     assert(out_buf[8] == 0 && out_buf[9] == 1);   // "#6153666" header then payload byte 0, 1
 
+    assert(!strncmp(run("BOOTLOADER"), "ERR", 3) && boot_requests == 0);
+    assert(!strncmp(run("BOOTLOADER now"), "ERR", 3) && boot_requests == 0);
+    assert(!strcmp(run("BOOTLOADER CONFIRM"), "OK entering bootloader\n") && boot_requests == 1);
     assert(!strncmp(run("BOGUS"), "ERR", 3));
     assert(!strcmp(run(""), ""));
     puts("remote protocol: queries, settings, keys, binary blocks and errors passed");
