@@ -25,13 +25,30 @@ screen is reworked:
 - **Scope data export**: long SAVE in the oscilloscope stores `IMG_nn.BMP` and `WAV_nn.CSV`
   (`index,time_us,ch1_mV,ch2_mV`, 2048 samples).
 - **Settings** list with BEEP, BRIGHTNESS, START, AUTO SLEEP, LANGUAGE, BOOTLOADER export, FIRMWARE.
+- **USB remote control**: a virtual serial port next to the drive (protocol in
+  [docs/REMOTE.md](docs/REMOTE.md)): readings, statistics, function, HOLD/REL/LOCK, generator,
+  keys, screenshots, waveform CSV, system load and battery, and `BOOTLOADER CONFIRM` to enter the
+  upgrade mode without buttons (HW4.0).
+- **Desktop app** ([apps/desktop](apps/desktop), Electron): live readout with dBV/dBu, diode class
+  and hazard alerts, trend chart, CSV logging, screenshots. `npm start`, or `npm run demo`
+  without a meter.
 - **Flash budget** (HW4.0): FPGA bitstream stored as raw DEFLATE (115 KB → 14 KB), glyphs cropped
-  to their ink box, `-Oz` for UI-only units → 161 KB used, ~68 KB free.
+  to their ink box, `-Oz` for UI-only units → 171 KB used, ~53 KB free.
 
-Tooling: `make test` (host regression tests incl. meter, inflate, CSV), `make -C tools/preview`
-(renders every redesigned screen to PNG), `python3 tools/gen_font.py` (fonts),
-`python3 scripts/flash_macos.py <image>` (flash through the stock bootloader from macOS;
-needs sudo / Touch ID). Known-good images for rollback live in `dist/rollback/`.
+Code layout: the UI is split into `src/ui*.c` modules (core, keys, persist, dmm, gen, scope,
+scope_ctl, scope_draw, math, views, export, remote) around `src/ui_internal.h`; pure logic
+with host tests lives in `meter.c`, `input.c` (keys), `text.c`, `cdc_ring.h`, `remote.c`
+and `boot_entry.c`. Names shared by the UI and the protocol come from X-macro lists
+(`dmm_modes.h`, `siggen.h`, `ui.h`).
+
+Tooling: `make check` runs everything — `make test` (22 firmware host test groups),
+`make test-tools` (Python host tools) and `make test-desktop` (app, `node:test`).
+`python3 tools/size_report.py build/hw4.0/f2c23t_hello.map` shows flash/RAM per object,
+`make -C tools/preview` renders every redesigned screen to PNG, `python3 tools/gen_font.py`
+builds the fonts, `python3 tools/openscope.py` talks to the meter from a terminal, and
+`python3 scripts/flash_macos.py <image>` flashes through the stock bootloader from macOS
+(asks a running meter to enter it; sudo / Touch ID for the raw write). Known-good images for
+rollback live in `dist/rollback/`.
 
 ## Screenshots
 
