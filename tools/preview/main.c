@@ -57,7 +57,7 @@ static void draw_boot_scene(void *ctx) {
 }
 static void draw_ss_scene(void *ctx) {
     scr_gen((const scr_gen_view_t *)ctx);
-    scr_screenshot_overlay(1);
+    scr_screenshot_overlay(1, 0);
 }
 
 static void save_ppm(const char *path) {

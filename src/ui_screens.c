@@ -145,6 +145,10 @@ static uint16_t draw_status_right(const scr_status_t *s, uint16_t y, uint16_t ri
     th_battery(x, (uint16_t)(y + 2u), s->battery_pct, s->charging, s->battery_low, s->blink_on, bg);
     x = (uint16_t)(x - 24u - 36u);
 
+    if (s->rec_active) {
+        x = (uint16_t)(x - th_tag_width("REC") - 3u);
+        (void)th_tag(x, y, "REC", TH_RED, bg);
+    }
     if (s->fft_kind == 3u) {
         x = (uint16_t)(x - th_tag_width("BOD") - 3u);
         (void)th_tag(x, y, "BOD", TH_CYAN, bg);
@@ -1140,14 +1144,17 @@ void scr_boot_export_overlay(const scr_boot_export_view_t *v) {
     }
 }
 
-void scr_screenshot_overlay(uint8_t state) {
+void scr_screenshot_overlay(uint8_t state, uint8_t title) {
+    static const str_id_t texts[4] = {STR_SS_SAVING, STR_SS_SAVED, STR_SS_ERROR, STR_LOG_RECORDING};
+    static const uint16_t accents[4] = {TH_MUTED, TH_GREEN, TH_RED, TH_RED};
     uint16_t x = 60;
     uint16_t y = 90;
     uint16_t w = 200;
     uint16_t h = 60;
-    uint16_t accent = state == 2u ? TH_RED : (state == 1u ? TH_GREEN : TH_MUTED);
-    const char *text = state == 2u ? tr(STR_SS_ERROR) : (state == 1u ? tr(STR_SS_SAVED) : tr(STR_SS_SAVING));
+    const char *text;
 
-    th_dialog(x, y, w, h, tr(STR_SCREENSHOT), accent);
+    state = state < 4u ? state : 2u;
+    text = tr(texts[state]);
+    th_dialog(x, y, w, h, tr(title ? STR_DATA_LOG : STR_SCREENSHOT), accents[state]);
     lcd_utf8_align(x, (uint16_t)(y + 30u), w, TH_FONT_BOLD, text, TH_TEXT, TH_PANEL, LCD_ALIGN_CENTER, 0);
 }

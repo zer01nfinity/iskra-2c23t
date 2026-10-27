@@ -110,15 +110,96 @@ uint8_t scope_csv_render(uint32_t offset, uint8_t *dst, uint16_t len) {
     return 1;
 }
 
+// ---- Bode plot CSV ----------------------------------------------------------
+//   # OpenScope F2C23T Bode plot <version>, points 40
+//   freq_hz,gain_db,phase_deg
+//      100,  -0.12,   -1.5
+
+enum { BODE_ROW_LEN = 26 };
+
+static uint8_t bode_csv_points;
+
+static void csv_put_fixed(char *dst, uint8_t width, float value, uint8_t decimals) {
+    uint32_t scale = decimals == 2u ? 100u : 10u;
+    int32_t fixed = (int32_t)(value * (float)scale + (value < 0.0f ? -0.5f : 0.5f));
+    uint32_t mag = fixed < 0 ? (uint32_t)(-fixed) : (uint32_t)fixed;
+    uint8_t int_w = (uint8_t)(width - decimals - 1u);
+
+    csv_put_u32(dst, int_w, mag / scale, ' ');
+    dst[int_w] = '.';
+    csv_put_u32(&dst[int_w + 1u], decimals, mag % scale, '0');
+    if (fixed < 0) {
+        uint8_t i = 0;
+        while (i + 1u < int_w && dst[i + 1u] == ' ') {
+            ++i;
+        }
+        dst[i] = '-';
+    }
+}
+
+uint8_t bode_csv_prepare(void) {
+    bode_csv_points = bode_result_count();
+    if (!bode_csv_points) {
+        return 0;
+    }
+    csv_header_len = 0;
+    csv_header_append("# OpenScope F2C23T Bode plot " FIRMWARE_VERSION_TEXT ", points ");
+    csv_header_append_u32(bode_csv_points);
+    csv_header_append(bode_result_running() ? " (sweep running)\r\n" : "\r\n");
+    csv_header_append("freq_hz,gain_db,phase_deg\r\n");
+    return 1;
+}
+
+uint32_t bode_csv_size(void) {
+    return (uint32_t)csv_header_len + (uint32_t)bode_csv_points * BODE_ROW_LEN;
+}
+
+static void bode_csv_row(uint8_t step, char row[BODE_ROW_LEN]) {
+    csv_put_u32(&row[0], 8, bode_result_freq_hz(step), ' ');
+    row[8] = ',';
+    csv_put_fixed(&row[9], 8, bode_result_gain_db(step), 2);
+    row[17] = ',';
+    csv_put_fixed(&row[18], 6, bode_result_phase_deg(step), 1);
+    row[24] = '\r';
+    row[25] = '\n';
+}
+
+uint8_t bode_csv_render(uint32_t offset, uint8_t *dst, uint16_t len) {
+    char row[BODE_ROW_LEN];
+    uint32_t cached_row = 0xFFFFFFFFu;
+
+    for (uint16_t i = 0; i < len; ++i, ++offset) {
+        if (offset < csv_header_len) {
+            dst[i] = (uint8_t)csv_header[offset];
+            continue;
+        }
+        uint32_t data = offset - csv_header_len;
+        uint32_t r = data / BODE_ROW_LEN;
+        if (r >= bode_csv_points) {
+            dst[i] = 0;
+            continue;
+        }
+        if (r != cached_row) {
+            bode_csv_row((uint8_t)r, row);
+            cached_row = r;
+        }
+        dst[i] = (uint8_t)row[data % BODE_ROW_LEN];
+    }
+    return 1;
+}
+
 void capture_screenshot_now(void) {
     uint8_t ok;
 
     ui.screenshot_state = SCREENSHOT_STATE_SAVING;
+    ui.screenshot_title = 0;
     ui.screenshot_overlay_ms = SCREENSHOT_OVERLAY_MS;
     draw_screenshot_overlay(C_BG);
 
     ok = usb_msc_store_screenshot();
-    if (ok && scope_csv_prepare()) {
+    if (ok && ui.mode == UI_MODE_SCOPE && scope_fft_src == SCOPE_FFT_BODE && bode_csv_prepare()) {
+        ok = usb_msc_store_file("BOD_", "CSV", bode_csv_size(), bode_csv_render);
+    } else if (ok && scope_csv_prepare()) {
         ok = usb_msc_store_file("WAV_", "CSV", scope_csv_size(), scope_csv_render);
     }
     ui.screenshot_state = ok ? SCREENSHOT_STATE_OK : SCREENSHOT_STATE_ERROR;

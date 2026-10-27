@@ -321,6 +321,11 @@ void ui_handle_keys(uint32_t events) {
         gen_sweep_menu_close();
     }
 
+    if ((events & KEY_CH1_LONG) && ui.mode == UI_MODE_DMM && ui.overlay == UI_OVERLAY_NONE) {
+        dmm_log_toggle();
+        return;
+    }
+
     if ((events & KEY_CH1_LONG) && ui.mode == UI_MODE_GEN && !gen_sweep_menu_active) {
         gen_sweep_menu_active = 1;
         gen_sweep_row_selected = SWEEP_ROW_MODE;

@@ -620,3 +620,107 @@ void dmm_on_adjust(int8_t dir, uint8_t repeat) {
     (void)repeat;
     dmm_step_group(first, dmm_group_count(first), dir);
 }
+
+
+// ---------------------------------------------------------------------------
+// Data logger: the shown reading every interval into LOG_nn.CSV
+// ---------------------------------------------------------------------------
+
+enum { DMM_LOG_DEFAULT_INTERVAL_S = 1 };
+
+static dmm_log_t dmm_logger;
+
+static uint8_t dmm_log_render(uint32_t offset, uint8_t *dst, uint16_t len) {
+    return dmm_log_csv_render(&dmm_logger, offset, dst, len);
+}
+
+static uint8_t dmm_log_save(void) {
+    uint32_t size;
+    uint8_t ok;
+
+    if (!dmm_logger.count) {
+        return 1;
+    }
+    size = dmm_log_csv_size(&dmm_logger, FIRMWARE_VERSION_TEXT);
+    ok = usb_msc_store_file("LOG_", "CSV", size, dmm_log_render);
+    if (ok) {
+        dmm_log_saved(&dmm_logger);
+    }
+    return ok;
+}
+
+static void dmm_log_overlay(uint8_t state) {
+    ui.screenshot_state = state;
+    ui.screenshot_title = 1;
+    ui.screenshot_overlay_ms = SCREENSHOT_OVERLAY_MS;
+}
+
+uint8_t dmm_log_active(void) {
+    return dmm_logger.active;
+}
+
+uint8_t dmm_log_begin(uint16_t interval_s) {
+    if (ui.mode != UI_MODE_DMM) {
+        return 0;
+    }
+    dmm_log_start(&dmm_logger, interval_s ? interval_s : DMM_LOG_DEFAULT_INTERVAL_S, ui.dmm_mode);
+    dmm_log_overlay(SCREENSHOT_STATE_RECORDING);
+    return 1;
+}
+
+uint8_t dmm_log_end(void) {
+    uint8_t ok;
+
+    if (!dmm_logger.active) {
+        return 1;
+    }
+    dmm_log_stop(&dmm_logger);
+    dmm_log_overlay(SCREENSHOT_STATE_SAVING);
+    ok = dmm_log_save();
+    if (!ok) {
+        dmm_logger.count = 0;   // nothing else can be done with the samples
+    }
+    dmm_log_overlay(ok ? SCREENSHOT_STATE_OK : SCREENSHOT_STATE_ERROR);
+    return ok;
+}
+
+void dmm_log_toggle(void) {
+    if (dmm_logger.active) {
+        (void)dmm_log_end();
+    } else {
+        (void)dmm_log_begin(DMM_LOG_DEFAULT_INTERVAL_S);
+    }
+    ui_render();
+}
+
+void dmm_log_service(uint32_t elapsed_ms) {
+    uint8_t shown;
+
+    if (!dmm_logger.active) {
+        return;
+    }
+    // A recording keeps the meter awake.
+    ui.sleep_ms = 0;
+    ui.sleep_due = 0;
+    if (!dmm_log_tick(&dmm_logger, elapsed_ms)) {
+        return;
+    }
+    shown = (uint8_t)(ui.mode == UI_MODE_DMM && ui.overlay == UI_OVERLAY_NONE &&
+                      ((dmm_has_reading() && dmm_reading_is_real()) || dmm_hold_active));
+    if (dmm_log_add(&dmm_logger, shown ? dmm_display_value() : "",
+                    shown && text_is_number(dmm_display_value()) ? dmm_display_unit() : "")) {
+        if (!dmm_log_save()) {
+            dmm_log_stop(&dmm_logger);   // drive busy or full: stop rather than lose more
+            dmm_logger.count = 0;
+            dmm_log_overlay(SCREENSHOT_STATE_ERROR);
+            ui_render();
+        }
+    }
+}
+
+void dmm_log_status(uint8_t *active, uint16_t *interval_s, uint32_t *samples, uint16_t *files) {
+    *active = dmm_logger.active;
+    *interval_s = dmm_logger.interval_s;
+    *samples = dmm_logger.first_index + dmm_logger.count;
+    *files = dmm_logger.files;
+}

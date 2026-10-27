@@ -27,6 +27,11 @@ def supports_meas_all(idn):
     return bool(idn) and idn["build"] >= (2026, 10, 1, 3)
 
 
+def supports_u8(idn):
+    """MEAS:STREAM, SCREENSHOT:RLE?, BODE?, LOG:*."""
+    return bool(idn) and idn["build"] >= (2026, 10, 1, 8)
+
+
 def _flags(s):
     return {"hold": "H" in s, "rel": "R" in s, "lock": "L" in s,
             "hazard": 2 if "D" in s else 1 if "W" in s else 0}
@@ -71,3 +76,49 @@ def parse_kv(line):
         if sep:
             out[k] = v
     return out or None
+
+
+def decode_rle565(data):
+    """SCREENSHOT:RLE? payload -> (width, height, RGB bytes)."""
+    if len(data) < 8 or data[:4] != b"R565":
+        raise ValueError("not an R565 image")
+    w = data[4] | data[5] << 8
+    h = data[6] | data[7] << 8
+    total = w * h
+    px = []
+    p = 8
+    while p < len(data) and len(px) < total:
+        head = data[p]
+        p += 1
+        if p + (2 if head < 0x80 else 2 * (head - 0x7F)) > len(data):
+            raise ValueError("corrupt R565 image")
+        if head < 0x80:
+            px.extend([data[p] | data[p + 1] << 8] * (head + 1))
+            p += 2
+        else:
+            n = head - 0x7F
+            px.extend(data[q] | data[q + 1] << 8 for q in range(p, p + 2 * n, 2))
+            p += 2 * n
+    if len(px) != total or p != len(data):
+        raise ValueError("corrupt R565 image")
+    rgb = bytearray(3 * total)
+    for i, v in enumerate(px):
+        rgb[3 * i] = (v >> 11) * 255 // 31
+        rgb[3 * i + 1] = ((v >> 5) & 0x3F) * 255 // 63
+        rgb[3 * i + 2] = (v & 0x1F) * 255 // 31
+    return w, h, bytes(rgb)
+
+
+def bmp24(w, h, rgb):
+    """A 24-bit BMP file (no dependencies) from top-down RGB bytes."""
+    import struct
+    row = (3 * w + 3) & ~3
+    out = bytearray(b"BM" + struct.pack("<IHHI", 54 + row * h, 0, 0, 54))
+    out += struct.pack("<IiiHHIIiiII", 40, w, h, 1, 24, 0, row * h, 2835, 2835, 0, 0)
+    for y in range(h - 1, -1, -1):
+        line = bytearray()
+        for x in range(w):
+            r, g, b = rgb[3 * (y * w + x):3 * (y * w + x) + 3]
+            line += bytes((b, g, r))
+        out += line + b"\0" * (row - 3 * w)
+    return bytes(out)

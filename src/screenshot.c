@@ -109,3 +109,98 @@ uint8_t screenshot_render_current(uint32_t offset, uint8_t *dst, uint16_t len) {
     }
     return 1;
 }
+
+// ---- run-length coded screenshot -------------------------------------------
+
+enum {
+    RLE_HEADER_SIZE = 8u,
+    RLE_PIXELS = (uint32_t)LCD_WIDTH * LCD_HEIGHT,
+    RLE_MAX_COUNT = 128u,
+    RLE_TOKEN_MAX = 1u + 2u * RLE_MAX_COUNT,
+};
+
+// Codes the token that starts at pixel *pos into `out` (NULL: size only),
+// advances *pos and returns the token length.
+static uint16_t rle_token(const uint16_t *fb, uint32_t *pos, uint8_t *out) {
+    uint32_t p = *pos;
+    uint32_t left = RLE_PIXELS - p;
+    uint32_t max = left < RLE_MAX_COUNT ? left : RLE_MAX_COUNT;
+    uint32_t n = 1;
+
+    while (n < max && fb[p + n] == fb[p]) {
+        ++n;
+    }
+    if (n >= 2u) {
+        if (out) {
+            out[0] = (uint8_t)(n - 1u);
+            out[1] = (uint8_t)fb[p];
+            out[2] = (uint8_t)(fb[p] >> 8);
+        }
+        *pos = p + n;
+        return 3u;
+    }
+    // Literal pixels up to the next pair of equal neighbours.
+    while (n < max && !(p + n + 1u < RLE_PIXELS && fb[p + n] == fb[p + n + 1u])) {
+        ++n;
+    }
+    if (out) {
+        out[0] = (uint8_t)(0x7Fu + n);
+        for (uint32_t i = 0; i < n; ++i) {
+            out[1u + 2u * i] = (uint8_t)fb[p + i];
+            out[2u + 2u * i] = (uint8_t)(fb[p + i] >> 8);
+        }
+    }
+    *pos = p + n;
+    return (uint16_t)(1u + 2u * n);
+}
+
+uint32_t screenshot_rle_size(void) {
+    const uint16_t *fb = lcd_framebuffer();
+    uint32_t size = RLE_HEADER_SIZE;
+    uint32_t pos = 0;
+
+    if (!fb) {
+        return 0;
+    }
+    while (pos < RLE_PIXELS) {
+        size += rle_token(fb, &pos, 0);
+    }
+    return size;
+}
+
+// Rendering is sequential (one block transfer); a seek back restarts the coder.
+static struct {
+    uint32_t start;   // stream offset of `token`
+    uint32_t pos;     // next pixel to code
+    uint16_t len;
+    uint8_t token[RLE_TOKEN_MAX];
+} rle;
+
+uint8_t screenshot_rle_render(uint32_t offset, uint8_t *dst, uint16_t len) {
+    const uint16_t *fb = lcd_framebuffer();
+    static const uint8_t header[RLE_HEADER_SIZE] = {
+        'R', '5', '6', '5',
+        (uint8_t)LCD_WIDTH, (uint8_t)(LCD_WIDTH >> 8), (uint8_t)LCD_HEIGHT, (uint8_t)(LCD_HEIGHT >> 8),
+    };
+
+    if (!dst || !fb) {
+        return 0;
+    }
+    for (uint16_t i = 0; i < len; ++i, ++offset) {
+        if (offset < RLE_HEADER_SIZE) {
+            dst[i] = header[offset];
+            continue;
+        }
+        if (offset < rle.start || rle.start < RLE_HEADER_SIZE) {
+            rle.start = RLE_HEADER_SIZE;
+            rle.pos = 0;
+            rle.len = 0;
+        }
+        while (offset >= rle.start + rle.len && rle.pos < RLE_PIXELS) {
+            rle.start += rle.len;
+            rle.len = rle_token(fb, &rle.pos, rle.token);
+        }
+        dst[i] = offset < rle.start + rle.len ? rle.token[offset - rle.start] : 0u;
+    }
+    return 1;
+}

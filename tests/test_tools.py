@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import openscope_link  # noqa: E402
 from openscope_link import Link, ProtocolError  # noqa: E402
-from openscope_proto import parse_idn, parse_kv, parse_meas, parse_meas_all, supports_meas_all  # noqa: E402
+from openscope_proto import (bmp24, decode_rle565, parse_idn, parse_kv, parse_meas,  # noqa: E402
+                             parse_meas_all, supports_meas_all, supports_u8)
 
 IDN = "OpenScope,F2C23T,HW4.0,v2026.10.1-u7"
 
@@ -90,7 +91,23 @@ class ParserTests(unittest.TestCase):
     def test_version_gate(self):
         self.assertFalse(supports_meas_all(parse_idn("OpenScope,F2C23T,HW4.0,v2026.10.1-u2")))
         self.assertTrue(supports_meas_all(parse_idn(IDN)))
+        self.assertFalse(supports_u8(parse_idn(IDN)))
+        self.assertTrue(supports_u8(parse_idn("OpenScope,F2C23T,HW4.0,v2026.10.1-u8")))
         self.assertIsNone(parse_idn("Arduino Uno"))
+
+    def test_rle_screenshot(self):
+        # 2x2: a run of three red pixels, then one literal blue pixel
+        data = b"R565" + bytes([2, 0, 2, 0]) + bytes([2, 0x00, 0xF8]) + bytes([0x80, 0x1F, 0x00])
+        w, h, rgb = decode_rle565(data)
+        self.assertEqual((w, h), (2, 2))
+        self.assertEqual(rgb, bytes([255, 0, 0] * 3 + [0, 0, 255]))
+        bmp = bmp24(w, h, rgb)
+        self.assertEqual(bmp[:2], b"BM")
+        self.assertEqual(len(bmp), 54 + 8 * 2)
+        with self.assertRaises(ValueError):
+            decode_rle565(data[:-2])
+        with self.assertRaises(ValueError):
+            decode_rle565(b"BM" + data[2:])
 
 
 class LinkTests(unittest.TestCase):
@@ -131,6 +148,23 @@ class LinkTests(unittest.TestCase):
         self.assertTrue(link.needs_resync)
         self.assertEqual(link.cmd("B"), "B")
         self.assertEqual(link.port.sent.count("*IDN?"), 2)
+
+    def test_stream_lines_do_not_break_replies(self):
+        def respond(line):
+            if line == "*IDN?":
+                return IDN + "\n"
+            if line == "SCREENSHOT?":
+                return b"=1.0;V;DCV;;;;;;0;DMM\n#13abc\n"
+            return "=1.0;V;DCV;;;;;;0;DMM\n=1.1;V;DCV;;;;;;0;DMM\n" + line.lower() + "\n"
+        link = self.link(respond)
+        self.assertEqual(link.cmd("SCREEN?"), "screen?")
+        self.assertEqual(link.block("SCREENSHOT?"), b"abc")
+        self.assertEqual(link.next_reading(0.1), "1.0;V;DCV;;;;;;0;DMM")
+        self.assertEqual(len(link.stream), 2)
+        link.stream.clear()
+        self.assertIsNone(link.next_reading(0.05))
+        self.assertFalse(link.needs_resync)   # quiet stream is not a lost reply
+        self.assertEqual(parse_meas_all("1.0;V;DCV;;;;;;0;DMM")["value"], "1.0")
 
     def test_command_must_be_one_line(self):
         link = self.link()

@@ -109,6 +109,7 @@ class Link:
         self.buf = b""
         self.idn = None
         self.needs_resync = True
+        self.stream = []   # MEAS:STREAM readings ("=" lines) seen while waiting for replies
 
     # ---- framing
     def _fill(self, timeout):
@@ -164,17 +165,42 @@ class Link:
         if not text or "\n" in text or "\r" in text or len(text.encode()) > 95:
             raise ValueError(f"not a single protocol line: {text!r}")
 
+    def reply_line(self, timeout=DEFAULT_TIMEOUT):
+        """Next reply line; stream readings in between go to self.stream."""
+        while True:
+            line = self.read_line(timeout)
+            if not line.startswith("="):
+                return line
+            self.stream.append(line[1:])
+
     def cmd(self, text, timeout=DEFAULT_TIMEOUT):
         self._check(text)
         if self.needs_resync:
             self.resync()
         self.port.write(text.encode() + b"\n")
-        return self.read_line(timeout)
+        return self.reply_line(timeout)
+
+    def next_reading(self, timeout=DEFAULT_TIMEOUT):
+        """Next MEAS:STREAM reading (the MEAS:ALL? fields), or None on timeout."""
+        if self.stream:
+            return self.stream.pop(0)
+        deadline = time.monotonic() + timeout
+        while True:
+            left = deadline - time.monotonic()
+            if left <= 0:
+                return None
+            try:
+                line = self.read_line(left)
+            except TimeoutError:
+                self.needs_resync = False   # silence between readings is normal
+                return None
+            if line.startswith("="):
+                return line[1:]
 
     def lines_until(self, last, timeout=DEFAULT_TIMEOUT):
         """For multi-line replies (HELP ends with 'OK')."""
         while True:
-            line = self.read_line(timeout)
+            line = self.reply_line(timeout)
             yield line
             if line == last:
                 return
@@ -187,6 +213,9 @@ class Link:
             self.resync()
         self.port.write(text.encode() + b"\n")
         head = self.read_exact(1, timeout)
+        while head == b"=":   # a stream reading arrived just before the block
+            self.stream.append(self.read_line(timeout))
+            head = self.read_exact(1, timeout)
         if head != b"#":
             raise ProtocolError((head + self.read_line(timeout).encode()).decode("utf-8", "replace"))
         digits = self.read_exact(1, timeout)

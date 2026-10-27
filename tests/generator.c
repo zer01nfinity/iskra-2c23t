@@ -51,8 +51,22 @@ void scope_hw_configure_channels(uint8_t tb, uint8_t r0, uint8_t r1,
 void scope_hw_arm(void) {}
 void scope_hw_set_offsets(uint16_t ch1_dac, uint16_t ch2_dac) { (void)ch1_dac; (void)ch2_dac; }
 uint8_t usb_msc_store_screenshot(void) { return 1; }
+// The last file "saved" to the drive, rendered the way the FAT writer does.
+static char stored_name[8];
+static char stored[40000];
+static unsigned stored_files;
+static uint8_t store_ok = 1;
 uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render) {
-    (void)prefix; (void)ext; (void)size; (void)render;
+    if (!store_ok) return 0;
+    assert(size < sizeof(stored));
+    memcpy(stored_name, prefix, 4);
+    memcpy(stored_name + 4, ext, 3);
+    stored_name[7] = 0;
+    for (uint32_t off = 0; off < size; off += 512u) {
+        assert(render(off, (uint8_t *)stored + off, (uint16_t)(size - off < 512u ? size - off : 512u)));
+    }
+    stored[size] = 0;
+    ++stored_files;
     return 1;
 }
 void scope_hw_slow_start(uint8_t timebase) { (void)timebase; }
@@ -117,8 +131,10 @@ uint32_t load_counter_elapsed(uint32_t start, uint32_t end) { return end - start
 void battery_update(void) {}
 void battery_update_charging_status(void) {}
 uint16_t battery_millivolts(void) { return 4000; }
-uint8_t battery_percent(void) { return 80; }
-uint8_t battery_is_charging(void) { return 0; }
+static uint8_t batt_pct = 80;
+static uint8_t batt_charging;
+uint8_t battery_percent(void) { return batt_pct; }
+uint8_t battery_is_charging(void) { return batt_charging; }
 void fw_update_status(fw_update_status_t *status) { memset(status, 0, sizeof(*status)); }
 
 static void setup(void) {
@@ -304,8 +320,91 @@ static void test_bode_never_stalls(void) {
     }
     assert(!bode_is_sweeping && !bode_siggen_active);
     assert(ui_remote_set_gen(&g, UI_REMOTE_GEN_FREQ) == UI_REMOTE_OK);
+
+    // The points measured before the stop are exported (BOD_nn.CSV, BODE?).
+    assert(bode_result_count() == 1u);
+    uint32_t size;
+    assert(ui_remote_bode_begin(&size));
+    assert(size == strlen("# OpenScope F2C23T Bode plot " FIRMWARE_VERSION_TEXT ", points 1\r\n"
+                          "freq_hz,gain_db,phase_deg\r\n") + 26u);
+    char csv[256] = {0};
+    assert(ui_remote_bode_read(0, (uint8_t *)csv, (uint16_t)size));
+    assert(strstr(csv, "freq_hz,gain_db,phase_deg\r\n    1000,  -60.00,   0.0\r\n"));
+    bode_gain_db[0] = -3.014f;
+    bode_phase_deg[0] = -45.06f;
+    assert(ui_remote_bode_read(0, (uint8_t *)csv, (uint16_t)size));
+    assert(strstr(csv, "    1000,   -3.01, -45.1\r\n"));
+    bode_gain_db[0] = 12.5f;
+    bode_phase_deg[0] = 180.0f;
+    assert(ui_remote_bode_read(0, (uint8_t *)csv, (uint16_t)size));
+    assert(strstr(csv, "    1000,   12.50, 180.0\r\n"));
+
+    // long SAVE on the Bode plot stores the plot data instead of the waveform
+    scope_fft_src = 4;
+    stored_files = 0;
+    capture_screenshot_now();
+    assert(stored_files == 1 && !strcmp(stored_name, "BOD_CSV") && strstr(stored, "points 1"));
     scope_ch_enabled[1] = 1;
     scope_fft_src = 0;
+}
+
+// The data logger: CH1 long on the multimeter starts it, leaving the screen
+// saves LOG_nn.CSV; it keeps the meter awake while recording.
+static void test_data_logger(void) {
+    setup();
+    ui_switch_mode(UI_MODE_DMM);
+    ui_handle_keys(KEY_CH1_LONG);
+    assert(dmm_log_active());
+    ui_remote_log_t lg;
+    ui_remote_log(&lg);
+    assert(lg.active && lg.interval_s == 1 && lg.samples == 0);   // the first sample comes with the next tick
+    for (unsigned i = 0; i < 150; ++i) ui_tick(20);               // 3 s
+    ui_remote_log(&lg);
+    assert(lg.samples == 3);   // at 20, 1020 and 2020 ms
+    assert(!ui_auto_sleep_due() && ui.sleep_ms == 0);
+    stored_files = 0;
+    ui_switch_mode(UI_MODE_GEN);
+    assert(!dmm_log_active() && stored_files == 1 && !strcmp(stored_name, "LOG_CSV"));
+    assert(strstr(stored, "DMM log " FIRMWARE_VERSION_TEXT ", mode ") &&
+           strstr(stored, "index,time_s,value,unit\r\n0,0,,\r\n1,1,,\r\n2,2,,\r\n") && !strstr(stored, "\n3,3"));
+    assert(ui_remote_log_start(5) == UI_REMOTE_E_STATE);          // multimeter only
+
+    ui_switch_mode(UI_MODE_DMM);
+    assert(ui_remote_log_start(0) == UI_REMOTE_E_RANGE);
+    assert(ui_remote_log_start(2) == UI_REMOTE_OK);
+    ui_tick(20);
+    store_ok = 0;
+    assert(ui_remote_log_stop() == UI_REMOTE_E_STORAGE && !dmm_log_active());
+    store_ok = 1;
+    assert(ui_remote_log_stop() == UI_REMOTE_OK);                 // already stopped
+}
+
+static void test_battery_warning(void) {
+    setup();
+    batt_pct = 9;
+    ui.battery_low = 0;
+    ui.battery_low_count = 0;
+    battery_low_update();
+    battery_low_update();
+    assert(!ui.battery_low);                       // a dip is not enough
+    batt_pct = 40;
+    battery_low_update();
+    batt_pct = 9;
+    battery_low_update();
+    battery_low_update();
+    assert(!ui.battery_low);                       // the count restarted
+    beep_preview_requested = 0;
+    battery_low_update();
+    assert(ui.battery_low && beep_preview_requested && ui_build_status().battery_low);
+    batt_pct = 12;
+    battery_low_update();
+    assert(ui.battery_low);                        // hysteresis
+    batt_charging = 1;
+    battery_low_update();
+    assert(!ui.battery_low);
+    batt_charging = 0;
+    batt_pct = 80;
+    battery_low_update();
 }
 
 // Long F1..F4 must switch the function even with the sweep menu open.
@@ -482,6 +581,8 @@ int main(void) {
     test_deferred_uploads();
     test_bode_ownership();
     test_bode_never_stalls();
+    test_data_logger();
+    test_battery_warning();
     test_direct_mode_keys_leave_menus();
     test_screen_key_routing();
     test_waveform_bounds();

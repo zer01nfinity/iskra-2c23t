@@ -23,6 +23,7 @@ typedef struct {
     uint8_t fm_active;
     uint8_t math_active;
     uint8_t fft_kind;      // 0 none, 1 FFT, 2 X-Y, 3 Bode
+    uint8_t rec_active;    // multimeter logger recording
 } scr_status_t;
 
 typedef enum {
@@ -151,7 +152,8 @@ typedef struct {
 // --- overlays ---
 void scr_fw_overlay(const scr_fw_view_t *v);
 void scr_boot_export_overlay(const scr_boot_export_view_t *v);
-void scr_screenshot_overlay(uint8_t state);     // 0 saving, 1 ok, 2 error
+// state: 0 saving, 1 ok, 2 error, 3 recording; title: 0 screenshot, 1 data log
+void scr_screenshot_overlay(uint8_t state, uint8_t title);
 
 // --- shared helpers ---
 void scr_fill_background(void);

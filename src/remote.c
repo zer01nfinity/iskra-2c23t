@@ -33,6 +33,8 @@ enum {
 
 static remote_out_fn_t out_fn;
 static uint8_t out_failed;   // the host stopped reading: drop the rest of this reply
+static uint8_t stream_on;    // MEAS:STREAM: push a line per new reading
+static uint16_t stream_seq;
 
 // ---------------------------------------------------------------------------
 // text helpers
@@ -241,8 +243,9 @@ static const key_entry_t keys[] = {
 static void put_status(ui_remote_status_t st) {
     static const char *const text[] = {
         "OK", "ERR out of range", "ERR not available now", "ERR busy (Bode sweep running)",
+        "ERR storage (drive busy or full)",
     };
-    put_line(text[st <= UI_REMOTE_E_BUSY ? st : UI_REMOTE_E_STATE]);
+    put_line(text[st <= UI_REMOTE_E_STORAGE ? st : UI_REMOTE_E_STATE]);
 }
 
 // ---------------------------------------------------------------------------
@@ -283,6 +286,10 @@ static uint8_t wave_reader(uint32_t offset, uint8_t *dst, uint16_t len) {
     return ui_remote_wave_read(offset, dst, len);
 }
 
+static uint8_t bode_reader(uint32_t offset, uint8_t *dst, uint16_t len) {
+    return ui_remote_bode_read(offset, dst, len);
+}
+
 // ---------------------------------------------------------------------------
 // command handlers
 // ---------------------------------------------------------------------------
@@ -308,9 +315,11 @@ static void cmd_help(const remote_cmd_t *c, char *arg) {
     (void)arg;
     put_line("*IDN?  HELP  SYS?  SCREEN? | SCREEN DMM|SCOPE|GEN|MENU|SETTINGS");
     put_line("MEAS?  MEAS:ALL?  MEAS:RAW?  MEAS:MODE? | MEAS:MODE AUTO|DCV|ACV|RES|DIODE|CAP|LIVE|TEMP|AC10A|DC10A|ACMA|DCMA");
-    put_line("MEAS:STAT?  MEAS:STAT:RESET  MEAS:HOLD|MEAS:REL|MEAS:LOCK ON|OFF");
+    put_line("MEAS:STAT?  MEAS:STAT:RESET  MEAS:HOLD|MEAS:REL|MEAS:LOCK ON|OFF  MEAS:STREAM ON|OFF");
+    put_line("LOG?  LOG:START [seconds]  LOG:STOP (saves LOG_nn.CSV)");
     put_line("GEN?  GEN:WAVE <name>  GEN:FREQ <hz|1k|2M>  GEN:DUTY <%>  GEN:AMP <volts>  GEN:OUT ON|OFF");
-    put_line("SCOPE:RUN  SCOPE:STOP  SCOPE:RUN?  WAVE? (CSV block)  SCREENSHOT? (BMP block)");
+    put_line("SCOPE:RUN  SCOPE:STOP  SCOPE:RUN?  WAVE? (CSV block)  BODE? (CSV block)");
+    put_line("SCREENSHOT? (BMP block)  SCREENSHOT:RLE? (compressed block)");
     put_line("KEY <MENU|OK|UP|DOWN|LEFT|RIGHT|F1..F4|AUTO|SAVE|CH1|CH2> [LONG]");
     put_line("BOOTLOADER CONFIRM (reboot into the USB upgrade mode)");
     put_line("OK");
@@ -376,11 +385,9 @@ static void cmd_meas_raw(const remote_cmd_t *c, char *arg) {
 
 // MEAS:ALL?  value;unit;mode;flags;min;avg;max;statunit;count;DMM|OTHER
 // flags: H hold, R relative, L range lock, W >= 30 V, D dangerous voltage
-static void cmd_meas_all(const remote_cmd_t *c, char *arg) {
+static void put_meas_all(void) {
     ui_remote_meter_t m;
     ui_remote_stats_t st;
-    (void)c;
-    (void)arg;
     ui_remote_meter(&m);
     ui_remote_stats(&st);
     put(m.valid ? m.value : "");
@@ -410,6 +417,49 @@ static void cmd_meas_all(const remote_cmd_t *c, char *arg) {
     put(";");
     put(ui_remote_screen() == UI_REMOTE_DMM ? "DMM" : "OTHER");
     put("\n");
+}
+
+static void cmd_meas_all(const remote_cmd_t *c, char *arg) {
+    (void)c;
+    (void)arg;
+    put_meas_all();
+}
+
+// MEAS:STREAM ON|OFF: after "OK", every new reading arrives as "=" followed by
+// the MEAS:ALL? fields. Closing the port turns the stream off.
+static void cmd_meas_stream(const remote_cmd_t *c, char *arg) {
+    uint8_t on;
+    (void)c;
+    if (!parse_on_off(arg, &on)) {
+        put_line("ERR expected ON or OFF");
+        return;
+    }
+    stream_on = on;
+    stream_seq = ui_remote_meter_seq();
+    put_line("OK");
+}
+
+static void cmd_meas_stream_query(const remote_cmd_t *c, char *arg) {
+    (void)c;
+    (void)arg;
+    put_line(stream_on ? "1" : "0");
+}
+
+uint8_t remote_stream_poll(remote_out_fn_t out) {
+    uint16_t seq = ui_remote_meter_seq();
+    if (!stream_on || seq == stream_seq) {
+        return 0;
+    }
+    stream_seq = seq;
+    out_fn = out;
+    out_failed = 0;
+    put("=");
+    put_meas_all();
+    return 1;
+}
+
+void remote_stream_stop(void) {
+    stream_on = 0;
 }
 
 static void cmd_meas_mode_query(const remote_cmd_t *c, char *arg) {
@@ -586,6 +636,56 @@ static void cmd_screenshot(const remote_cmd_t *c, char *arg) {
     send_block(SCREENSHOT_FILE_SIZE, screenshot_render_current);
 }
 
+// SCREENSHOT:RLE?  run-length coded RGB565 (screenshot.h), typically 10-30 KB
+static void cmd_screenshot_rle(const remote_cmd_t *c, char *arg) {
+    (void)c;
+    (void)arg;
+    send_block(screenshot_rle_size(), screenshot_rle_render);
+}
+
+static void cmd_bode(const remote_cmd_t *c, char *arg) {
+    uint32_t size;
+    (void)c;
+    (void)arg;
+    if (!ui_remote_bode_begin(&size)) {
+        put_line("ERR no Bode results (run a sweep: scope, CH1 long, BODE PLOT)");
+        return;
+    }
+    send_block(size, bode_reader);
+}
+
+// LOG?  "REC=0|1 INT=<s> N=<samples> FILES=<n>"
+static void cmd_log_query(const remote_cmd_t *c, char *arg) {
+    ui_remote_log_t lg;
+    (void)c;
+    (void)arg;
+    ui_remote_log(&lg);
+    put(lg.active ? "REC=1 INT=" : "REC=0 INT=");
+    put_u32(lg.interval_s);
+    put(" N=");
+    put_u32(lg.samples);
+    put(" FILES=");
+    put_u32(lg.files);
+    put("\n");
+}
+
+// LOG:START [seconds]  (default 1)
+static void cmd_log_start(const remote_cmd_t *c, char *arg) {
+    uint32_t v = 1;
+    (void)c;
+    if (*arg && !remote_parse_number(arg, 0, "S", &v)) {
+        put_line("ERR bad number");
+        return;
+    }
+    put_status(ui_remote_log_start((uint16_t)(v > 0xFFFFu ? 0xFFFFu : v)));
+}
+
+static void cmd_log_stop(const remote_cmd_t *c, char *arg) {
+    (void)c;
+    (void)arg;
+    put_status(ui_remote_log_stop());
+}
+
 static void cmd_key(const remote_cmd_t *c, char *arg) {
     char *mod = split_arg(arg);
     uint8_t is_long = (uint8_t)(*mod && str_eq(mod, "LONG"));
@@ -647,6 +747,8 @@ static const remote_cmd_t commands[] = {
     {"MEAS?", cmd_meas, 0},
     {"MEAS:ALL?", cmd_meas_all, 0},
     {"MEAS:RAW?", cmd_meas_raw, 0},
+    {"MEAS:STREAM", cmd_meas_stream, 0},
+    {"MEAS:STREAM?", cmd_meas_stream_query, 0},
     {"MEAS:MODE?", cmd_meas_mode_query, 0},
     {"MEAS:MODE", cmd_meas_mode, 0},
     {"MEAS:HOLD", cmd_meas_flag, UI_REMOTE_FLAG_HOLD},
@@ -665,6 +767,11 @@ static const remote_cmd_t commands[] = {
     {"SCOPE:RUN?", cmd_scope_run_query, 0},
     {"WAVE?", cmd_wave, 0},
     {"SCREENSHOT?", cmd_screenshot, 0},
+    {"SCREENSHOT:RLE?", cmd_screenshot_rle, 0},
+    {"BODE?", cmd_bode, 0},
+    {"LOG?", cmd_log_query, 0},
+    {"LOG:START", cmd_log_start, 0},
+    {"LOG:STOP", cmd_log_stop, 0},
     {"KEY", cmd_key, 0},
     {"BOOTLOADER", cmd_bootloader, 0},
 };
@@ -737,6 +844,7 @@ void remote_poll(void) {
 
     if (!usb_cdc_connected()) {
         remote_reset(&usb_line);
+        remote_stream_stop();
         return;
     }
     while (lines < REMOTE_LINES_PER_POLL && (n = usb_cdc_read(buf, sizeof(buf))) != 0u) {
@@ -746,5 +854,6 @@ void remote_poll(void) {
         }
         lines = (uint16_t)(lines + done);
     }
+    (void)remote_stream_poll(usb_out);
 }
 #endif

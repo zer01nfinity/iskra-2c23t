@@ -16,5 +16,18 @@ void scr_menu(const scr_menu_view_t *v) { (void)v; }
 void scr_settings(const scr_settings_view_t *v) { (void)v; }
 void scr_fw_overlay(const scr_fw_view_t *v) { (void)v; }
 void scr_boot_export_overlay(const scr_boot_export_view_t *v) { (void)v; }
-void scr_screenshot_overlay(uint8_t state) { (void)state; }
+void scr_screenshot_overlay(uint8_t state, uint8_t title) { (void)state; (void)title; }
 void scr_fill_background(void) {}
+
+// UTF-8 text used by the oscilloscope menus outside English.
+#include "../src/display.h"
+#include "../src/fonts_gen.h"
+const font_t font_s;
+const font_t font_mb;
+void lcd_utf8(uint16_t x, uint16_t y, const font_t *font, const char *text, uint16_t fg, uint16_t bg) {
+    (void)x; (void)y; (void)font; (void)text; (void)fg; (void)bg;
+}
+void lcd_utf8_align(uint16_t x, uint16_t y, uint16_t w, const font_t *font, const char *text,
+                    uint16_t fg, uint16_t bg, lcd_align_t align, uint8_t opaque) {
+    (void)x; (void)y; (void)w; (void)font; (void)text; (void)fg; (void)bg; (void)align; (void)opaque;
+}

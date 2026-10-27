@@ -35,3 +35,20 @@ clean:
 	rm -rf $(BUILD) $(OUT)
 
 .PHONY: all clean
+
+# Full-UI renders for the manual (docs/img/*.png).
+SHOT_SRCS := $(BUILD)/display_host.c $(ROOT)/src/font.c $(ROOT)/src/fonts_gen.c $(ROOT)/src/theme.c \
+             $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/meter.c $(ROOT)/src/text.c \
+             $(ROOT)/src/dmm_log.c $(ROOT)/src/siggen.c $(ROOT)/src/fft.c stubs.c shots.c
+SHOT_DIR := $(ROOT)/docs/img
+
+$(BUILD)/shots: $(SHOT_SRCS) $(wildcard $(ROOT)/src/ui*.c $(ROOT)/src/*.h)
+	$(CC) $(CFLAGS) -w -DFIRMWARE_VERSION_TEXT='"$(VERSION)"' $(SHOT_SRCS) -lm -o $@
+
+shots: $(BUILD)/shots
+	@mkdir -p $(SHOT_DIR)
+	./$(BUILD)/shots $(SHOT_DIR)
+	python3 -c "import glob; from PIL import Image; [Image.open(p).resize((640, 480), Image.NEAREST).save(p[:-4]+'.png') for p in glob.glob('$(SHOT_DIR)/*.ppm')]"
+	rm -f $(SHOT_DIR)/*.ppm
+
+.PHONY: shots

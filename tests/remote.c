@@ -96,6 +96,34 @@ uint8_t screenshot_render_current(uint32_t offset, uint8_t *dst, uint16_t len) {
     for (uint16_t i = 0; i < len; ++i) dst[i] = (uint8_t)(offset + i);
     return 1;
 }
+uint32_t screenshot_rle_size(void) { return 300; }
+uint8_t screenshot_rle_render(uint32_t offset, uint8_t *dst, uint16_t len) {
+    for (uint16_t i = 0; i < len; ++i) dst[i] = (uint8_t)(offset + i + 7u);
+    return 1;
+}
+static uint16_t meter_seq;
+uint16_t ui_remote_meter_seq(void) { return meter_seq; }
+static ui_remote_log_t log_state = {0, 1, 0, 0};
+static uint8_t log_store_fails;
+void ui_remote_log(ui_remote_log_t *out) { *out = log_state; }
+ui_remote_status_t ui_remote_log_start(uint16_t interval_s) {
+    if (interval_s < 1 || interval_s > 3600) return UI_REMOTE_E_RANGE;
+    if (screen != UI_REMOTE_DMM) return UI_REMOTE_E_STATE;
+    log_state.active = 1; log_state.interval_s = interval_s; log_state.samples = 0;
+    return UI_REMOTE_OK;
+}
+ui_remote_status_t ui_remote_log_stop(void) {
+    log_state.active = 0;
+    if (log_store_fails) return UI_REMOTE_E_STORAGE;
+    ++log_state.files;
+    return UI_REMOTE_OK;
+}
+static uint8_t bode_points;
+uint8_t ui_remote_bode_begin(uint32_t *size) { if (!bode_points) return 0; *size = 26u * bode_points; return 1; }
+uint8_t ui_remote_bode_read(uint32_t offset, uint8_t *dst, uint16_t len) {
+    for (uint16_t i = 0; i < len; ++i) dst[i] = (uint8_t)('0' + (offset + i) % 10u);
+    return 1;
+}
 
 static void check_block(const char *reply, uint32_t expect_len) {
     assert(reply[0] == '#');
@@ -199,6 +227,59 @@ static void test_line_assembly(void) {
     assert(!strcmp((const char *)out_buf, "DMM\n"));
 }
 
+static void test_stream(void) {
+    screen = UI_REMOTE_DMM;
+    meter_seq = 5;
+    assert(!strcmp(run("MEAS:STREAM?"), "0\n"));
+    out_len = 0;
+    assert(!remote_stream_poll(capture) && out_len == 0);      // off: nothing unsolicited
+    assert(!strcmp(run("MEAS:STREAM ON"), "OK\n"));
+    assert(!strcmp(run("MEAS:STREAM?"), "1\n"));
+    out_len = 0;
+    assert(!remote_stream_poll(capture) && out_len == 0);      // no new reading yet
+    ++meter_seq;
+    assert(remote_stream_poll(capture));
+    out_buf[out_len] = 0;
+    assert(!strcmp((const char *)out_buf, "=12.345;V;ACV;RLD;1.000;1.500;2.000;V;42;DMM\n"));
+    out_len = 0;
+    assert(!remote_stream_poll(capture) && out_len == 0);      // one line per reading
+    meter_seq += 3;                                            // readings missed while busy: one line
+    assert(remote_stream_poll(capture) && !remote_stream_poll(capture));
+    remote_stream_stop();                                      // port closed
+    ++meter_seq;
+    assert(!remote_stream_poll(capture));
+    assert(!strncmp(run("MEAS:STREAM maybe"), "ERR", 3));
+    assert(!strcmp(run("MEAS:STREAM off"), "OK\n"));
+}
+
+static void test_log_and_blocks(void) {
+    screen = UI_REMOTE_GEN;
+    assert(!strcmp(run("LOG:START"), "ERR not available now\n"));
+    screen = UI_REMOTE_DMM;
+    assert(!strcmp(run("LOG?"), "REC=0 INT=1 N=0 FILES=0\n"));
+    assert(!strcmp(run("LOG:START 5s"), "OK\n") && log_state.interval_s == 5);
+    assert(!strcmp(run("LOG:START"), "OK\n") && log_state.interval_s == 1);   // default 1 s
+    assert(!strcmp(run("LOG:START 0"), "ERR out of range\n"));
+    assert(!strcmp(run("LOG:START 5k"), "ERR out of range\n"));
+    assert(!strcmp(run("LOG:START soon"), "ERR bad number\n"));
+    log_state.samples = 1234;
+    assert(!strcmp(run("LOG?"), "REC=1 INT=1 N=1234 FILES=0\n"));
+    assert(!strcmp(run("LOG:STOP"), "OK\n") && !log_state.active && log_state.files == 1);
+    log_store_fails = 1;
+    assert(!strcmp(run("LOG:STOP"), "ERR storage (drive busy or full)\n"));
+    log_store_fails = 0;
+
+    assert(!strncmp(run("BODE?"), "ERR no Bode results", 19));
+    bode_points = 3;
+    run("BODE?");
+    check_block((const char *)out_buf, 78);
+    assert(out_buf[4] == '0' && out_buf[5] == '1');
+
+    run("SCREENSHOT:RLE?");
+    check_block((const char *)out_buf, 300);
+    assert(out_buf[5] == 7);
+}
+
 static void test_host_stops_reading(void) {
     // The host disappears after 1000 bytes of a 153 KB screenshot: the reply
     // must stop at the first failed write instead of pushing every chunk.
@@ -216,6 +297,8 @@ int main(void) {
     check_fixture();
     test_line_assembly();
     test_host_stops_reading();
+    test_stream();
+    test_log_and_blocks();
 
     assert(!strcmp(run("  *idn?  "), "OpenScope,F2C23T,HW4.0,v2026.10.1-u1\n"));
     assert(strstr(run("HELP"), "MEAS?") && strstr((const char *)out_buf, "\nOK\n"));

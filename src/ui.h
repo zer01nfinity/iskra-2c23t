@@ -36,6 +36,7 @@ typedef enum {
     UI_REMOTE_E_RANGE,      // value outside what the hardware supports
     UI_REMOTE_E_STATE,      // not possible on the current screen / in this mode
     UI_REMOTE_E_BUSY,       // the generator is owned by a running Bode sweep
+    UI_REMOTE_E_STORAGE,    // the internal drive is busy or full
 } ui_remote_status_t;
 
 typedef struct {
@@ -91,7 +92,16 @@ typedef struct {
     uint8_t charging;
 } ui_remote_system_t;
 
+typedef struct {
+    uint8_t active;
+    uint16_t interval_s;
+    uint32_t samples;       // since the recording started
+    uint16_t files;         // LOG_nn.CSV files saved by this recording
+} ui_remote_log_t;
+
 void ui_remote_activity(void);                    // a command arrived: keeps the meter awake
+// Counts multimeter readings; MEAS:STREAM sends a line whenever it changes.
+uint16_t ui_remote_meter_seq(void);
 uint8_t ui_remote_screen(void);
 void ui_remote_set_screen(uint8_t screen);        // ui_remote_screen_t
 void ui_remote_meter(ui_remote_meter_t *out);
@@ -108,5 +118,11 @@ uint8_t ui_remote_scope_running(void);
 uint8_t ui_remote_wave_begin(uint32_t *size);
 uint8_t ui_remote_wave_read(uint32_t offset, uint8_t *dst, uint16_t len);
 void ui_remote_system(ui_remote_system_t *out);
+void ui_remote_log(ui_remote_log_t *out);
+ui_remote_status_t ui_remote_log_start(uint16_t interval_s);   // multimeter screen only
+ui_remote_status_t ui_remote_log_stop(void);                    // saves LOG_nn.CSV
+// Bode results as CSV; 0 when no point was measured.
+uint8_t ui_remote_bode_begin(uint32_t *size);
+uint8_t ui_remote_bode_read(uint32_t offset, uint8_t *dst, uint16_t len);
 const char *ui_remote_version(void);
 const char *ui_remote_hw(void);

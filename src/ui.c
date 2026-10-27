@@ -195,6 +195,9 @@ void ui_switch_mode(ui_mode_t mode) {
     if (ui.mode != mode) {
         dmm_stats_reset();
     }
+    if (old_mode == UI_MODE_DMM && mode != UI_MODE_DMM) {
+        (void)dmm_log_end();   // the logger records the multimeter only
+    }
     if (old_mode == UI_MODE_GEN && mode != UI_MODE_GEN) {
         gen_running = ui.running ? 1u : 0u;
         if (gen_running || gen_output_applied || gen_deferred_apply) {
@@ -406,7 +409,10 @@ void ui_render_gen_adjust_result(uint8_t render) {
     }
 }
 
+uint16_t ui_meter_seq;
+
 void ui_dmm_measurement_updated(void) {
+    ++ui_meter_seq;
     if (ui.mode == UI_MODE_DMM) {
         dmm_stats_update();
         if (ui.overlay != UI_OVERLAY_NONE) {
@@ -488,6 +494,7 @@ void ui_tick(uint32_t elapsed_ms) {
         ui.sleep_ms = 0;
         ui.sleep_due = 0;
     }
+    dmm_log_service(elapsed_ms);
 
     uint32_t charger_next = (uint32_t)ui.charger_ms + elapsed_ms;
     if (charger_next >= CHARGER_POLL_MS) {
@@ -502,6 +509,7 @@ void ui_tick(uint32_t elapsed_ms) {
     if (battery_next >= BATTERY_MEASURE_MS) {
         ui.battery_ms = 0;
         battery_update();
+        battery_low_update();
         battery_changed = (uint8_t)(battery_snapshot_changed() || battery_changed);
     } else {
         ui.battery_ms = (uint16_t)battery_next;

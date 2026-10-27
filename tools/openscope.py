@@ -10,6 +10,9 @@ uses pyserial (pip install pyserial).
 Examples:
     openscope.py idn
     openscope.py meas --watch 0.5 --log readings.csv
+    openscope.py stream --log readings.csv     # every reading, pushed by the meter
+    openscope.py log start 5  |  log status  |  log stop   # logger on the meter (LOG_nn.CSV)
+    openscope.py bode bode.csv                  # results of the last Bode sweep
     openscope.py mode DCV
     openscope.py stats            |  openscope.py stats --reset
     openscope.py gen --wave sine --freq 1k --amp 2.5 --on
@@ -25,7 +28,8 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from openscope_link import ProtocolError, connect  # noqa: E402
-from openscope_proto import parse_meas, parse_meas_all, supports_meas_all  # noqa: E402
+from openscope_proto import (bmp24, decode_rle565, parse_meas, parse_meas_all,  # noqa: E402
+                             supports_meas_all, supports_u8)
 
 
 class Scope:
@@ -123,9 +127,77 @@ def cmd_gen(s, args):
     print(s.cmd("GEN?"))
 
 
+def cmd_stream(s, args):
+    if not supports_u8(s.idn):
+        raise SystemExit("MEAS:STREAM needs OpenScope v2026.10.1-u8 or newer; use 'meas --watch'")
+    writer = f = None
+    if args.log:
+        import csv
+        new = not os.path.exists(args.log)
+        f = open(args.log, "a", newline="", encoding="utf-8")
+        writer = csv.writer(f)
+        if new:
+            writer.writerow(["time", "value", "unit", "mode", "hold", "rel", "lock"])
+    s.ok("MEAS:STREAM ON")
+    try:
+        while True:
+            line = s.link.next_reading(5.0)
+            if line is None:
+                print(f"{time.strftime('%H:%M:%S')}  (no readings: is the multimeter screen open?)", flush=True)
+                continue
+            r = parse_meas_all(line)
+            if not r:
+                continue
+            flags = " ".join(k.upper() for k in ("hold", "rel", "lock") if r["flags"][k])
+            print(f"{time.strftime('%H:%M:%S')}  {r['value'] or '----'} {r['unit']} {r['mode']} {flags}".rstrip(),
+                  flush=True)
+            if writer and r["value"]:
+                fl = r["flags"]
+                writer.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), r["value"], r["unit"], r["mode"],
+                                 int(fl["hold"]), int(fl["rel"]), int(fl["lock"])])
+                f.flush()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        try:
+            s.cmd("MEAS:STREAM OFF")
+        except (TimeoutError, OSError):
+            pass
+        if f:
+            f.close()
+
+
+def cmd_log(s, args):
+    if args.action == "start":
+        s.ok(f"LOG:START {args.seconds}")
+    elif args.action == "stop":
+        s.ok("LOG:STOP")
+    print(s.cmd("LOG?"))
+
+
+def cmd_bode(s, args):
+    data = s.block("BODE?")
+    open(args.file, "wb").write(data)
+    print(f"saved {args.file} ({data.count(b'\n') - 2} points)")
+
+
 def cmd_screenshot(s, args):
-    data = s.block("SCREENSHOT?")
     out = args.file
+    if supports_u8(s.idn) and not args.bmp565:
+        t0 = time.monotonic()
+        w, h, rgb = decode_rle565(s.block("SCREENSHOT:RLE?"))
+        took = time.monotonic() - t0
+        try:
+            from PIL import Image
+            Image.frombytes("RGB", (w, h), rgb).save(out)
+        except ImportError:
+            if not out.lower().endswith(".bmp"):
+                out = os.path.splitext(out)[0] + ".bmp"
+                print("Pillow not installed; saved as BMP instead.")
+            open(out, "wb").write(bmp24(w, h, rgb))
+        print(f"saved {out} ({took:.2f} s)")
+        return
+    data = s.block("SCREENSHOT?")
     if out.lower().endswith(".bmp"):
         open(out, "wb").write(data)
     else:
@@ -156,7 +228,7 @@ def cmd_shell(s, _args):
             break
         if not line:
             break
-        if line.upper() in ("WAVE?", "SCREENSHOT?"):
+        if line.upper() in ("WAVE?", "SCREENSHOT?", "SCREENSHOT:RLE?", "BODE?"):
             data = s.block(line)
             print(f"<{len(data)} bytes; use the 'wave' or 'screenshot' commands to save>")
             continue
@@ -193,8 +265,16 @@ def main():
     p.add_argument("--off", action="store_true")
     p = sub.add_parser("screen", help="switch screen")
     p.add_argument("name", help="DMM SCOPE GEN MENU SETTINGS")
+    p = sub.add_parser("stream", help="print (and log) every multimeter reading as it arrives")
+    p.add_argument("--log", help="append readings to a CSV file")
+    p = sub.add_parser("log", help="data logger on the meter (LOG_nn.CSV on its drive)")
+    p.add_argument("action", choices=["start", "stop", "status"])
+    p.add_argument("seconds", nargs="?", type=int, default=1, help="sample interval for start")
+    p = sub.add_parser("bode", help="save the last Bode sweep as CSV")
+    p.add_argument("file")
     p = sub.add_parser("screenshot", help="save the current screen")
     p.add_argument("file", help="output .png or .bmp")
+    p.add_argument("--bmp565", action="store_true", help="raw BMP transfer (slower, firmware before u8)")
     p = sub.add_parser("wave", help="save the last oscilloscope capture as CSV")
     p.add_argument("file")
     p = sub.add_parser("key", help="press a button")
@@ -225,6 +305,12 @@ def main():
             s.ok(f"SCREEN {args.name}")
         elif args.command == "screenshot":
             cmd_screenshot(s, args)
+        elif args.command == "stream":
+            cmd_stream(s, args)
+        elif args.command == "log":
+            cmd_log(s, args)
+        elif args.command == "bode":
+            cmd_bode(s, args)
         elif args.command == "wave":
             cmd_wave(s, args)
         elif args.command == "key":

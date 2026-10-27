@@ -26,5 +26,10 @@ typedef struct {
 uint16_t remote_feed(remote_line_t *st, const uint8_t *data, uint16_t len, remote_out_fn_t out);
 void remote_reset(remote_line_t *st);
 
+// MEAS:STREAM: sends one "=<MEAS:ALL? fields>" line if a new reading arrived
+// since the last one; returns 1 if it did.
+uint8_t remote_stream_poll(remote_out_fn_t out);
+void remote_stream_stop(void);
+
 // "2.5k" -> 2500 with scale_digits 0; "3.3V" -> 33 with scale_digits 1 and unit "V".
 uint8_t remote_parse_number(const char *s, uint8_t scale_digits, const char *unit, uint32_t *out);

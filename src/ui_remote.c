@@ -11,6 +11,10 @@ void ui_remote_activity(void) {
     ui.sleep_due = 0;
 }
 
+uint16_t ui_remote_meter_seq(void) {
+    return ui_meter_seq;
+}
+
 uint8_t ui_remote_screen(void) {
     if (ui.overlay == UI_OVERLAY_MODE_MENU) {
         return UI_REMOTE_MENU;
@@ -207,6 +211,43 @@ void ui_remote_system(ui_remote_system_t *out) {
     out->battery_mv = battery_millivolts();
     out->battery_pct = battery_percent();
     out->charging = battery_is_charging() ? 1u : 0u;
+}
+
+void ui_remote_log(ui_remote_log_t *out) {
+    dmm_log_status(&out->active, &out->interval_s, &out->samples, &out->files);
+}
+
+ui_remote_status_t ui_remote_log_start(uint16_t interval_s) {
+    if (interval_s < 1u || interval_s > DMM_LOG_INTERVAL_MAX_S) {
+        return UI_REMOTE_E_RANGE;
+    }
+    if (ui.mode != UI_MODE_DMM) {
+        return UI_REMOTE_E_STATE;
+    }
+    if (dmm_log_active() && !dmm_log_end()) {
+        return UI_REMOTE_E_STORAGE;
+    }
+    (void)dmm_log_begin(interval_s);
+    ui_render();
+    return UI_REMOTE_OK;
+}
+
+ui_remote_status_t ui_remote_log_stop(void) {
+    uint8_t ok = dmm_log_end();
+    ui_render();
+    return ok ? UI_REMOTE_OK : UI_REMOTE_E_STORAGE;
+}
+
+uint8_t ui_remote_bode_begin(uint32_t *size) {
+    if (!bode_csv_prepare()) {
+        return 0;
+    }
+    *size = bode_csv_size();
+    return 1;
+}
+
+uint8_t ui_remote_bode_read(uint32_t offset, uint8_t *dst, uint16_t len) {
+    return bode_csv_render(offset, dst, len);
 }
 
 const char *ui_remote_version(void) {

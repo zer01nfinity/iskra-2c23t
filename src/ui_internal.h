@@ -25,6 +25,7 @@
 #include "theme.h"
 #include "ui_screens.h"
 #include "text.h"
+#include "dmm_log.h"
 #include <stdint.h>
 
 
@@ -84,6 +85,7 @@ enum {
     SCREENSHOT_STATE_SAVING,
     SCREENSHOT_STATE_OK,
     SCREENSHOT_STATE_ERROR,
+    SCREENSHOT_STATE_RECORDING,
 };
 
 typedef enum {
@@ -159,11 +161,14 @@ typedef struct {
     uint16_t boot_export_overlay_ms;
     uint16_t scope_phase;
     uint8_t battery_blink_on;
+    uint8_t battery_low;          // low-battery warning shown
+    uint8_t battery_low_count;    // consecutive low readings
     uint8_t menu_index;
     uint8_t settings_row;
     uint8_t sleep_due;
     uint8_t dmm_render_pending;
     uint8_t screenshot_state;
+    uint8_t screenshot_title;     // overlay title: 0 screenshot, 1 data log
     uint8_t boot_export_state;
     uint8_t boot_export_result;
     uint8_t boot_export_percent;
@@ -257,6 +262,8 @@ enum {
     BATTERY_MEASURE_MS = 10000,
     BATTERY_LOW_BLINK_MS = 2000,
     BATTERY_LOW_PCT = 10,
+    BATTERY_LOW_CLEAR_PCT = 15,
+    BATTERY_LOW_CONFIRM = 3,
     SCOPE_FRAME_MS = 60,
     DMM_FAST_RENDER_MS = 80,
     DMM_STATS_ZERO_RESET_SAMPLES = 8,
@@ -442,6 +449,7 @@ extern uint8_t ui_load_pct;
 extern uint8_t ui_load_peak_pct;
 extern uint16_t ui_render_ms_x10;
 extern uint8_t beep_preview_requested;
+extern uint16_t ui_meter_seq;   // multimeter readings received (MEAS:STREAM)
 extern uint8_t ui_edit_digit_index;
 extern uint8_t ui_edit_digit_active;
 extern settings_state_t ui_settings;
@@ -484,6 +492,13 @@ void dmm_toggle_hold(void);
 void dmm_toggle_relative(void);
 void dmm_step_group(uint8_t first, uint8_t count, int8_t dir);
 void dmm_step_all_modes(int8_t dir);
+// Data logger (dmm_log.c): CH1 long on the multimeter screen, remote LOG:*.
+uint8_t dmm_log_active(void);
+uint8_t dmm_log_begin(uint16_t interval_s);
+uint8_t dmm_log_end(void);             // stops and saves; 0 if the save failed
+void dmm_log_service(uint32_t elapsed_ms);
+void dmm_log_toggle(void);
+void dmm_log_status(uint8_t *active, uint16_t *interval_s, uint32_t *samples, uint16_t *files);
 
 // ---- ui_gen.c ----
 extern uint8_t gen_freq_edit_pos;
@@ -727,6 +742,12 @@ uint32_t bode_step_freq_for(uint8_t step, uint8_t total_steps);
 void bode_shutdown(uint8_t restore_scope_hw);
 void bode_begin_sweep(void);
 uint8_t bode_sweep_service(void);
+// Measured points of the last sweep (also after it was stopped early).
+uint8_t bode_result_count(void);
+uint8_t bode_result_running(void);
+uint32_t bode_result_freq_hz(uint8_t step);
+float bode_result_gain_db(uint8_t step);
+float bode_result_phase_deg(uint8_t step);
 void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh);
 void ui_draw_math_waveform(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh);
 uint8_t ui_handle_keys_math_menu(uint32_t events);
@@ -757,6 +778,7 @@ void draw_fw_update_overlay(uint16_t bg);
 void draw_screenshot_overlay(uint16_t bg);
 void draw_softkeys(void);
 uint8_t battery_blink_tick(uint32_t elapsed_ms);
+void battery_low_update(void);
 void softkeys_flash_for(uint16_t ms);
 void softkeys_flash(void);
 
@@ -764,6 +786,10 @@ void softkeys_flash(void);
 uint8_t scope_csv_prepare(void);
 uint32_t scope_csv_size(void);
 uint8_t scope_csv_render(uint32_t offset, uint8_t *dst, uint16_t len);
+// Bode results as CSV (BOD_nn.CSV / remote BODE?); 0 when nothing was measured.
+uint8_t bode_csv_prepare(void);
+uint32_t bode_csv_size(void);
+uint8_t bode_csv_render(uint32_t offset, uint8_t *dst, uint16_t len);
 void capture_screenshot_now(void);
 
 // ---- per-screen key handlers (strategy table in ui_keys.c) ----

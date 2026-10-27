@@ -928,7 +928,11 @@ void draw_scope_calibration_overlay(void) {
     lcd_rect(x, y, w, h, box_bg);
     lcd_frame(x, y, w, h, C_SCOPE);
     lcd_rect(x, y, w, 4, C_SCOPE);
-    lcd_text_center(x, (uint16_t)(y + 13u), w, "BASELINE CAL", box_fg, box_bg, 2);
+    if (i18n_language() == LANG_EN) {
+        lcd_text_center(x, (uint16_t)(y + 13u), w, "BASELINE CAL", box_fg, box_bg, 2);
+    } else {
+        lcd_utf8_align(x, (uint16_t)(y + 10u), w, &font_mb, tr(STR_CAL_TITLE), box_fg, box_bg, LCD_ALIGN_CENTER, 0);
+    }
     if ((scope_auto_zero_mask & 0x03u) == 0x03u) {
         uint16_t ch1_w = lcd_text_width("CH1", 2);
         uint16_t sep_w = lcd_text_width(" & ", 2);
@@ -944,7 +948,11 @@ void draw_scope_calibration_overlay(void) {
     } else {
         lcd_text_center(x, (uint16_t)(y + 38u), w, "CH1", C_CH1, box_bg, 2);
     }
-    lcd_text_center(x, (uint16_t)(y + 58u), w, "REMOVE PROBE  WAIT", C_PANEL_2, box_bg, 1);
+    if (i18n_language() == LANG_EN) {
+        lcd_text_center(x, (uint16_t)(y + 58u), w, "REMOVE PROBE  WAIT", C_PANEL_2, box_bg, 1);
+    } else {
+        lcd_utf8_align(x, (uint16_t)(y + 55u), w, &font_s, tr(STR_CAL_HINT), C_PANEL_2, box_bg, LCD_ALIGN_CENTER, 0);
+    }
     done = (uint16_t)(120u - (scope_auto_zero_steps_left > 120u ? 120u : scope_auto_zero_steps_left));
     lcd_frame((uint16_t)(x + 18u), (uint16_t)(y + 72u), (uint16_t)(w - 36u), 5, C_GRID);
     lcd_rect((uint16_t)(x + 19u),

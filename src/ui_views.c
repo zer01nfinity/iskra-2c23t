@@ -97,8 +97,28 @@ static uint8_t battery_charge_indicator_visible(void) {
 }
 
 static uint8_t battery_low_alert(void) {
-    (void)BATTERY_LOW_PCT;
-    return 0;
+    return ui.battery_low;
+}
+
+// Called after each battery measurement (every BATTERY_MEASURE_MS). The
+// warning needs BATTERY_LOW_CONFIRM low readings in a row, so a load dip does
+// not trigger it, and clears with charging or BATTERY_LOW_CLEAR_PCT.
+void battery_low_update(void) {
+    uint8_t pct = battery_percent();
+
+    if (battery_is_charging() || pct >= BATTERY_LOW_CLEAR_PCT) {
+        ui.battery_low = 0;
+        ui.battery_low_count = 0;
+        return;
+    }
+    if (pct > BATTERY_LOW_PCT) {
+        ui.battery_low_count = 0;
+        return;
+    }
+    if (!ui.battery_low && ++ui.battery_low_count >= BATTERY_LOW_CONFIRM) {
+        ui.battery_low = 1;
+        beep_preview_requested = 1;   // one short beep when the warning starts
+    }
 }
 
 static uint16_t battery_alert_color(uint16_t normal) {
@@ -281,6 +301,7 @@ scr_status_t ui_build_status(void) {
     s.math_active = scope_math_mode ? 1u : 0u;
     s.fft_kind = scope_fft_is_spectrum() ? 1u
                  : (scope_fft_src == SCOPE_FFT_XY ? 2u : (scope_fft_src == SCOPE_FFT_BODE ? 3u : 0u));
+    s.rec_active = dmm_log_active();
     return s;
 }
 
@@ -389,7 +410,9 @@ void draw_screenshot_overlay(uint16_t bg) {
         return;
     }
     scr_screenshot_overlay(ui.screenshot_state == SCREENSHOT_STATE_SAVING ? 0u
-                           : (ui.screenshot_state == SCREENSHOT_STATE_OK ? 1u : 2u));
+                           : (ui.screenshot_state == SCREENSHOT_STATE_OK ? 1u
+                              : (ui.screenshot_state == SCREENSHOT_STATE_RECORDING ? 3u : 2u)),
+                           ui.screenshot_title);
 }
 
 void draw_softkeys(void) {
