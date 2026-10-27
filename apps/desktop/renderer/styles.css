@@ -161,6 +161,7 @@ button { font-family: var(--mono); cursor: pointer; }
 .btn-row button:hover { color: var(--text); border-color: var(--muted); }
 .btn-row button.danger:hover { color: var(--red); border-color: var(--red); }
 button:disabled { opacity: 0.35; cursor: default; }
+.sys { margin-top: 10px; color: var(--dim); font-size: 11px; letter-spacing: 0.06em; min-height: 14px; }
 .shot { display: block; width: 100%; margin-top: 10px; border: 1px solid var(--line); image-rendering: pixelated; cursor: zoom-in; }
 
 .toast {

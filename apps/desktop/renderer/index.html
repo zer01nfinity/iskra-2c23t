@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>OpenScope Desktop</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -53,9 +53,9 @@
           <span class="label" data-i18n="trend">ТРЕНД</span>
           <span class="chart-legend" id="chartLegend"></span>
           <div class="seg" id="windowSeg">
-            <button data-window="30">30 с</button>
-            <button data-window="120" class="on">2 хв</button>
-            <button data-window="600">10 хв</button>
+            <button data-window="30" data-i18n="w30">30 с</button>
+            <button data-window="120" data-i18n="w120" class="on">2 хв</button>
+            <button data-window="600" data-i18n="w600">10 хв</button>
             <button data-window="0" data-i18n="all">УСЕ</button>
           </div>
         </div>
@@ -117,12 +117,13 @@
           <button id="shotBtn" data-i18n="screenshot">ЗНІМОК ЕКРАНА</button>
           <button id="bootBtn" class="danger" data-i18n="bootloader">ЗАВАНТАЖУВАЧ</button>
         </div>
+        <div class="sys" id="sys"></div>
         <img class="shot" id="shot" alt="" hidden>
       </article>
     </aside>
   </main>
 
   <div class="toast" id="toast" hidden></div>
-  <script src="app.js"></script>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>
