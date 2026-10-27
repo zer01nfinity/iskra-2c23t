@@ -2,14 +2,16 @@
 // The renderer talks to the meter through the Web Serial API; this process
 // grants serial access to the OpenScope device only, picks it without a
 // chooser, and provides native save dialogs, the always-on-top mini window,
-// the local HTTP API (main/api.js) and the hand-over to the flasher
-// (main/firmware.js).
+// the local HTTP API (main/api.js), the SCPI socket (main/scpi.js), the MQTT
+// publisher (main/mqtt.js) and the hand-over to the flasher (main/firmware.js).
 const { app, BrowserWindow, ipcMain, dialog, session, screen } = require('electron');
 const childProcess = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const { createApiServer } = require('./main/api');
+const { createScpiServer } = require('./main/scpi');
+const { MqttPublisher } = require('./main/mqtt');
 const { inspectImage, launchFlash } = require('./main/firmware');
 
 const OPENSCOPE_VID = 0x2e3c;
@@ -28,6 +30,8 @@ const argValue = (name) => {
 const snapshotPath = argValue('snapshot') ? path.resolve(argValue('snapshot')) : null;
 const lang = argValue('lang');
 const view = argValue('view');
+const scopeMode = argValue('scope');   // --scope=fft|bode|xy|power|decode: start in that scope mode
+const chartMode = argValue('chart');   // --chart=hist|allan: the multimeter chart
 const demo = process.argv.includes('--demo');
 
 function isOpenScopePort(port) {
@@ -45,22 +49,26 @@ let lastState = { connected: false, reading: null, idn: null, system: null, scre
 let pickedFirmware = null;   // only an image the user picked in the dialog can be flashed
 const pendingApi = new Map();
 
-const api = createApiServer({
-  getState: () => lastState,
-  runCommand: (command) => new Promise((resolve, reject) => {
-    if (!mainWindow) {
-      reject(new Error('app window closed'));
-      return;
-    }
-    const id = crypto.randomUUID();
-    const timer = setTimeout(() => {
-      pendingApi.delete(id);
-      reject(new Error('timeout'));
-    }, 10000);
-    pendingApi.set(id, { resolve, reject, timer });
-    mainWindow.webContents.send('api-command', { id, command });
-  }),
+// A command from the HTTP API or the SCPI socket, run by the main window's
+// session (the only owner of the serial port).
+const runCommand = (command, { binary = false } = {}) => new Promise((resolve, reject) => {
+  if (!mainWindow) {
+    reject(new Error('app window closed'));
+    return;
+  }
+  const id = crypto.randomUUID();
+  const timer = setTimeout(() => {
+    pendingApi.delete(id);
+    reject(new Error('timeout'));
+  }, binary ? 30000 : 10000);
+  pendingApi.set(id, { resolve, reject, timer });
+  mainWindow.webContents.send('api-command', { id, command, binary: !!binary });
 });
+const api = createApiServer({ getState: () => lastState, runCommand: (command) => runCommand(command) });
+const scpi = createScpiServer({ runCommand });
+const mqtt = new MqttPublisher();
+mqtt.onchange = (status) => mainWindow?.webContents.send('mqtt-status', status);
+let lastMqttStatus = '';
 const isFileOrigin = (origin) => String(origin || '').startsWith('file://');
 
 function secureSession(ses) {
@@ -158,10 +166,17 @@ function createWindow() {
   if (lang) query.lang = lang;
   if (demo) query.demo = '1';
   if (view) query.view = view;
+  if (scopeMode) query.smode = scopeMode;
+  if (chartMode) query.cmode = chartMode;
   win.loadFile(RENDERER, { query });
 
   if (snapshotPath) {
-    // Headless visual check: render for a while, capture, quit.
+    // Headless visual check: render for a while, capture, quit. Page errors
+    // go to stdout so a broken page does not pass as a dark screenshot.
+    win.webContents.on('console-message', (e, level, message, line, source) => {
+      const d = typeof level === 'number' ? { level: ['debug', 'info', 'warning', 'error'][level], message, line, source } : { level: e.level, message: e.message, line: e.lineNumber, source: e.sourceId };
+      if (d.level === 'error' || d.level === 'warning') console.log(`[renderer ${d.level}] ${d.message} (${d.source}:${d.line})`);
+    });
     win.webContents.once('did-finish-load', () => {
       setTimeout(async () => {
         const image = await win.webContents.capturePage();
@@ -204,7 +219,20 @@ ipcMain.on('publish', (event, state) => {
     screen: String(state.screen || ''),
   };
   miniWindow?.webContents.send('state', lastState);
-  if (lastState.reading && lastState.reading !== prev) api.broadcast(lastState.reading);
+  if (lastState.reading && lastState.reading !== prev) {
+    api.broadcast(lastState.reading);
+    const { raw, ...reading } = lastState.reading;
+    mqtt.reading(reading);
+  }
+  const status = JSON.stringify({
+    connected: lastState.connected,
+    version: lastState.idn?.version || null,
+    hw: lastState.idn?.hw || null,
+    screen: lastState.screen,
+    batteryPct: lastState.system?.batteryPct ?? null,
+    charging: lastState.system?.charging ?? null,
+  });
+  if (status !== lastMqttStatus && mqtt.statusUpdate(JSON.parse(status))) lastMqttStatus = status;
 });
 
 ipcMain.handle('mini-toggle', (event) => {
@@ -224,6 +252,35 @@ ipcMain.handle('api-configure', async (event, { enabled, port, allowControl }) =
   const p = Number(port);
   if (!Number.isInteger(p) || p < 1024 || p > 65535) throw new RangeError('port must be 1024..65535');
   return { running: true, ...(await api.start(p, { allowControl: !!allowControl })) };
+});
+ipcMain.handle('scpi-configure', async (event, { enabled, port, network }) => {
+  if (!fromOurPage(event.senderFrame?.url)) throw new Error('refused');
+  if (!enabled) {
+    await scpi.stop();
+    return { running: false };
+  }
+  const p = Number(port);
+  if (!Number.isInteger(p) || p < 1024 || p > 65535) throw new RangeError('port must be 1024..65535');
+  return { running: true, ...(await scpi.start(p, { network: !!network })) };
+});
+ipcMain.handle('mqtt-configure', (event, config) => {
+  if (!fromOurPage(event.senderFrame?.url)) throw new Error('refused');
+  if (!config || !config.enabled) {
+    mqtt.stop();
+    return mqtt.status();
+  }
+  const port = Number(config.port);
+  if (config.port && (!Number.isInteger(port) || port < 1 || port > 65535)) throw new RangeError('port must be 1..65535');
+  lastMqttStatus = '';
+  return mqtt.start({
+    host: String(config.host || '').trim(),
+    port,
+    tls: !!config.tls,
+    prefix: String(config.prefix || 'openscope').trim(),
+    username: String(config.username || ''),
+    password: String(config.password || ''),
+    retain: !!config.retain,
+  });
 });
 ipcMain.on('api-command-result', (event, { id, reply, error }) => {
   if (!fromOurPage(event.senderFrame?.url)) return;
@@ -270,4 +327,6 @@ app.whenReady().then(() => {
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => {
   api.stop();
+  scpi.stop();
+  mqtt.stop();
 });

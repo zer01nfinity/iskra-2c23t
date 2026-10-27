@@ -234,7 +234,7 @@ table.meas th:first-child, table.meas td:first-child { text-align: left; color: 
 .mask-counts b { color: var(--text); }
 
 /* ---------- generator ---------- */
-.col-main:has(.gen-panel) { grid-template-rows: 1fr; }
+.col-main:has(.gen-panel) { grid-template-rows: auto 1fr; }
 .wave-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin-bottom: 18px; }
 .wave-grid button { background: var(--bg); color: var(--muted); border: 1px solid var(--line); padding: 10px 4px; font-size: 11px; letter-spacing: 0.06em; }
 .wave-grid button.on { background: var(--violet); color: var(--bg-deep); border-color: var(--violet); font-weight: 700; }
@@ -289,3 +289,24 @@ tr.fail td:nth-child(3), tr.error td:nth-child(3) { color: var(--red); }
 tr.running td { background: var(--panel-hi); }
 .layout[data-view="PANEL"] { grid-template-columns: 1fr; }
 .gen-actions button.primary { background: var(--violet); color: var(--bg-deep); border-color: var(--violet); font-weight: 700; }
+
+/* ---------- 0.4: statistics, analysis panels, servo, ARB, battery ---------- */
+.seg.left { margin-left: 0; }
+#statsCanvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.scope-panel .panel-head { flex-wrap: wrap; }
+pre.dec-text {
+  margin: 0 0 8px; min-height: 18px; max-height: 64px; overflow: auto; padding: 6px 8px; font-size: 12px;
+  background: var(--bg-deep); border: 1px solid var(--line-soft); color: var(--green); white-space: pre-wrap; word-break: break-all;
+}
+.dec-wrap { max-height: 180px; overflow-y: auto; margin-bottom: 8px; }
+table.results tr.fail td { color: var(--red); }
+#batCanvas { display: block; width: 100%; height: 90px; margin-bottom: 10px; background: var(--bg-deep); }
+.arb-panel { min-height: 0; }
+.arb-body { display: grid; grid-template-columns: 1fr 360px; gap: 16px; }
+#arbCanvas { display: block; width: 100%; height: 100%; min-height: 150px; background: var(--bg-deep); }
+.servo-keys { margin-bottom: 10px; }
+.servo-row { margin-bottom: 10px; }
+.servo-row input[type=range] { flex: 1; accent-color: var(--violet); }
+.servo-row output { font-size: 20px; min-width: 92px; text-align: right; }
+.idn.bad { color: var(--red); }
+.form-grid label[hidden] { display: none !important; }

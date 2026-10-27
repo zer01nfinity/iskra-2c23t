@@ -9,7 +9,6 @@ const PRESETS = [
   ['50 Hz SINE', { wave: 'SINE', freqHz: 50, ampVolts: 3.3 }],
   ['10 kHz SQUARE', { wave: 'SQUARE', freqHz: 10000, ampVolts: 3.3, dutyPercent: 50 }],
   ['PWM 25 kHz 30 %', { wave: 'SQUARE', freqHz: 25000, ampVolts: 3.3, dutyPercent: 30 }],
-  ['SERVO 1.5 ms (50 Hz 7 %)', { wave: 'SQUARE', freqHz: 50, ampVolts: 3.3, dutyPercent: 7 }],
   ['1 MHz SINE', { wave: 'SINE', freqHz: 1e6, ampVolts: 1.0 }],
   ['NOISE', { wave: 'NOISE', ampVolts: 1.0 }],
 ];

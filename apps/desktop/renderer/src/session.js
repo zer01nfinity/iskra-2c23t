@@ -5,9 +5,9 @@
 
 import { Link } from './transport/link.js';
 import { OPENSCOPE_PID, OPENSCOPE_VID, pickPort } from './transport/ports.js';
-import { cmd } from './protocol/commands.js';
+import { arbUpload, cmd } from './protocol/commands.js';
 import {
-  capabilities, isError, parseBode, parseGen, parseIdn, parseLog, parseMeas, parseMeasAll, parseStats, parseSys, parseWave,
+  capabilities, isError, parseArb, parseBode, parseGen, parseIdn, parseLog, parseMeas, parseMeasAll, parseStats, parseSys, parseWave,
 } from './protocol/replies.js';
 import { decodeBmp, decodeRle565 } from './protocol/image.js';
 
@@ -222,6 +222,24 @@ export class Session {
     if (action === 'start') await this.send(cmd.logStart(seconds));
     if (action === 'stop') await this.send(cmd.logStop());
     return parseLog(await this.send(cmd.log()));
+  }
+
+  // Arbitrary waveform upload (u9): 0..255 samples; `save` also stores it as
+  // ARB_nn.CSV on the meter's drive. Resolves with the saved name or ''.
+  async uploadArb(bytes, { save = false, onProgress = null } = {}) {
+    if (!this.caps.u9) throw new Error('firmware u9 or newer needed');
+    const lines = arbUpload(bytes);
+    for (let k = 0; k < lines.length; k++) {
+      await this.send(lines[k]);
+      onProgress?.((k + 1) / lines.length);
+    }
+    if (!save) return '';
+    const reply = await this.send(cmd.arbSave());
+    return reply.replace(/^OK\s*/, '');
+  }
+
+  async arb() {
+    return parseArb(await this.send(cmd.arb()));
   }
 
   async enterBootloader() {

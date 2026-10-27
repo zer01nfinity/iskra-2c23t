@@ -4,7 +4,7 @@ import { $, setText } from './dom.js';
 import { Alarm, parseSi } from '../alarms.js';
 
 let audio = null;
-function beep(high) {
+export function beep(high) {
   try {
     audio ||= new AudioContext();
     const t0 = audio.currentTime;

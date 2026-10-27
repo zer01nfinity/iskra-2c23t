@@ -30,6 +30,8 @@ export function capabilities(idn) {
     rawAndSys: atLeast(b, [2026, 10, 1, 6]),
     // MEAS:STREAM, SCREENSHOT:RLE?, BODE?, LOG:*
     u8: atLeast(b, [2026, 10, 1, 8]),
+    // ARB:LOAD / ARB:DATA / ARB:END / ARB:SAVE / ARB?
+    u9: atLeast(b, [2026, 10, 1, 9]),
   };
 }
 
@@ -128,6 +130,13 @@ export function parseLog(line) {
   const kv = parseKeyValues(line);
   if (!kv || kv.REC === undefined) return null;
   return { active: kv.REC === '1', intervalS: +kv.INT, samples: +kv.N, files: +kv.FILES };
+}
+
+// ARB?  N=1024 SRC=USB|FILE|NONE
+export function parseArb(line) {
+  const kv = parseKeyValues(line);
+  if (!kv || kv.N === undefined) return null;
+  return { samples: +kv.N, source: kv.SRC || 'NONE' };
 }
 
 const csvRows = (text) => text.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));

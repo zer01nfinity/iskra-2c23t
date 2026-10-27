@@ -4,10 +4,13 @@
 
 import { encodeRle565 } from '../protocol/image.js';
 import { WAVES } from '../protocol/commands.js';
+import { synthI2c, synthSpi, synthUart } from '../scope/decode.js';
 
 const MODES = ['AUTO', 'DCV', 'ACV', 'RES', 'DIODE', 'CAP', 'LIVE', 'TEMP', 'AC10A', 'DC10A', 'ACMA', 'DCMA'];
 const STREAM_MS = 330;
 const SCREENS = ['DMM', 'SCOPE', 'GEN', 'MENU', 'SETTINGS'];
+// What the demo probes see (DEMO:SIGNAL, sent by the app only in demo mode).
+export const DEMO_SIGNALS = ['WAVE', 'VI', 'POWER', 'UART', 'I2C', 'SPI'];
 
 // value(seconds) -> [number, unit token, decimals]
 const SIGNALS = {
@@ -37,6 +40,8 @@ export class DemoFirmware {
     this.streamOn = false;
     this.scopeRun = true;
     this.log = { active: false, interval: 1, started: 0, files: 0 };
+    this.signal = 'WAVE';
+    this.arb = { samples: null, source: 'NONE', pending: null, expected: 0, saved: 0 };
     this.resetStats();
   }
 
@@ -57,7 +62,45 @@ export class DemoFirmware {
     if (!C) return '';
     switch (C) {
       case '*IDN?':
-        return 'OpenScope,F2C23T,HW4.0,v2026.10.1-u8 (demo)\n';
+        return 'OpenScope,F2C23T,HW4.0,v2026.10.1-u9 (demo)\n';
+      case 'DEMO:SIGNAL':
+        if (!DEMO_SIGNALS.includes(arg.toUpperCase())) return 'ERR unknown signal\n';
+        this.signal = arg.toUpperCase();
+        return 'OK\n';
+      case 'ARB:LOAD': {
+        const v = /^\d+$/.test(arg) ? +arg : NaN;
+        if (!(v >= 2 && v <= 2048)) return 'ERR out of range\n';
+        this.arb.pending = [];
+        this.arb.expected = v;
+        return 'OK\n';
+      }
+      case 'ARB:DATA': {
+        const a = this.arb;
+        if (!a.pending) return 'ERR not available now\n';
+        if (!/^([0-9A-F]{2}){1,40}$/i.test(arg)) return 'ERR bad number\n';
+        if (a.pending.length + arg.length / 2 > a.expected) return 'ERR out of range\n';
+        for (let k = 0; k < arg.length; k += 2) a.pending.push(parseInt(arg.slice(k, k + 2), 16));
+        return 'OK\n';
+      }
+      case 'ARB:END': {
+        const a = this.arb;
+        if (!a.pending) return 'ERR not available now\n';
+        if (a.pending.length !== a.expected) {
+          a.pending = null;
+          return 'ERR out of range\n';
+        }
+        a.samples = Uint8Array.from(a.pending);
+        a.pending = null;
+        a.source = 'USB';
+        this.gen.WAVE = 'ARB';
+        return 'OK\n';
+      }
+      case 'ARB:SAVE':
+        if (!this.arb.samples) return 'ERR not available now\n';
+        this.arb.saved += 1;
+        return `OK ARB_${String(this.arb.saved).padStart(2, '0')}.CSV\n`;
+      case 'ARB?':
+        return `N=${this.arb.samples ? this.arb.samples.length : 0} SRC=${this.arb.source}\n`;
       case 'MEAS:STREAM':
         if (!/^(ON|OFF|1|0)$/i.test(arg)) return 'ERR expected ON or OFF\n';
         this.streamOn = /^(ON|1)$/i.test(arg);
@@ -188,34 +231,70 @@ export class DemoFirmware {
     return 'OK\n';
   }
 
-  // The generator output looped back into CH1, a 1 kHz square on CH2.
+  // The generator output looped back into CH1, a 1 kHz square on CH2; other
+  // DEMO:SIGNAL settings show a diode under the curve tracer, a load drawing
+  // current, or serial buses for the decoders.
   waveCsv() {
     const n = 2048;
+    const digital = { UART: 1000, I2C: 500, SPI: 250 }[this.signal];
     const f = this.gen.FREQ;
-    const sampleNs = Math.max(20, Math.round(1e9 / (f * 200)));
+    const sampleNs = digital || Math.max(20, Math.round(1e9 / (f * 200)));
     const amp = (this.gen.AMP * 1000) / 2;
     const phase0 = ((this.now() - this.t0) / 1000) * 0.7;
-    const lines = [
-      '# OpenScope F2C23T waveform v2026.10.1-u8 (demo)',
-      `# sample_ns=${sampleNs} ch1_mV_div=500 ch2_mV_div=1000 window_start=0`,
-      'index,time_us,ch1_mV,ch2_mV',
-    ];
+    const noise = (i) => 6 * Math.sin(i * 12.9898);
+    let ch1 = new Float64Array(n);
+    let ch2 = new Float64Array(n);
     for (let i = 0; i < n; i++) {
       const t = (i * sampleNs) / 1e9;
       const ph = 2 * Math.PI * f * t + phase0;
-      let v;
-      switch (this.gen.WAVE) {
-        case 'SQUARE': v = Math.sin(ph) >= 0 ? amp : -amp; break;
-        case 'TRI': v = (2 * amp / Math.PI) * Math.asin(Math.sin(ph)); break;
-        case 'SAW': v = amp * (((ph / Math.PI) % 2) - 1); break;
-        case 'DC': v = amp; break;
-        default: v = amp * Math.sin(ph);
+      ch1[i] = (this.gen.OUT ? this.genSample(ph, amp) : 0) + noise(i);
+      ch2[i] = Math.sin(2 * Math.PI * 1000 * t) >= 0 ? 1650 : -1650;
+      if (this.signal === 'VI') {
+        // 1N4148 behind a 100 Ω shunt: CH2 = I · 100 Ω
+        const v = ch1[i] / 1000;
+        ch2[i] = v > 0.55 ? (v - 0.55) * 1000 * 0.9 : v * 2;
+      } else if (this.signal === 'POWER') {
+        ch2[i] = amp * 0.6 * Math.sin(ph - Math.PI / 6) + noise(i + 7);
       }
-      v = (this.gen.OUT ? v : 0) + 6 * Math.sin(i * 12.9898) ;   // a little noise
-      const sq = Math.sin(2 * Math.PI * 1000 * t) >= 0 ? 1650 : -1650;
-      lines.push(`${i},${(i * sampleNs / 1000).toFixed(3)},${Math.round(v)},${sq}`);
     }
+    const shift = Math.floor(((this.now() - this.t0) / 700) % 300);
+    if (this.signal === 'UART') {
+      ch1 = synthUart([...new TextEncoder().encode('OpenScope\r\n')], { baud: 115200, sampleNs, n, idleBits: 3 + (shift % 5) });
+    } else if (this.signal === 'I2C') {
+      const s = synthI2c({ addr: 0x48, rw: 0, bytes: [0x01, 0x60 + (shift % 16)], bitSamples: 20, n });
+      ch1 = s.scl;
+      ch2 = s.sda;
+    } else if (this.signal === 'SPI') {
+      const s = synthSpi([0x9f, 0xef, 0x40, 0x18, shift & 0xff], { bitSamples: 16, n, gap: 2 });
+      ch1 = s.clk;
+      ch2 = s.mosi;
+    }
+    const lines = [
+      '# OpenScope F2C23T waveform v2026.10.1-u9 (demo)',
+      `# sample_ns=${sampleNs} ch1_mV_div=${digital ? 1000 : 500} ch2_mV_div=1000 window_start=0`,
+      'index,time_us,ch1_mV,ch2_mV',
+    ];
+    for (let i = 0; i < n; i++) lines.push(`${i},${(i * sampleNs / 1000).toFixed(3)},${Math.round(ch1[i])},${Math.round(ch2[i])}`);
     return `${lines.join('\r\n')}\r\n`;
+  }
+
+  genSample(ph, amp) {
+    switch (this.gen.WAVE) {
+      case 'SQUARE': {
+        const frac = ((ph / (2 * Math.PI)) % 1 + 1) % 1;
+        return frac < this.gen.DUTY / 100 ? amp : -amp;
+      }
+      case 'TRI': return (2 * amp / Math.PI) * Math.asin(Math.sin(ph));
+      case 'SAW': return amp * (((ph / Math.PI) % 2) - 1);
+      case 'DC': return amp;
+      case 'ARB': {
+        const a = this.arb.samples;
+        if (!a) return 0;
+        const frac = ((ph / (2 * Math.PI)) % 1 + 1) % 1;
+        return ((a[Math.floor(frac * a.length)] - 127.5) / 127.5) * amp;
+      }
+      default: return amp * Math.sin(ph);
+    }
   }
 
   measAll() {

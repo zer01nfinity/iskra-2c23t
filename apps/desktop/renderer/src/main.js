@@ -16,12 +16,16 @@ import { renderStats, renderToggles } from './ui/controls.js';
 import { renderLog } from './ui/logPanel.js';
 import { ChartView } from './ui/chartView.js';
 import { Views } from './ui/views.js';
-import { AlarmsPanel } from './ui/alarmsPanel.js';
+import { AlarmsPanel, beep } from './ui/alarmsPanel.js';
 import { ScopeView } from './ui/scopeView.js';
 import { GenView } from './ui/genView.js';
 import { PanelView } from './ui/panelView.js';
 import { TestsView } from './ui/testsView.js';
 import { SystemView } from './ui/systemView.js';
+import { StatsView } from './ui/statsView.js';
+import { ServoPanel } from './ui/servoPanel.js';
+import { ArbPanel } from './ui/arbPanel.js';
+import { BatteryPanel } from './ui/batteryPanel.js';
 
 const params = new URLSearchParams(location.search);
 const storage = (() => {
@@ -35,6 +39,7 @@ const i18n = createI18n({ storage, preferred: params.get('lang') });
 const t = (key) => i18n.t(key);
 const desktop = window.desktop || {
   saveFile: async () => null, publish: () => {}, toggleMini: async () => false, apiConfigure: async () => ({ running: false }),
+  scpiConfigure: async () => ({ running: false }), mqttConfigure: async () => ({ state: 'off' }), onMqttStatus: () => {},
   onApiCommand: () => {}, pickFirmware: async () => null, flashFirmware: async () => null,
 };
 
@@ -77,6 +82,10 @@ const gen = new GenView(shared);
 const panel = new PanelView(shared);
 const tests = new TestsView(shared);
 const system = new SystemView({ ...shared, desktop, onBeforeFlash: () => session.disconnect() });
+const stats = new StatsView({ trend, chart, t });
+const servo = new ServoPanel({ gen, t, toast });
+const arb = new ArbPanel({ gen, session, t, toast });
+const battery = new BatteryPanel({ t, toast, save, beep: () => beep(false) });
 
 const views = new Views({
   setScreen: (screen) => send(cmd.setScreen(screen)),
@@ -85,7 +94,8 @@ const views = new Views({
     panel.show(view === 'PANEL');
     system.show(view === 'SYSTEM');
     if (view === 'GEN') gen.refresh();
-    if (view === 'DMM') chart.request();
+    if (view === 'DMM') stats.request();
+    if (view === 'GEN') arb.render();
   },
 });
 
@@ -126,6 +136,7 @@ function renderAll() {
   renderDmm();
   tests.renderButtons();
   system.render();
+  arb.render();
 }
 
 function applyLang() {
@@ -136,6 +147,9 @@ function applyLang() {
   scope.renderTable();
   gen.renderOut();
   alarms.render();
+  servo.render();
+  scope.renderAnalysis();
+  scope.renderRefs();
   system.renderApi();
   renderAll();
 }
@@ -158,6 +172,7 @@ session
       }
       if (views.current === 'GEN') gen.refresh();
       if (views.current === 'PANEL') panel.show(true);
+      scope.syncDemoSignal();
     }
     renderAll();
     publish();
@@ -183,15 +198,24 @@ session
     }
     alarms.update(sample);
     tests.onReading(r);
+    if (sample) battery.onSample(sample);
     if (views.current === 'DMM') {
       renderDmm();
-      chart.request();
+      stats.request();
     }
     publish();
   });
 
-// API commands from local programs (enabled in the System tab).
-desktop.onApiCommand((command) => session.send(command));
+// Commands from local programs: the HTTP API and the SCPI socket (enabled
+// in the System tab). Block replies (WAVE? ...) are passed on as bytes.
+desktop.onApiCommand(async (command, { binary = false } = {}) => {
+  if (!binary) return session.send(command);
+  try {
+    return await session.block(command);
+  } catch (e) {
+    throw new Error(String(e.message).replace(/^ERR\s*/, ''));
+  }
+});
 
 // ---------------------------------------------------------------- multimeter controls
 
@@ -206,6 +230,7 @@ $('windowSeg').querySelectorAll('button').forEach((b) => {
   b.addEventListener('click', () => {
     $('windowSeg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     chart.setWindow(+b.dataset.window);
+    stats.request();
   });
 });
 $('langBtn').addEventListener('click', () => {
@@ -239,7 +264,7 @@ $('clearBtn').addEventListener('click', () => {
   recorder.clear(Date.now());
   trend.clear(trend.base);
   renderLog(recorder, t);
-  chart.request();
+  stats.request();
 });
 $('exportBtn').addEventListener('click', async () => {
   if (!recorder.count) {
@@ -269,9 +294,11 @@ $('bootBtn').addEventListener('click', async () => {
 // Reconnect when the meter is plugged in (or switched on) again.
 navigator.serial?.addEventListener('connect', () => setTimeout(() => session.connect(), 600));
 setInterval(() => {
-  if (session.state === 'on' && views.current === 'DMM') chart.request();
+  if (session.state === 'on' && views.current === 'DMM') stats.request();
 }, 1000);
 
 views.show(params.get('view') || 'DMM');
+if (params.get('smode')) scope.setMode(params.get('smode'));
+if (params.get('cmode')) stats.setMode(params.get('cmode'));
 applyLang();
 session.connect();

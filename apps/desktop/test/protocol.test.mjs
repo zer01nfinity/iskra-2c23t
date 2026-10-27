@@ -109,7 +109,7 @@ test('capabilities come from the firmware version', () => {
   const old = capabilities(parseIdn('OpenScope,F2C23T,HW4.0,v2026.10.1-u2'));
   assert.equal(old.measAll, false);
   const cur = capabilities(parseIdn('OpenScope,F2C23T,HW4.0,v2026.10.1-u7'));
-  assert.deepEqual(cur, { measAll: true, bootloader: true, rawAndSys: true, u8: false });
+  assert.deepEqual(cur, { measAll: true, bootloader: true, rawAndSys: true, u8: false, u9: false });
   assert.equal(capabilities(parseIdn('OpenScope,F2C23T,<HW4.0,v2026.10.1-u7')).bootloader, false);
   assert.equal(capabilities(parseIdn('OpenScope,F2C23T,HW4.0,v2027.1.0')).measAll, true);
 });
