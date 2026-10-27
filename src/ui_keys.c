@@ -117,8 +117,7 @@ static void ui_handle_vertical_key(int8_t screen_dir, uint8_t repeat) {
         scope_adjust_cursor_menu_value(screen_dir, repeat);
     } else if (ui.mode == UI_MODE_SCOPE && ui.scope_measure_menu) {
         scope_adjust_measure_menu_item(screen_dir);
-    } else if (ui.mode == UI_MODE_SCOPE && ui.scope_channel_menu) {
-        ui.scope_param = SCOPE_PARAM_GAIN;
+    } else if (ui.mode == UI_MODE_SCOPE && ui.scope_channel_menu && ui.scope_param == SCOPE_PARAM_GAIN) {
         scope_cycle_active_channel_vdiv(screen_dir);
     } else if (ui.mode == UI_MODE_SCOPE &&
                ui.scope_trigger_menu &&
@@ -383,6 +382,10 @@ void ui_handle_keys(uint32_t events) {
         scope_transient_menu_touch();
     }
 
+    if ((events & KEY_MENU) && ui.mode == UI_MODE_SCOPE && scope_close_open_menu()) {
+        ui_render();
+        return;
+    }
     if (events & KEY_MENU) {
         scope_clear_menus();
         ui.scope_move_menu_ms = 0;

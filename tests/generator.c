@@ -471,21 +471,66 @@ static void test_screen_key_routing(void) {
     ui_handle_keys(KEY_F4);
     assert(ui.gen_param == GEN_PARAM_AMP);
 
-    // oscilloscope: F2 opens then closes the cursor menu, SAVE toggles afterglow
+    // oscilloscope: F1..F4 act on the chip above them, MENU closes a menu
     ui_switch_mode(UI_MODE_SCOPE);
     ui.overlay = UI_OVERLAY_NONE;
     scope_clear_menus();
     ui_handle_keys(KEY_F2);
-    assert(ui.scope_cursor_menu);
-    ui_handle_keys(KEY_F2);
-    assert(!ui.scope_cursor_menu);
+    assert(ui.scope_cursor_menu && ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_MODE);
+    uint8_t cursor = ui.scope_cursor_mode;
+    ui_handle_keys(KEY_F2);   // the mode chip is above F2: a second press changes it
+    assert(ui.scope_cursor_menu && ui.scope_cursor_mode != cursor);
+    ui_handle_keys(KEY_F3);
+    assert(ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_FIRST && ui.scope_cursor_sel == 0);
+    ui_handle_keys(KEY_MENU);
+    assert(!scope_any_menu_open() && ui.overlay == UI_OVERLAY_NONE);
     uint8_t glow = ui.scope_afterglow;
     ui_handle_keys(KEY_SAVE);
     assert(ui.scope_afterglow == !glow);
+
+    ui_handle_keys(KEY_F4);   // measurements open on the MEASURE ON/OFF chip above F4
+    assert(ui.scope_measure_menu && ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_VISIBLE);
+    uint8_t visible = scope_measure_visible;
     ui_handle_keys(KEY_F4);
-    assert(ui.scope_measure_menu);
-    ui_handle_keys(KEY_F4);
+    assert(ui.scope_measure_menu && scope_measure_visible == !visible);
+    uint8_t mask = scope_measure_mask[0];
+    ui_handle_keys(KEY_MOVE);   // F1: select CH1, then toggle it
+    assert(ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_CH1 && scope_measure_mask[0] == mask);
+    ui_handle_keys(KEY_MOVE);
+    assert(scope_measure_mask[0] != mask);
+    ui_handle_keys(KEY_MENU);
     assert(!ui.scope_measure_menu);
+
+    ui_handle_keys(KEY_F3);   // trigger: F3 stays on MODE and cycles it
+    assert(ui.scope_trigger_menu && ui.scope_param == SCOPE_PARAM_TRIG_TYPE);
+    uint8_t trig = ui.scope_trigger_mode;
+    ui_handle_keys(KEY_F3);
+    assert(ui.scope_trigger_menu && ui.scope_trigger_mode != trig);
+    ui_handle_keys(KEY_F4);
+    assert(ui.scope_param == SCOPE_PARAM_TRIG_LEVEL);
+    ui_handle_keys(KEY_MENU);
+    assert(!ui.scope_trigger_menu);
+
+    ui_handle_keys(KEY_CH1);   // channel menu opens on V/DIV, up/down scale at once
+    assert(ui.scope_channel_menu && ui.scope_param == SCOPE_PARAM_GAIN);
+    uint8_t vdiv = scope_vdiv_ch[0];
+    ui_handle_keys(KEY_UP);
+    assert(scope_vdiv_ch[0] != vdiv);
+    ui_handle_keys(KEY_F2);    // select PROBE: up/down now toggle the probe, not the scale
+    vdiv = scope_vdiv_ch[0];
+    uint8_t probe = scope_probe_x10[0];
+    ui_handle_keys(KEY_UP);
+    assert(scope_probe_x10[0] != probe && scope_vdiv_ch[0] == vdiv);
+    ui_handle_keys(KEY_CH1);
+    assert(!ui.scope_channel_menu);
+
+    vdiv = scope_vdiv_ch[0];   // no menu: up/down scale the active channel
+    ui.active_ch = 1;
+    ui_handle_keys(KEY_DOWN);
+    assert(scope_vdiv_ch[0] != vdiv && !scope_any_menu_open());
+    ui_handle_keys(KEY_MENU);  // with no scope menu open MENU opens the mode menu
+    assert(ui.overlay == UI_OVERLAY_MODE_MENU);
+    ui.overlay = UI_OVERLAY_NONE;
 
     // multimeter: F1 walks DC V -> AC V -> ohms, CH2 restarts statistics
     ui_switch_mode(UI_MODE_DMM);

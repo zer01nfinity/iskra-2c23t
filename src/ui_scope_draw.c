@@ -69,9 +69,11 @@ static void scope_vdiv_text(uint8_t idx, char out[8]) {
 }
 
 // One status chip of the strip under the graticule: a colour bar, a small
-// label and the value right-aligned.
+// label and the value right-aligned. The active channel (the one up/down
+// scale) gets a frame in its colour.
 static void draw_scope_status_chip(uint8_t slot, uint16_t y, const char *label, const char *value,
-                                   uint16_t bar, uint16_t label_color, uint16_t value_color, uint8_t enabled) {
+                                   uint16_t bar, uint16_t label_color, uint16_t value_color, uint8_t enabled,
+                                   uint8_t active) {
     enum { CHIP_H = 18 };
     char pretty[16];
     uint16_t x = (uint16_t)(TH_CHIP_X + slot * (TH_CHIP_W + TH_CHIP_GAP));
@@ -80,7 +82,7 @@ static void draw_scope_status_chip(uint8_t slot, uint16_t y, const char *label, 
     text_pretty_units(pretty, value, sizeof(pretty));
     value_w = lcd_utf8_width(TH_FONT_LABEL, pretty);
     lcd_rect(x, y, TH_CHIP_W, CHIP_H, enabled ? TH_PANEL : TH_BG);
-    lcd_frame(x, y, TH_CHIP_W, CHIP_H, enabled ? TH_LINE : TH_LINE_SOFT);
+    lcd_frame(x, y, TH_CHIP_W, CHIP_H, active ? bar : (enabled ? TH_LINE : TH_LINE_SOFT));
     lcd_rect(x, y, 3, CHIP_H, enabled ? bar : TH_DIM);
     lcd_utf8_transparent((uint16_t)(x + 6u), (uint16_t)(y + 3u), TH_FONT_LABEL, label,
                          enabled ? label_color : TH_DIM);
@@ -96,9 +98,9 @@ static void draw_scope_status_bar(uint16_t y) {
     lcd_rect(0, (uint16_t)(y - 1u), LCD_WIDTH, (uint16_t)(LCD_HEIGHT - y + 1u), TH_BG);
     scope_vdiv_text(0, vdiv);
     draw_scope_status_chip(0, y, "CH1", scope_ch_enabled[0] ? vdiv : "OFF", C_CH1, C_CH1, TH_TEXT,
-                           scope_ch_enabled[0]);
+                           scope_ch_enabled[0], ui.active_ch != 2u);
     draw_scope_status_chip(1, y, "\xE2\x97\x84\xE2\x96\xBA", scope_timebase_label(), TH_MUTED, TH_MUTED, TH_TEXT,
-                           1);   // ◄► time per division
+                           1, 0);   // ◄► time per division
     if (!ui.running) {
         state = "HOLD";
         state_color = TH_RED;
@@ -109,10 +111,10 @@ static void draw_scope_status_bar(uint16_t y) {
         state = "RUN";
         state_color = TH_GREEN;
     }
-    draw_scope_status_chip(2, y, scope_trigger_chip_label(), state, state_color, TH_MUTED, state_color, 1);
+    draw_scope_status_chip(2, y, scope_trigger_chip_label(), state, state_color, TH_MUTED, state_color, 1, 0);
     scope_vdiv_text(1, vdiv);
     draw_scope_status_chip(3, y, "CH2", scope_ch_enabled[1] ? vdiv : "OFF", C_CH2, C_CH2, TH_TEXT,
-                           scope_ch_enabled[1]);
+                           scope_ch_enabled[1], ui.active_ch == 2u);
 }
 
 const char *scope_channel_enable_label(void) {
@@ -189,8 +191,7 @@ const char *scope_trigger_source_label(void) {
 const char *scope_trigger_level_label(void) {
     static char label[11];
     uint8_t idx = scope_trigger_source_index();
-    int32_t mv = ((int32_t)ui.scope_trigger_level - 128) *
-                 (int32_t)scope_vdiv_mv_for_channel(idx) * 8 / 255;
+    int32_t mv = scope_raw_delta_mv(idx, ui.scope_trigger_level);   // as the trigger line shows it
 
     scope_format_signed_mv(label, mv);
     return label;

@@ -82,6 +82,17 @@ void scope_select_measure_menu_item(uint8_t item) {
     ui.scope_measure_menu_sel = item;
 }
 
+static void scope_activate_measure_menu_item(void);
+
+// F key under a measurement chip: select it, or act on it when already selected.
+static void scope_select_or_activate_measure_item(uint8_t item) {
+    if (ui.scope_measure_menu_sel == item) {
+        scope_activate_measure_menu_item();
+    } else {
+        scope_select_measure_menu_item(item);
+    }
+}
+
 static void scope_activate_measure_menu_item(void) {
     if (ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_CH1) {
         scope_toggle_measure_for_channel(0);
@@ -106,6 +117,9 @@ void scope_adjust_measure_menu_item(int8_t dir) {
 void scope_select_cursor_menu_item(uint8_t item) {
     if (item < SCOPE_CURSOR_MENU_MODE || item > SCOPE_CURSOR_MENU_SECOND) {
         item = SCOPE_CURSOR_MENU_MODE;
+    }
+    if (item == SCOPE_CURSOR_MENU_MODE && ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_MODE) {
+        scope_cycle_cursor();
     }
     ui.scope_cursor_menu_sel = item;
     if (item == SCOPE_CURSOR_MENU_FIRST) {
@@ -368,15 +382,12 @@ static void scope_cycle_move_channel(void) {
     softkeys_flash_for(SCOPE_MOVE_MENU_MS);
 }
 
-static void scope_close_move_mode(void) {
-    ui.scope_move_mode = 0;
-    ui.scope_move_menu_ms = 0;
-    ui.softkeys_ms = 0;
-    ui.scope_move_sel = SCOPE_MOVE_SEL_CHANNEL;
-}
-
 void scope_move_key_in_menu(void) {
-    scope_close_move_mode();
+    if (ui.scope_move_sel == SCOPE_MOVE_SEL_CHANNEL) {
+        scope_cycle_move_channel();
+    } else {
+        ui.scope_move_sel = SCOPE_MOVE_SEL_CHANNEL;
+    }
 }
 
 void scope_open_move_mode(void) {
@@ -1090,20 +1101,26 @@ void scope_channel_key(uint8_t channel) {
     scope_clear_menus();
     ui.scope_channel_menu = 1;
     scope_transient_menu_touch();
-    ui.scope_param = SCOPE_PARAM_ENABLE;
+    ui.scope_param = SCOPE_PARAM_GAIN;
     softkeys_flash_for(SCOPE_CHANNEL_MENU_MS);
 }
 
 // ---------------------------------------------------------------------------
-// Keys on the oscilloscope screen (dispatched by ui_keys.c). The soft keys
-// act on whichever menu is open; with none open they open one.
+// Keys on the oscilloscope screen (dispatched by ui_keys.c).
+//
+// One rule for every menu: F1..F4 act on the chip drawn above them (the first
+// press selects it, a second press changes it), up/down change the selected
+// chip, left/right move between chips, MENU or the menu timeout closes it.
+// Without a menu F1..F4 open MOVE / CURSOR / TRIGGER / MEASURE, CH1/CH2 the
+// channel menu, up/down change V/div of the active channel and left/right
+// the time base.
 // ---------------------------------------------------------------------------
 
 static void scope_on_f1(void) {
     if (ui.scope_cursor_menu) {
-        scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_MODE);
+        softkeys_flash();   // DELTA above F1 is a readout
     } else if (ui.scope_measure_menu) {
-        scope_select_measure_menu_item(SCOPE_MEASURE_MENU_CH1);
+        scope_select_or_activate_measure_item(SCOPE_MEASURE_MENU_CH1);
     } else if (ui.scope_move_mode) {
         scope_move_key_in_menu();
     } else if (ui.scope_channel_menu) {
@@ -1117,7 +1134,7 @@ static void scope_on_f1(void) {
 
 static void scope_on_f2(void) {
     if (ui.scope_measure_menu) {
-        scope_select_measure_menu_item(SCOPE_MEASURE_MENU_VALUE);
+        scope_select_or_activate_measure_item(SCOPE_MEASURE_MENU_VALUE);
     } else if (ui.scope_move_mode) {
         ui.scope_move_sel = SCOPE_MOVE_SEL_Y;
     } else if (ui.scope_channel_menu) {
@@ -1125,7 +1142,7 @@ static void scope_on_f2(void) {
     } else if (ui.scope_trigger_menu) {
         scope_select_or_advance_param(SCOPE_PARAM_TRIG_EDGE);
     } else if (ui.scope_cursor_menu) {
-        scope_close_cursor_menu();
+        scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_MODE);
     } else {
         scope_open_cursor_menu();
     }
@@ -1137,11 +1154,11 @@ static void scope_on_f3(void) {
     } else if (ui.scope_cursor_menu) {
         scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_FIRST);
     } else if (ui.scope_measure_menu) {
-        scope_select_measure_menu_item(SCOPE_MEASURE_MENU_CH2);
+        scope_select_or_activate_measure_item(SCOPE_MEASURE_MENU_CH2);
     } else if (ui.scope_channel_menu) {
         scope_select_or_advance_param(SCOPE_PARAM_COUPLING);
     } else if (ui.scope_trigger_menu) {
-        scope_close_trigger_menu();
+        scope_select_or_advance_param(SCOPE_PARAM_TRIG_TYPE);
     } else {
         scope_open_trigger_menu(SCOPE_PARAM_TRIG_TYPE);
     }
@@ -1151,7 +1168,7 @@ static void scope_on_f4(void) {
     if (ui.scope_move_mode) {
         scope_select_or_reset_move_zero();
     } else if (ui.scope_measure_menu) {
-        scope_close_measure_menu();
+        scope_select_or_activate_measure_item(SCOPE_MEASURE_MENU_VISIBLE);
     } else if (ui.scope_cursor_menu) {
         scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_SECOND);
     } else if (ui.scope_channel_menu) {
@@ -1221,5 +1238,22 @@ void scope_on_channel(uint8_t ch) {
 
 void scope_on_adjust(int8_t dir, uint8_t repeat) {
     (void)repeat;
-    scope_adjust_selected_param(dir);
+    if (scope_any_menu_open()) {
+        scope_adjust_selected_param(dir);
+    } else {
+        scope_cycle_active_channel_vdiv((int8_t)-dir);   // same direction as in the channel menu
+    }
+}
+
+// MENU with a scope menu open closes it (the mode menu needs a second press).
+uint8_t scope_close_open_menu(void) {
+    if (!scope_any_menu_open()) {
+        return 0;
+    }
+    scope_clear_menus();
+    ui.scope_move_menu_ms = 0;
+    ui.scope_move_sel = SCOPE_MOVE_SEL_CHANNEL;
+    ui.softkeys_ms = 0;
+    ui.chrome_visible = 0;
+    return 1;
 }

@@ -125,7 +125,8 @@ static void ui_render_dispatch(void *ctx) {
     draw_scope_calibration_overlay();
     // The scope has no separate chrome view: its softkeys show while a menu is
     // open, for a moment after a key press, and until the chrome idle timeout.
-    if (ui.mode == UI_MODE_SCOPE ? (ui.chrome_visible || ui.softkeys_ms || scope_any_menu_open())
+    if (ui.mode == UI_MODE_SCOPE ? (!ui_math_menu_visible &&
+                                    (ui.chrome_visible || ui.softkeys_ms || scope_any_menu_open()))
                                  : (!ui.chrome_visible && (ui.softkeys_ms || scope_any_menu_open()))) {
         draw_softkeys();
     }

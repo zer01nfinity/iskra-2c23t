@@ -664,6 +664,7 @@ int16_t scope_raw_to_y(uint8_t ch, uint8_t raw, int16_t center, int16_t amp, uin
 uint8_t scope_any_menu_open(void);
 uint8_t scope_softkey_menu_open(void);
 void scope_clear_menus(void);
+uint8_t scope_close_open_menu(void);
 
 // ---- ui_scope_ctl.c ----
 void scope_step_cursor_menu(int8_t dir);
