@@ -26,6 +26,7 @@
 #include "ui_screens.h"
 #include "text.h"
 #include "dmm_log.h"
+#include "dmm_tools.h"
 #include <stdint.h>
 
 
@@ -290,18 +291,21 @@ enum {
     SCOPE_CURSOR_COUNT,
 };
 
-static const uint16_t C_BG = RGB565(5, 9, 14);
-static const uint16_t C_TOP = RGB565(12, 18, 24);
-static const uint16_t C_PANEL_2 = RGB565(22, 34, 45);
-static const uint16_t C_GRID = RGB565(39, 53, 63);
-static const uint16_t C_TEXT = RGB565(232, 240, 246);
-static const uint16_t C_MUTED = RGB565(126, 144, 154);
-static const uint16_t C_WARN = RGB565(238, 74, 80);
+// Legacy palette names, now the engineering-panel theme colours (theme.h).
+static const uint16_t C_BG = TH_BG;
+static const uint16_t C_TOP = TH_BG_DEEP;
+static const uint16_t C_PANEL_2 = TH_PANEL;
+static const uint16_t C_GRID = TH_LINE;
+static const uint16_t C_TEXT = TH_TEXT;
+static const uint16_t C_MUTED = TH_MUTED;
+static const uint16_t C_WARN = TH_RED;
 static const uint16_t C_CH1 = RGB565(245, 197, 66);
-static const uint16_t C_CH2 = RGB565(48, 206, 230);
-static const uint16_t C_DMM = RGB565(43, 202, 134);
-static const uint16_t C_SCOPE = RGB565(116, 154, 255);
-static const uint16_t C_GEN = RGB565(178, 118, 255);
+static const uint16_t C_CH2 = TH_CYAN;
+static const uint16_t C_DMM = TH_GREEN;
+static const uint16_t C_SCOPE = TH_ACCENT_SCOPE;
+static const uint16_t C_GEN = TH_VIOLET;
+// Oscilloscope graticule background.
+#define SCOPE_GRID_BG TH_BG_DEEP
 static const uint16_t C_BATT = RGB565(232, 240, 246);
 static const uint16_t C_BATT_FULL = RGB565(232, 240, 246);
 
@@ -371,10 +375,10 @@ static const char *const scope_timebases_short[] = {
     "100M", "200M", "500M", "1S", "2S", "5S", "10S",
 };
 static const char *const scope_vdivs_short[] = {
-    "20M", "50M", "100M", "200M", "500M", "1V", "2V", "5V", "10V",
+    "20MV", "50MV", "100MV", "200MV", "500MV", "1V", "2V", "5V", "10V",
 };
 static const char *const scope_vdivs_x10_short[] = {
-    "200M", "500M", "1V", "2V", "5V", "10V", "20V", "50V", "100V",
+    "200MV", "500MV", "1V", "2V", "5V", "10V", "20V", "50V", "100V",
 };
 static const uint32_t scope_vdiv_base_mv[] = {20u, 50u, 100u, 200u, 500u, 1000u, 2000u, 5000u, 10000u};
 enum {
@@ -498,6 +502,15 @@ uint8_t dmm_log_begin(uint16_t interval_s);
 uint8_t dmm_log_end(void);             // stops and saves; 0 if the save failed
 void dmm_log_service(uint32_t elapsed_ms);
 void dmm_log_toggle(void);
+// Multimeter extras (ui_dmm.c over dmm_tools.c).
+extern uint8_t dmm_tol_step;
+void dmm_tools_update(void);
+void dmm_tools_build_view(scr_dmm_view_t *v);
+uint8_t dmm_tol_adjust(int8_t dir);
+void dmm_tol_set_step(uint8_t step);
+uint8_t dmm_sort_now(void);                        // dmm_sort_t
+uint8_t dmm_eseries_text(char e24[8], char e96[8]);
+uint16_t dmm_breaks(uint8_t *armed);
 void dmm_log_status(uint8_t *active, uint16_t *interval_s, uint32_t *samples, uint16_t *files);
 
 // ---- ui_gen.c ----
@@ -703,18 +716,20 @@ const char *scope_trigger_source_label(void);
 const char *scope_trigger_level_label(void);
 const char *scope_trigger_edge_label(void);
 const char *scope_measure_chip_label(void);
-void draw_scope_param_row(uint16_t x, uint16_t y);
-void draw_scope_channel_param_row(uint16_t x, uint16_t y);
-void draw_scope_trigger_param_row(uint16_t x, uint16_t y);
-void draw_scope_measure_param_row(uint16_t x, uint16_t y);
-void draw_scope_cursor_param_row(uint16_t x, uint16_t y);
-void draw_scope_move_param_row(uint16_t x, uint16_t y);
+void draw_scope_param_row(void);
+void draw_scope_channel_param_row(void);
+void draw_scope_trigger_param_row(void);
+void draw_scope_measure_param_row(void);
+void draw_scope_cursor_param_row(void);
+void draw_scope_move_param_row(void);
+void scope_label(uint16_t x, uint16_t y, const char *text, uint16_t color);
+uint16_t scope_label_width(const char *text);
 void scope_trace_invalidate(void);
 void scope_format_measure_voltage(char out[12], int32_t mv);
 void draw_scope_calibration_overlay(void);
 void scope_format_frequency_reading(char out[12], uint32_t hz);
-void draw_scope(void);
 void draw_scope_immersive(void);
+void draw_scope_header(void);
 void ui_draw_scope_frame_scene(void);
 
 // ---- ui_math.c ----
@@ -759,10 +774,6 @@ void format_u16_3(uint16_t value, char out[4]);
 void format_gen_freq_digits(char out[5]);
 void battery_snapshot_store(void);
 uint8_t battery_snapshot_changed(void);
-void draw_battery_status_header(void);
-void draw_battery_status_overlay(uint16_t bg);
-void draw_header(void);
-void draw_micro_status(uint16_t x, uint16_t y, uint16_t bg);
 scr_status_t ui_build_status(void);
 void draw_dmm_panel(void);
 void draw_dmm_softkeys(void);

@@ -6,9 +6,10 @@ static void scope_format_delta_level(char out[14]);
 static void scope_format_signed_mv(char out[11], int32_t mv);
 static scope_trace_cache_t scope_trace_cache[2];
 static const char *const scope_measure_labels[] = {"VPP", "VMAX", "VMIN", "VAVG", "VRMS", "FREQ"};
-static const char *const scope_param_labels[] = {
-    "VIEW", "ON", "PROBE", "V/DIV", "COUP", "ZERO", "POS", "TIME", "TRIG", "CUR",
-    "SRC", "LEVEL", "MODE", "EDGE", "MEAS",
+static const str_id_t scope_param_labels[SCOPE_PARAM_COUNT] = {
+    STR_SC_VIEW, STR_SC_VIEW, STR_SC_PROBE, STR_SC_VDIV, STR_SC_COUPLING, STR_SC_ZERO, STR_SC_POS,
+    STR_SC_TIME, STR_SC_TRIG, STR_SC_CURSOR, STR_SC_SOURCE, STR_SC_LEVEL, STR_SC_MODE, STR_SC_EDGE,
+    STR_SC_MEAS,
 };
 
 const char *scope_cursor_chip_label(void) {
@@ -40,39 +41,78 @@ const char *scope_vdiv_chip_label(void) {
     return scope_probe_x10[idx] ? scope_vdivs_x10_short[vdiv] : scope_vdivs_short[vdiv];
 }
 
-static const char *scope_vdiv_chip_label_for_channel(uint8_t idx) {
-    uint8_t vdiv;
-
-    if (idx >= 2u) {
-        idx = 0;
-    }
-    vdiv = scope_vdiv_ch[idx] < SCOPE_VDIV_COUNT ? scope_vdiv_ch[idx] : 0u;
-    return scope_probe_x10[idx] ? scope_vdivs_x10_short[vdiv] : scope_vdivs_short[vdiv];
+// Small scope text in the theme font, with the legacy capital units
+// ("500US", "-87MV") shown in their usual case.
+void scope_label(uint16_t x, uint16_t y, const char *text, uint16_t color) {
+    char pretty[20];
+    text_pretty_units(pretty, text, sizeof(pretty));
+    lcd_utf8_transparent(x, y, TH_FONT_LABEL, pretty, color);
 }
 
-static void draw_scope_scale_status(uint16_t y, uint16_t bg) {
-    char ch1[10];
-    char ch2[10];
+uint16_t scope_label_width(const char *text) {
+    char pretty[20];
+    text_pretty_units(pretty, text, sizeof(pretty));
+    return lcd_utf8_width(TH_FONT_LABEL, pretty);
+}
 
-    if (scope_ch_enabled[0]) {
-        ch1[0] = 'C';
-        ch1[1] = 'H';
-        ch1[2] = '1';
-        ch1[3] = ' ';
-        text_copy(&ch1[4], scope_vdiv_chip_label_for_channel(0), 6);
-        lcd_text(0, y, ch1, C_CH1, bg, 2);
+// "20mV", "1V", "100V": the vertical scale of one channel.
+static void scope_vdiv_text(uint8_t idx, char out[8]) {
+    uint8_t vdiv = scope_vdiv_ch[idx] < SCOPE_VDIV_COUNT ? scope_vdiv_ch[idx] : 0u;
+    uint32_t mv = scope_vdiv_base_mv[vdiv] * (scope_probe_x10[idx] ? 10u : 1u);
+    if (mv >= 1000u) {
+        text_u32(out, mv / 1000u);
+        text_append(out, "V", 8);
+    } else {
+        text_u32(out, mv);
+        text_append(out, "mV", 8);
     }
-    lcd_text_center(96, y, 72, scope_timebase_label(), C_TEXT, bg, 2);
-    lcd_text_center(168, y, 56, ui.running ? (scope_slow_roll_active() ? "ROLL" : "RUN") : "HOLD",
-                    ui.running ? C_DMM : C_WARN, bg, 2);
-    if (scope_ch_enabled[1]) {
-        ch2[0] = 'C';
-        ch2[1] = 'H';
-        ch2[2] = '2';
-        ch2[3] = ' ';
-        text_copy(&ch2[4], scope_vdiv_chip_label_for_channel(1), 6);
-        lcd_text(224, y, ch2, C_CH2, bg, 2);
+}
+
+// One status chip of the strip under the graticule: a colour bar, a small
+// label and the value right-aligned.
+static void draw_scope_status_chip(uint8_t slot, uint16_t y, const char *label, const char *value,
+                                   uint16_t bar, uint16_t label_color, uint16_t value_color, uint8_t enabled) {
+    enum { CHIP_H = 18 };
+    char pretty[16];
+    uint16_t x = (uint16_t)(TH_CHIP_X + slot * (TH_CHIP_W + TH_CHIP_GAP));
+    uint16_t value_w;
+
+    text_pretty_units(pretty, value, sizeof(pretty));
+    value_w = lcd_utf8_width(TH_FONT_LABEL, pretty);
+    lcd_rect(x, y, TH_CHIP_W, CHIP_H, enabled ? TH_PANEL : TH_BG);
+    lcd_frame(x, y, TH_CHIP_W, CHIP_H, enabled ? TH_LINE : TH_LINE_SOFT);
+    lcd_rect(x, y, 3, CHIP_H, enabled ? bar : TH_DIM);
+    lcd_utf8_transparent((uint16_t)(x + 6u), (uint16_t)(y + 3u), TH_FONT_LABEL, label,
+                         enabled ? label_color : TH_DIM);
+    lcd_utf8_transparent((uint16_t)(x + TH_CHIP_W - 4u - value_w), (uint16_t)(y + 3u), TH_FONT_LABEL, pretty,
+                         enabled ? value_color : TH_DIM);
+}
+
+static void draw_scope_status_bar(uint16_t y) {
+    char vdiv[8];
+    const char *state;
+    uint16_t state_color;
+
+    lcd_rect(0, (uint16_t)(y - 1u), LCD_WIDTH, (uint16_t)(LCD_HEIGHT - y + 1u), TH_BG);
+    scope_vdiv_text(0, vdiv);
+    draw_scope_status_chip(0, y, "CH1", scope_ch_enabled[0] ? vdiv : "OFF", C_CH1, C_CH1, TH_TEXT,
+                           scope_ch_enabled[0]);
+    draw_scope_status_chip(1, y, "\xE2\x97\x84\xE2\x96\xBA", scope_timebase_label(), TH_MUTED, TH_MUTED, TH_TEXT,
+                           1);   // ◄► time per division
+    if (!ui.running) {
+        state = "HOLD";
+        state_color = TH_RED;
+    } else if (scope_slow_roll_active()) {
+        state = "ROLL";
+        state_color = TH_CYAN;
+    } else {
+        state = "RUN";
+        state_color = TH_GREEN;
     }
+    draw_scope_status_chip(2, y, scope_trigger_chip_label(), state, state_color, TH_MUTED, state_color, 1);
+    scope_vdiv_text(1, vdiv);
+    draw_scope_status_chip(3, y, "CH2", scope_ch_enabled[1] ? vdiv : "OFF", C_CH2, C_CH2, TH_TEXT,
+                           scope_ch_enabled[1]);
 }
 
 const char *scope_channel_enable_label(void) {
@@ -84,9 +124,9 @@ static const char *scope_param_label(uint8_t param) {
         return ui.active_ch == 2u ? "CH2" : "CH1";
     }
     if (param == SCOPE_PARAM_POSITION && !ui.scope_channel_menu) {
-        return "MOVE";
+        return tr(STR_SC_MOVE);
     }
-    return scope_param_labels[param];
+    return tr(scope_param_labels[param < SCOPE_PARAM_COUNT ? param : 0u]);
 }
 
 const char *scope_probe_label(void) {
@@ -168,61 +208,34 @@ const char *scope_measure_chip_label(void) {
     return scope_measure_labels[scope_measure_param];
 }
 
-static void draw_scope_param_chip(uint16_t x, uint16_t y, uint16_t w, uint8_t param) {
-    uint8_t active = ui.scope_param == param;
+// One softkey chip of the scope menus, in the theme style of the other
+// screens; `slot` 0..3 sits above F1..F4.
+static void draw_scope_chip(uint8_t slot, const char *label, const char *value, uint16_t accent, uint8_t active) {
+    char pretty[16];
+    text_pretty_units(pretty, value, sizeof(pretty));
+    th_chip((uint16_t)(TH_CHIP_X + slot * (TH_CHIP_W + TH_CHIP_GAP)), (uint16_t)(TH_SOFT_Y + 1u), TH_CHIP_W,
+            TH_CHIP_H, label, pretty, accent, active ? TH_CHIP_ACTIVE : TH_CHIP_NORMAL);
+}
+
+static void draw_scope_param_chips(const uint8_t order[4]) {
     uint16_t accent = scope_menu_accent();
-    uint16_t chip_bg = active ? accent : C_PANEL_2;
-    uint16_t fg = active ? C_BG : C_MUTED;
-    const char *value = scope_param_value(param);
-    uint8_t value_scale = lcd_text_width(value, 2) <= w ? 2u : 1u;
-    uint16_t value_y = (uint16_t)(y + (value_scale == 2u ? 13u : 18u));
-
-    lcd_rect(x, y, w, 32, chip_bg);
-    lcd_rect(x, y, w, 2, accent);
-    lcd_text((uint16_t)(x + 6u), (uint16_t)(y + 4u), scope_param_label(param), fg, chip_bg, 1);
-    lcd_text_center(x, value_y, w, value, fg, chip_bg, value_scale);
-    if (active) {
-        uint16_t text_w = lcd_text_width(value, value_scale);
-        uint16_t underline_w = text_w;
-        if (underline_w > w - 12u) {
-            underline_w = (uint16_t)(w - 12u);
-        }
-        lcd_rect((uint16_t)(x + (w - underline_w) / 2u),
-                 (uint16_t)(y + 29u),
-                 underline_w,
-                 2,
-                 fg);
+    scope_sanitize_state();
+    for (uint8_t i = 0; i < 4u; ++i) {
+        draw_scope_chip(i, scope_param_label(order[i]), scope_param_value(order[i]), accent,
+                        ui.scope_param == order[i]);
     }
 }
 
-void draw_scope_param_row(uint16_t x, uint16_t y) {
-    scope_sanitize_state();
-    for (uint8_t i = 0; i < (uint8_t)sizeof(scope_global_param_order); ++i) {
-        draw_scope_param_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * i),
-                              y,
-                              UI_PARAM_CHIP_W,
-                              scope_global_param_order[i]);
-    }
+void draw_scope_param_row(void) {
+    draw_scope_param_chips(scope_global_param_order);
 }
 
-void draw_scope_channel_param_row(uint16_t x, uint16_t y) {
-    scope_sanitize_state();
-    for (uint8_t i = 0; i < (uint8_t)sizeof(scope_channel_param_order); ++i) {
-        draw_scope_param_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * i),
-                              y,
-                              UI_PARAM_CHIP_W,
-                              scope_channel_param_order[i]);
-    }
+void draw_scope_channel_param_row(void) {
+    draw_scope_param_chips(scope_channel_param_order);
 }
 
-void draw_scope_trigger_param_row(uint16_t x, uint16_t y) {
-    scope_sanitize_state();
-    for (uint8_t i = 0; i < (uint8_t)sizeof(scope_trigger_param_order); ++i) {
-        draw_scope_param_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * i),
-                              y,
-                              UI_PARAM_CHIP_W,
-                              scope_trigger_param_order[i]);
-    }
+void draw_scope_trigger_param_row(void) {
+    draw_scope_param_chips(scope_trigger_param_order);
 }
 
 static const char *scope_measure_channel_state_label(uint8_t idx) {
@@ -233,68 +246,14 @@ static const char *scope_measure_visible_label(void) {
     return scope_measure_visible ? "ON" : "OFF";
 }
 
-static void draw_scope_measure_chip(uint16_t x,
-                                    uint16_t y,
-                                    uint16_t w,
-                                    const char *label,
-                                    const char *value,
-                                    uint16_t accent,
-                                    uint8_t active,
-                                    uint8_t selected) {
-    uint16_t bg = active ? accent : C_PANEL_2;
-    uint16_t fg = active ? C_BG : C_MUTED;
-    uint8_t value_scale = lcd_text_width(value, 2) <= w ? 2u : 1u;
-    uint16_t value_y = (uint16_t)(y + (value_scale == 2u ? 13u : 18u));
-
-    lcd_rect(x, y, w, 32, bg);
-    lcd_rect(x, y, w, 2, accent);
-    lcd_text((uint16_t)(x + 6u), (uint16_t)(y + 4u), label, fg, bg, 1);
-    lcd_text_center(x, value_y, w, value, fg, bg, value_scale);
-    if (selected) {
-        uint16_t text_w = lcd_text_width(value, value_scale);
-        uint16_t underline_w = text_w > (uint16_t)(w - 12u) ? (uint16_t)(w - 12u) : text_w;
-        lcd_rect((uint16_t)(x + (w - underline_w) / 2u),
-                 (uint16_t)(y + 29u),
-                 underline_w,
-                 2,
-                 active ? fg : accent);
-    }
-}
-
-void draw_scope_measure_param_row(uint16_t x, uint16_t y) {
+void draw_scope_measure_param_row(void) {
+    uint8_t sel = ui.scope_measure_menu_sel;
     scope_sanitize_state();
-    draw_scope_measure_chip(x,
-                            y,
-                            UI_PARAM_CHIP_W,
-                            "CH1",
-                            scope_measure_channel_state_label(0),
-                            C_CH1,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_CH1,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_CH1);
-    draw_scope_measure_chip((uint16_t)(x + UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP),
-                            y,
-                            UI_PARAM_CHIP_W,
-                            "VALUE",
-                            scope_measure_labels[scope_measure_param],
-                            C_SCOPE,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_VALUE,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_VALUE);
-    draw_scope_measure_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 2u),
-                            y,
-                            UI_PARAM_CHIP_W,
-                            "CH2",
-                            scope_measure_channel_state_label(1),
-                            C_CH2,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_CH2,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_CH2);
-    draw_scope_measure_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 3u),
-                            y,
-                            UI_PARAM_CHIP_W,
-                            "MEAS",
-                            scope_measure_visible_label(),
-                            C_SCOPE,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_VISIBLE,
-                            ui.scope_measure_menu_sel == SCOPE_MEASURE_MENU_VISIBLE);
+    draw_scope_chip(0, "CH1", scope_measure_channel_state_label(0), C_CH1, sel == SCOPE_MEASURE_MENU_CH1);
+    draw_scope_chip(1, tr(STR_SC_VALUE), scope_measure_labels[scope_measure_param], C_SCOPE,
+                    sel == SCOPE_MEASURE_MENU_VALUE);
+    draw_scope_chip(2, "CH2", scope_measure_channel_state_label(1), C_CH2, sel == SCOPE_MEASURE_MENU_CH2);
+    draw_scope_chip(3, tr(STR_SC_MEAS), scope_measure_visible_label(), C_SCOPE, sel == SCOPE_MEASURE_MENU_VISIBLE);
 }
 
 static const char *scope_h_pos_label(void) {
@@ -629,90 +588,24 @@ static const char *scope_cursor_delta_chip_label(void) {
     return label;
 }
 
-void draw_scope_cursor_param_row(uint16_t x, uint16_t y) {
+void draw_scope_cursor_param_row(void) {
+    uint8_t sel = ui.scope_cursor_menu_sel;
     scope_sanitize_state();
-    draw_scope_measure_chip(x,
-                            y,
-                            UI_PARAM_CHIP_W,
-                            "DELTA",
-                            scope_cursor_delta_chip_label(),
-                            C_GRID,
-                            0,
-                            0);
-    draw_scope_measure_chip((uint16_t)(x + UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP),
-                            y,
-                            UI_PARAM_CHIP_W,
-                            "CURSOR",
-                            scope_cursor_chip_label(),
-                            C_SCOPE,
-                            ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_MODE,
-                            ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_MODE);
-    draw_scope_measure_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 2u),
-                            y,
-                            UI_PARAM_CHIP_W,
-                            scope_cursor_slot_label(0),
-                            scope_cursor_pos_label(0),
-                            C_SCOPE,
-                            ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_FIRST,
-                            ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_FIRST);
-    draw_scope_measure_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 3u),
-                            y,
-                            UI_PARAM_CHIP_W,
-                            scope_cursor_slot_label(1),
-                            scope_cursor_pos_label(1),
-                            C_SCOPE,
-                            ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_SECOND,
-                            ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_SECOND);
+    draw_scope_chip(0, tr(STR_SC_DELTA), scope_cursor_delta_chip_label(), TH_MUTED, 0);
+    draw_scope_chip(1, tr(STR_SC_CURSOR), scope_cursor_chip_label(), C_SCOPE, sel == SCOPE_CURSOR_MENU_MODE);
+    draw_scope_chip(2, scope_cursor_slot_label(0), scope_cursor_pos_label(0), C_SCOPE,
+                    sel == SCOPE_CURSOR_MENU_FIRST);
+    draw_scope_chip(3, scope_cursor_slot_label(1), scope_cursor_pos_label(1), C_SCOPE,
+                    sel == SCOPE_CURSOR_MENU_SECOND);
 }
 
-static void draw_scope_move_chip(uint16_t x,
-                                 uint16_t y,
-                                 uint16_t w,
-                                 const char *label,
-                                 const char *value,
-                                 uint8_t active) {
+void draw_scope_move_param_row(void) {
     uint16_t accent = scope_channel_color(ui.active_ch);
-    uint16_t bg = active ? accent : C_PANEL_2;
-    uint16_t fg = active ? C_BG : C_MUTED;
-    uint8_t value_scale = lcd_text_width(value, 2) <= w ? 2u : 1u;
-    uint16_t value_y = (uint16_t)(y + (value_scale == 2u ? 13u : 18u));
-
-    lcd_rect(x, y, w, 32, bg);
-    lcd_rect(x, y, w, 2, accent);
-    lcd_text((uint16_t)(x + 6u), (uint16_t)(y + 4u), label, fg, bg, 1);
-    lcd_text_center(x, value_y, w, value, fg, bg, value_scale);
-    if (active) {
-        uint16_t text_w = lcd_text_width(value, value_scale);
-        uint16_t underline_w = text_w > (uint16_t)(w - 12u) ? (uint16_t)(w - 12u) : text_w;
-        lcd_rect((uint16_t)(x + (w - underline_w) / 2u), (uint16_t)(y + 29u), underline_w, 2, fg);
-    }
-}
-
-void draw_scope_move_param_row(uint16_t x, uint16_t y) {
-    draw_scope_move_chip(x,
-                         y,
-                         UI_PARAM_CHIP_W,
-                         "MOVE",
-                         ui.active_ch == 2u ? "CH2" : "CH1",
-                         ui.scope_move_sel == SCOPE_MOVE_SEL_CHANNEL);
-    draw_scope_move_chip((uint16_t)(x + UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP),
-                         y,
-                         UI_PARAM_CHIP_W,
-                         "Y POS",
-                         scope_y_pos_label(),
-                         ui.scope_move_sel == SCOPE_MOVE_SEL_Y);
-    draw_scope_move_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 2u),
-                         y,
-                         UI_PARAM_CHIP_W,
-                         "X POS",
-                         scope_h_pos_label(),
-                         ui.scope_move_sel == SCOPE_MOVE_SEL_X);
-    draw_scope_move_chip((uint16_t)(x + (UI_PARAM_CHIP_W + UI_PARAM_CHIP_GAP) * 3u),
-                         y,
-                         UI_PARAM_CHIP_W,
-                         "RESET",
-                         "ZERO",
-                         ui.scope_move_sel == SCOPE_MOVE_SEL_ZERO);
+    draw_scope_chip(0, tr(STR_SC_MOVE), ui.active_ch == 2u ? "CH2" : "CH1", accent,
+                    ui.scope_move_sel == SCOPE_MOVE_SEL_CHANNEL);
+    draw_scope_chip(1, tr(STR_SC_Y_POS), scope_y_pos_label(), accent, ui.scope_move_sel == SCOPE_MOVE_SEL_Y);
+    draw_scope_chip(2, tr(STR_SC_X_POS), scope_h_pos_label(), accent, ui.scope_move_sel == SCOPE_MOVE_SEL_X);
+    draw_scope_chip(3, tr(STR_SC_RESET), tr(STR_SC_ZERO), accent, ui.scope_move_sel == SCOPE_MOVE_SEL_ZERO);
 }
 
 void scope_trace_invalidate(void) {
@@ -913,53 +806,31 @@ static void draw_scope_cursor_readout(uint16_t gx, uint16_t gy, uint16_t gw, uin
 }
 
 void draw_scope_calibration_overlay(void) {
-    uint16_t x = 38;
-    uint16_t y = 78;
-    uint16_t w = 244;
-    uint16_t h = 84;
-    uint16_t box_bg = C_TEXT;
-    uint16_t box_fg = C_BG;
+    enum { X = 38, Y = 74, W = 244, H = 92 };
+    uint8_t both = (scope_auto_zero_mask & 0x03u) == 0x03u;
+    uint8_t ch2 = !both && (scope_auto_zero_mask & 0x02u);
     uint16_t done;
 
     if (!scope_auto_zero_active) {
         return;
     }
 
-    lcd_rect(x, y, w, h, box_bg);
-    lcd_frame(x, y, w, h, C_SCOPE);
-    lcd_rect(x, y, w, 4, C_SCOPE);
-    if (i18n_language() == LANG_EN) {
-        lcd_text_center(x, (uint16_t)(y + 13u), w, "BASELINE CAL", box_fg, box_bg, 2);
+    th_dialog(X, Y, W, H, tr(STR_CAL_TITLE), C_SCOPE);
+    if (both) {
+        uint16_t w1 = lcd_utf8_width(TH_FONT_BOLD, "CH1");
+        uint16_t ws = lcd_utf8_width(TH_FONT_BOLD, " + ");
+        uint16_t tx = (uint16_t)(X + (W - w1 - ws - w1) / 2u);
+        lcd_utf8_transparent(tx, Y + 28u, TH_FONT_BOLD, "CH1", C_CH1);
+        lcd_utf8_transparent((uint16_t)(tx + w1), Y + 28u, TH_FONT_BOLD, " + ", TH_MUTED);
+        lcd_utf8_transparent((uint16_t)(tx + w1 + ws), Y + 28u, TH_FONT_BOLD, "CH2", C_CH2);
     } else {
-        lcd_utf8_align(x, (uint16_t)(y + 10u), w, &font_mb, tr(STR_CAL_TITLE), box_fg, box_bg, LCD_ALIGN_CENTER, 0);
+        lcd_utf8_align(X, Y + 28u, W, TH_FONT_BOLD, ch2 ? "CH2" : "CH1", ch2 ? C_CH2 : C_CH1, TH_PANEL,
+                       LCD_ALIGN_CENTER, 0);
     }
-    if ((scope_auto_zero_mask & 0x03u) == 0x03u) {
-        uint16_t ch1_w = lcd_text_width("CH1", 2);
-        uint16_t sep_w = lcd_text_width(" & ", 2);
-        uint16_t ch2_w = lcd_text_width("CH2", 2);
-        uint16_t tx = (uint16_t)(x + (w - ch1_w - sep_w - ch2_w) / 2u);
-        lcd_text(tx, (uint16_t)(y + 38u), "CH1", C_CH1, box_bg, 2);
-        tx = (uint16_t)(tx + ch1_w);
-        lcd_text(tx, (uint16_t)(y + 38u), " & ", box_fg, box_bg, 2);
-        tx = (uint16_t)(tx + sep_w);
-        lcd_text(tx, (uint16_t)(y + 38u), "CH2", C_CH2, box_bg, 2);
-    } else if (scope_auto_zero_mask & 0x02u) {
-        lcd_text_center(x, (uint16_t)(y + 38u), w, "CH2", C_CH2, box_bg, 2);
-    } else {
-        lcd_text_center(x, (uint16_t)(y + 38u), w, "CH1", C_CH1, box_bg, 2);
-    }
-    if (i18n_language() == LANG_EN) {
-        lcd_text_center(x, (uint16_t)(y + 58u), w, "REMOVE PROBE  WAIT", C_PANEL_2, box_bg, 1);
-    } else {
-        lcd_utf8_align(x, (uint16_t)(y + 55u), w, &font_s, tr(STR_CAL_HINT), C_PANEL_2, box_bg, LCD_ALIGN_CENTER, 0);
-    }
+    lcd_utf8_align(X, Y + 52u, W, TH_FONT_LABEL, tr(STR_CAL_HINT), TH_MUTED, TH_PANEL, LCD_ALIGN_CENTER, 0);
     done = (uint16_t)(120u - (scope_auto_zero_steps_left > 120u ? 120u : scope_auto_zero_steps_left));
-    lcd_frame((uint16_t)(x + 18u), (uint16_t)(y + 72u), (uint16_t)(w - 36u), 5, C_GRID);
-    lcd_rect((uint16_t)(x + 19u),
-             (uint16_t)(y + 73u),
-             (uint16_t)(((uint32_t)(w - 38u) * done) / 120u),
-             3,
-             C_SCOPE);
+    lcd_frame(X + 18u, Y + 74u, W - 36u, 7, TH_LINE);
+    lcd_rect(X + 20u, Y + 76u, (uint16_t)(((uint32_t)(W - 40u) * done) / 120u), 3, C_SCOPE);
 }
 
 void scope_format_frequency_reading(char out[12], uint32_t hz) {
@@ -1004,7 +875,8 @@ static void draw_scope_measure_text(uint16_t left,
     uint16_t value_w;
     uint16_t total_w;
     uint16_t x = left;
-    uint8_t value_scale = 2;
+    const font_t *value_font = TH_FONT_BOLD;
+    char pretty[16];
 
     (void)bg;
     if (measure >= SCOPE_MEASURE_COUNT) {
@@ -1013,20 +885,23 @@ static void draw_scope_measure_text(uint16_t left,
     label = scope_measure_labels[measure];
     scope_measure_value_for(value, idx, measure);
 
-    label_w = lcd_text_width(label, 1);
-    value_w = lcd_text_width(value, value_scale);
+    text_pretty_units(pretty, value, sizeof(pretty));
+    label_w = lcd_utf8_width(TH_FONT_LABEL, label);
+    value_w = lcd_utf8_width(value_font, pretty);
     total_w = (uint16_t)(label_w + 4u + value_w);
     if (total_w > width) {
-        value_scale = 1;
-        value_w = lcd_text_width(value, value_scale);
+        value_font = TH_FONT_LABEL;
+        value_w = lcd_utf8_width(value_font, pretty);
         total_w = (uint16_t)(label_w + 4u + value_w);
     }
     if (align_right && total_w < width) {
         x = (uint16_t)(right - total_w);
     }
 
-    lcd_text_transparent(x, (uint16_t)(y + (value_scale == 2u ? 4u : 0u)), label, color, 1);
-    lcd_text_transparent((uint16_t)(x + label_w + 4u), y, value, color, value_scale);
+    lcd_utf8_transparent(x, (uint16_t)(y + (value_font == TH_FONT_LABEL ? 0u : 3u)), TH_FONT_LABEL, label,
+                         TH_MUTED);
+    lcd_utf8_transparent((uint16_t)(x + label_w + 4u), (uint16_t)(y - (value_font == TH_FONT_LABEL ? 0u : 2u)),
+                         value_font, pretty, color);
 }
 
 static void draw_scope_measure_readout(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh, uint16_t bg) {
@@ -1068,15 +943,6 @@ static void draw_scope_measure_readout(uint16_t gx, uint16_t gy, uint16_t gw, ui
     }
 }
 
-static void draw_scope_channel_headers(uint16_t ch1_x, uint16_t ch2_x, uint16_t y, uint16_t bg) {
-    if (scope_ch_enabled[0]) {
-        lcd_text(ch1_x, y, "CH1", scope_channel_header_color(1), bg, 1);
-    }
-    if (scope_ch_enabled[1]) {
-        lcd_text(ch2_x, y, "CH2", scope_channel_header_color(2), bg, 1);
-    }
-}
-
 static void draw_scope_move_marker(uint16_t gx, int16_t y, uint16_t color, char label[2], uint16_t bg) {
     int16_t cy = y;
 
@@ -1099,9 +965,9 @@ static void draw_scope_move_marker(uint16_t gx, int16_t y, uint16_t color, char 
 static void draw_scope_hpos_label(int16_t x, uint16_t gy, uint16_t bg, uint8_t outside) {
     int16_t cx = x;
     const char *label = outside ? (scope_h_value_pos < 0 ? "<<" : ">>") : scope_h_pos_label();
-    uint16_t label_w = lcd_text_width(label, 1);
+    uint16_t label_w = scope_label_width(label);
     uint16_t label_x;
-    uint16_t label_y = gy >= 9u ? (uint16_t)(gy - 9u) : 0u;
+    uint16_t label_y = (uint16_t)(gy + 11u);
 
     if (!outside && !scope_h_value_pos) {
         return;
@@ -1115,7 +981,8 @@ static void draw_scope_hpos_label(int16_t x, uint16_t gy, uint16_t bg, uint8_t o
     if (label_x > LCD_WIDTH - label_w) {
         label_x = (uint16_t)(LCD_WIDTH - label_w);
     }
-    lcd_text(label_x, label_y, label, C_TEXT, bg, 1);
+    scope_label((uint16_t)(label_x + 4u), label_y, label, C_TEXT);
+    (void)bg;
 }
 
 static void draw_scope_hpos_line(int16_t x, uint16_t gy, uint16_t bg, uint8_t outside) {
@@ -1132,7 +999,7 @@ static void draw_scope_hpos_line(int16_t x, uint16_t gy, uint16_t bg, uint8_t ou
 
 static void draw_scope_hpos_marker(int16_t x, uint16_t gy) {
     int16_t cx = x;
-    uint16_t top_y = gy >= 8u ? (uint16_t)(gy - 8u) : 0u;
+    uint16_t top_y = (uint16_t)(gy + 1u);
     uint16_t color = C_TEXT;
 
     if (cx < 5) {
@@ -1207,12 +1074,8 @@ static void draw_scope_channel_markers(uint16_t gx,
             continue;
         }
         lcd_rect(gx, (uint16_t)y, 6, 2, color);
-        lcd_text(gx >= 7u ? (uint16_t)(gx - 7u) : 0u,
-                 y >= 3 ? (uint16_t)(y - 3) : 0u,
-                 label,
-                 ui.active_ch == i + 1u ? C_TEXT : color,
-                 ui.chrome_visible ? C_BG : bg,
-                 1);
+        lcd_utf8_transparent(0, y >= 6 ? (uint16_t)(y - 6) : 0u, TH_FONT_LABEL, label,
+                             ui.active_ch == i + 1u ? TH_TEXT : color);
     }
 }
 
@@ -1220,12 +1083,11 @@ static void draw_scope_trigger_line(uint16_t gx, uint16_t gy, uint16_t gw, uint1
     int16_t y;
     uint8_t src = scope_trigger_source_index();
     uint16_t color = ui.scope_trigger_mode == SCOPE_TRIGGER_SINGLE ? C_WARN : scope_channel_color((uint8_t)(src + 1u));
-    char level[11];
-    char edge[2] = {ui.scope_trigger_edge ? 'F' : 'R', 0};
+    char level[16];
     int32_t mv = scope_raw_delta_mv(src, ui.scope_trigger_level);
     int16_t center;
     int16_t delta;
-    int16_t amp = ui.chrome_visible ? 48 : 64;
+    int16_t amp = 64;
 
     if (ui.scope_display == SCOPE_DISPLAY_XY ||
         !scope_ch_enabled[src]) {
@@ -1243,21 +1105,14 @@ static void draw_scope_trigger_line(uint16_t gx, uint16_t gy, uint16_t gw, uint1
         lcd_rect(x, (uint16_t)y, 5, 1, color);
     }
     scope_format_signed_mv(level, mv);
-    lcd_text((uint16_t)(gx + gw - 58u),
-             (uint16_t)(y > (int16_t)(gy + 9u) ? y - 8 : y + 2),
-             level,
-             color,
-             bg,
-             1);
-    lcd_text((uint16_t)(gx + gw - 10u),
-             (uint16_t)(y > (int16_t)(gy + 9u) ? y - 8 : y + 2),
-             edge,
-             color,
-             bg,
-             1);
+    text_append(level, ui.scope_trigger_edge ? " \xE2\x86\x93" : " \xE2\x86\x91", sizeof(level));   // ↓ / ↑
+    {
+        uint16_t w = scope_label_width(level);
+        uint16_t ly = (uint16_t)(y > (int16_t)(gy + 15u) ? y - 14 : y + 2);
+        scope_label((uint16_t)(gx + gw - 4u - w), ly, level, color);
+    }
+    (void)bg;
 }
-
-
 
 static void draw_scope_afterglow_trace(uint8_t ch,
                                        int16_t x0,
@@ -1334,13 +1189,13 @@ static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t g
             if (sub == 0u) {
                 uint16_t x = (uint16_t)(gx + 1u + (uint32_t)scope_cursor_x[i] * (gw - 3u) / 255u);
                 lcd_rect(x, (uint16_t)(gy + 1u), 1, (uint16_t)(gh - 2u), color);
-                lcd_text((uint16_t)(x > 8u ? x - 7u : x), (uint16_t)(gy + 3u), i ? "F2" : "F1", color, bg, 1);
+                scope_label((uint16_t)(x + 3u), (uint16_t)(gy + 3u), i ? "F2" : "F1", color);
             } else {
                 uint16_t base = (sub == 1u) ? gy : (uint16_t)(gy + half_h);
                 uint16_t y = (uint16_t)(base + 1u + (uint32_t)scope_cursor_y[i] * (half_h - 3u) / 255u);
                 lcd_rect((uint16_t)(gx + 1u), y, (uint16_t)(gw - 2u), 1, color);
                 const char *cl = (sub == 1u) ? (i ? "DB2" : "DB1") : (i ? "P2" : "P1");
-                lcd_text((uint16_t)(gx + 4u), (uint16_t)(y > 8u ? y - 7u : y), cl, color, bg, 1);
+                scope_label((uint16_t)(gx + 4u), (uint16_t)(y > (uint16_t)(gy + 14u) ? y - 13u : y + 2u), cl, color);
             }
         }
         return;
@@ -1358,7 +1213,7 @@ static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t g
             } else {
                 cl = i ? "T2" : "T1";
             }
-            lcd_text((uint16_t)(x > 8u ? x - 7u : x), (uint16_t)(gy + 3u), cl, color, bg, 1);
+            scope_label((uint16_t)(x + 3u), (uint16_t)(gy + 3u), cl, color);
         }
     } else if (ui.scope_cursor_mode == SCOPE_CURSOR_LEVEL) {
         uint16_t half_h = (uint16_t)(gh / 2u);
@@ -1373,7 +1228,7 @@ static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t g
             uint16_t color = i == ui.scope_cursor_sel ? C_TEXT : C_MUTED;
             lcd_rect((uint16_t)(gx + 1u), y, (uint16_t)(gw - 2u), 1, color);
             const char *cl = (scope_fft_src == SCOPE_FFT_BODE) ? (i ? "P2" : "P1") : (i ? "Y2" : "Y1");
-            lcd_text((uint16_t)(gx + 4u), (uint16_t)(y > 8u ? y - 7u : y), cl, color, bg, 1);
+            scope_label((uint16_t)(gx + 4u), (uint16_t)(y > (uint16_t)(gy + 14u) ? y - 13u : y + 2u), cl, color);
         }
     }
 }
@@ -1519,93 +1374,50 @@ static void draw_scope_trace(uint16_t color,
     }
 }
 
-static void draw_scope_chrome_live(void) {
-    uint16_t gx = 10;
-    uint16_t gy = 55;
-    uint16_t gw = 300;
-    uint16_t gh = 124;
-    uint16_t grid_bg = RGB565(6, 12, 16);
+// Graticule in the theme colours: 12 x 8 divisions, the centre axes with
+// fifth-of-a-division ticks and accent corner marks like the other panels.
+static void draw_scope_graticule(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh, uint16_t bg) {
+    uint16_t cx = (uint16_t)(gx + ((uint32_t)gw * 6u) / SCOPE_X_DIVS);
+    uint16_t cy = (uint16_t)(gy + ((uint32_t)gh * 4u) / SCOPE_Y_DIVS);
 
-
-    lcd_rect(0, 55, LCD_WIDTH, 124, C_BG);
-    lcd_rect(gx, gy, gw, gh, grid_bg);
-    lcd_frame(gx, gy, gw, gh, C_GRID);
+    lcd_rect(gx, gy, gw, gh, bg);
     for (uint8_t div = 1; div < SCOPE_X_DIVS; ++div) {
         uint16_t x = (uint16_t)(gx + ((uint32_t)gw * div) / SCOPE_X_DIVS);
-        lcd_rect(x, (uint16_t)(gy + 1u), 1, (uint16_t)(gh - 2u), C_GRID);
+        lcd_rect(x, (uint16_t)(gy + 1u), 1, (uint16_t)(gh - 2u), TH_LINE_SOFT);
     }
     for (uint8_t div = 1; div < SCOPE_Y_DIVS; ++div) {
         uint16_t y = (uint16_t)(gy + ((uint32_t)gh * div) / SCOPE_Y_DIVS);
-        lcd_rect((uint16_t)(gx + 1u), y, (uint16_t)(gw - 2u), 1, C_GRID);
+        lcd_rect((uint16_t)(gx + 1u), y, (uint16_t)(gw - 2u), 1, TH_LINE_SOFT);
     }
-    lcd_rect((uint16_t)(gx + ((uint32_t)gw * 6u) / SCOPE_X_DIVS), (uint16_t)(gy + 1u), 2, (uint16_t)(gh - 2u), RGB565(67, 85, 95));
-    lcd_rect((uint16_t)(gx + 1u), (uint16_t)(gy + ((uint32_t)gh * 4u) / SCOPE_Y_DIVS), (uint16_t)(gw - 2u), 2, RGB565(67, 85, 95));
-
-    if (scope_frame_valid || !scope_hw_enabled()) {
-        if (ui.scope_display == SCOPE_DISPLAY_XY) {
-            draw_scope_xy(gx, gy, gw, gh, C_SCOPE);
-        } else {
-            int16_t plot_x0 = (int16_t)(gx + 1u);
-            uint16_t plot_w = (uint16_t)(gw - 3u);
-            int16_t ch1_center = scope_channel_center(91, 0);
-            int16_t ch2_center = scope_channel_center(111, 1);
-            if (scope_slow_roll_active()) {
-                draw_scope_slow_roll_trace(0, plot_x0, plot_w, ch1_center, 48, gy, gh, C_CH1);
-                draw_scope_slow_roll_trace(1, plot_x0, plot_w, ch2_center, 48, gy, gh, C_CH2);
-            } else {
-                draw_scope_afterglow_trace(0, plot_x0, plot_w, C_CH1);
-                draw_scope_afterglow_trace(1, plot_x0, plot_w, C_CH2);
-                draw_scope_trace(C_CH1, 0, plot_x0, ch1_center, 48, plot_w, gy, gh);
-                draw_scope_trace(C_CH2, 1, plot_x0, ch2_center, 48, plot_w, gy, gh);
-            }
-            draw_scope_channel_markers(gx, gy, gh, ch1_center, ch2_center, grid_bg);
-        }
-        if (scope_fft_src != SCOPE_FFT_BODE) {
-            draw_scope_trigger_line(gx, gy, gw, gh, grid_bg);
-        }
-        draw_scope_cursors(gx, gy, gw, gh, grid_bg);
-        draw_scope_cursor_readout(gx, gy, gw, gh, grid_bg);
-        draw_scope_hpos_indicator(gx, gy, gw, gh, grid_bg);
-        draw_scope_measure_readout((uint16_t)(gx + 5u), gy, (uint16_t)(gw - 10u), gh, grid_bg);
-    } else {
-        lcd_text_center(gx, 103, gw, scope_hw_ready() ? "WAIT" : "FPGA", C_MUTED, grid_bg, 2);
+    lcd_rect(cx, (uint16_t)(gy + 1u), 1, (uint16_t)(gh - 2u), TH_LINE);
+    lcd_rect((uint16_t)(gx + 1u), cy, (uint16_t)(gw - 2u), 1, TH_LINE);
+    for (uint8_t t = 1; t < SCOPE_X_DIVS * 5u; ++t) {
+        uint16_t x = (uint16_t)(gx + ((uint32_t)gw * t) / (SCOPE_X_DIVS * 5u));
+        lcd_rect(x, (uint16_t)(cy - 2u), 1, 5, TH_LINE);
     }
-
-    draw_scope_channel_headers(18, 262, 61, grid_bg);
-
-    lcd_rect(0, 180, LCD_WIDTH, 19, C_BG);
-    draw_scope_scale_status(182, C_BG);
+    for (uint8_t t = 1; t < SCOPE_Y_DIVS * 5u; ++t) {
+        uint16_t y = (uint16_t)(gy + ((uint32_t)gh * t) / (SCOPE_Y_DIVS * 5u));
+        lcd_rect((uint16_t)(cx - 2u), y, 5, 1, TH_LINE);
+    }
+    lcd_frame(gx, gy, gw, gh, TH_LINE);
+    th_corner_ticks(gx, gy, gw, gh, C_SCOPE, 6);
 }
 
-void draw_scope(void) {
-    lcd_rect(0, Y_BODY, LCD_WIDTH, H_BODY, C_BG);
-    draw_scope_chrome_live();
+void draw_scope_header(void) {
+    scr_status_t s = ui_build_status();
+    scr_header(&s, tr(STR_OSCILLOSCOPE), TH_ACCENT_SCOPE);
 }
 
 void draw_scope_immersive(void) {
-    const uint16_t grid_bg = RGB565(4, 8, 11);
+    const uint16_t grid_bg = SCOPE_GRID_BG;
     uint16_t gx = 8;
     uint16_t gy = 28;
     uint16_t gw = 304;
     uint16_t gh = 190;
 
-    lcd_rect(0, 0, LCD_WIDTH, LCD_HEIGHT, grid_bg);
-    draw_micro_status(6, 6, grid_bg);
-    draw_battery_status_overlay(grid_bg);
-
-
-    lcd_frame(gx, gy, gw, gh, C_GRID);
-    for (uint8_t div = 1; div < SCOPE_X_DIVS; ++div) {
-        uint16_t x = (uint16_t)(gx + ((uint32_t)gw * div) / SCOPE_X_DIVS);
-        lcd_rect(x, (uint16_t)(gy + 1u), 1, (uint16_t)(gh - 2u), C_GRID);
-    }
-    for (uint8_t div = 1; div < SCOPE_Y_DIVS; ++div) {
-        uint16_t y = (uint16_t)(gy + ((uint32_t)gh * div) / SCOPE_Y_DIVS);
-        lcd_rect((uint16_t)(gx + 1u), y, (uint16_t)(gw - 2u), 1, C_GRID);
-    }
-    lcd_rect((uint16_t)(gx + ((uint32_t)gw * 6u) / SCOPE_X_DIVS), (uint16_t)(gy + 1u), 2, (uint16_t)(gh - 2u), RGB565(67, 85, 95));
-    lcd_rect((uint16_t)(gx + 1u), (uint16_t)(gy + ((uint32_t)gh * 4u) / SCOPE_Y_DIVS), (uint16_t)(gw - 2u), 2, RGB565(67, 85, 95));
-
+    lcd_rect(0, TH_HEADER_H, LCD_WIDTH, (uint16_t)(LCD_HEIGHT - TH_HEADER_H), TH_BG);
+    draw_scope_header();
+    draw_scope_graticule(gx, gy, gw, gh, grid_bg);
     if (scope_frame_valid || !scope_hw_enabled() || scope_fft_src == SCOPE_FFT_BODE) {
         if (ui.scope_display == SCOPE_DISPLAY_XY) {
             draw_scope_xy(gx, gy, gw, gh, C_SCOPE);
@@ -1637,18 +1449,17 @@ void draw_scope_immersive(void) {
         draw_scope_hpos_indicator(gx, gy, gw, gh, grid_bg);
         draw_scope_measure_readout((uint16_t)(gx + 6u), gy, (uint16_t)(gw - 12u), gh, grid_bg);
     } else {
-        lcd_text_center(gx, (uint16_t)(gy + 82u), gw, scope_hw_ready() ? "WAIT" : "FPGA", C_MUTED, grid_bg, 2);
+        lcd_utf8_align(gx, (uint16_t)(gy + 84u), gw, TH_FONT_BOLD, scope_hw_ready() ? tr(STR_SC_WAIT) : "FPGA",
+                       TH_MUTED, grid_bg, LCD_ALIGN_CENTER, 0);
     }
 
-    draw_scope_scale_status(220, grid_bg);
+    draw_scope_status_bar(220);
     ui_draw_math_menu();
 }
 
 void ui_draw_scope_frame_scene(void) {
     if (ui.mode != UI_MODE_SCOPE) {
         ui_draw_mode_content_scene();
-    } else if (ui.chrome_visible) {
-        draw_scope_chrome_live();
     } else {
         draw_scope_immersive();
     }

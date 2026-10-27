@@ -106,6 +106,11 @@ int main(void) {
         if (log_[i].addr == CRM_APB2RST) assert(!(log_[i].value & CRM_APB2_GPIOB));
     }
 
+    // Peripheral clocks gated before the resets (USB off, GPIOB kept).
+    int apb1en = index_of(CRM_APB1EN, 0, 0);
+    assert(apb1en > addr && apb1en < apb1);
+    assert(index_of(CRM_APB2EN, CRM_APB2_GPIOB, 0) > addr);
+    assert(index_of(CRM_AHBEN, CRM_AHBEN_RESET, 0) > addr);
     // Clock unit back in its power-on state.
     assert(!(crm_ctrl & CRM_CTRL_PLLEN) && (crm_ctrl & CRM_CTRL_HICKEN));
     assert(crm_cfg == 0);
@@ -120,6 +125,6 @@ int main(void) {
 
     // Entered like a reset: bootloader stack and reset vector.
     assert(jump_sp == 0x20001000u && jump_pc == 0x08000131u);
-    puts("boot entry: vectors, erase, peripheral reset (GPIOB kept), clocks and jump passed");
+    puts("boot entry: vectors, erase, clock gates, peripheral reset (GPIOB kept), clocks and jump passed");
     return 0;
 }

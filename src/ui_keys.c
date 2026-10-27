@@ -76,7 +76,9 @@ static void settings_adjust_current(int8_t dir) {
 
 static void ui_handle_horizontal_key(int8_t dir) {
     if (ui.mode == UI_MODE_DMM) {
-        dmm_step_all_modes(dir);
+        if (!dmm_tol_adjust(dir)) {   // with REL on the arrows set the sorting tolerance
+            dmm_step_all_modes(dir);
+        }
         ui_render_local_change();
     } else if (ui.mode == UI_MODE_SCOPE) {
         if (ui.scope_move_mode) {

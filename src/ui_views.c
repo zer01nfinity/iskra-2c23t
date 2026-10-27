@@ -2,46 +2,6 @@
 #include "ui_internal.h"
 static battery_snapshot_t battery_snapshot;
 
-static uint16_t mode_accent(void) {
-    if (ui.mode == UI_MODE_SCOPE) {
-        return C_SCOPE;
-    }
-    if (ui.mode == UI_MODE_GEN) {
-        return C_GEN;
-    }
-    return C_DMM;
-}
-
-static const char *mode_title(void) {
-    if (ui.mode == UI_MODE_SCOPE) {
-        return "OSCILLOSCOPE";
-    }
-    if (ui.mode == UI_MODE_GEN) {
-        return "SIGNAL GENERATOR";
-    }
-    return "MULTIMETER";
-}
-
-static void format_percent(char out[5]) {
-    uint8_t pct = battery_percent();
-    if (pct >= 100u) {
-        out[0] = '1';
-        out[1] = '0';
-        out[2] = '0';
-        out[3] = '%';
-        out[4] = 0;
-    } else if (pct >= 10u) {
-        out[0] = (char)('0' + pct / 10u);
-        out[1] = (char)('0' + pct % 10u);
-        out[2] = '%';
-        out[3] = 0;
-    } else {
-        out[0] = (char)('0' + pct);
-        out[1] = '%';
-        out[2] = 0;
-    }
-}
-
 void format_u8_2(uint8_t value, char out[3]) {
     if (value > 99u) {
         value = 99u;
@@ -61,23 +21,6 @@ void format_u16_3(uint16_t value, char out[4]) {
     out[3] = 0;
 }
 
-static void format_battery_voltage(char out[6]) {
-    uint16_t mv = battery_millivolts();
-    uint16_t whole = (uint16_t)(mv / 1000u);
-    uint16_t frac = (uint16_t)((mv % 1000u + 5u) / 10u);
-    if (frac >= 100u) {
-        whole = (uint16_t)(whole + 1u);
-        frac = 0;
-    }
-
-    out[0] = (char)('0' + whole);
-    out[1] = '.';
-    out[2] = (char)('0' + frac / 10u);
-    out[3] = (char)('0' + frac % 10u);
-    out[4] = 'V';
-    out[5] = 0;
-}
-
 void format_gen_freq_digits(char out[5]) {
     uint16_t value = gen_freq_editor_value();
 
@@ -90,10 +33,6 @@ void format_gen_freq_digits(char out[5]) {
 
 static uint8_t battery_display_full(void) {
     return battery_percent() >= 100u;
-}
-
-static uint8_t battery_charge_indicator_visible(void) {
-    return battery_is_charging();
 }
 
 static uint8_t battery_low_alert(void) {
@@ -119,13 +58,6 @@ void battery_low_update(void) {
         ui.battery_low = 1;
         beep_preview_requested = 1;   // one short beep when the warning starts
     }
-}
-
-static uint16_t battery_alert_color(uint16_t normal) {
-    if (!battery_low_alert()) {
-        return normal;
-    }
-    return ui.battery_blink_on ? C_WARN : C_MUTED;
 }
 
 static uint16_t battery_voltage_bucket(void) {
@@ -159,128 +91,6 @@ uint8_t battery_snapshot_changed(void) {
         return 1;
     }
     return 0;
-}
-
-static void draw_charge_bolt(uint16_t x, uint16_t y, uint16_t color) {
-    static const uint8_t row_x[12] = {3, 3, 2, 2, 1, 1, 0, 3, 2, 2, 1, 0};
-    static const uint8_t row_w[12] = {4, 4, 4, 4, 4, 7, 8, 5, 4, 4, 3, 2};
-
-    for (uint8_t row = 0; row < 12u; ++row) {
-        lcd_rect((uint16_t)(x + row_x[row]), (uint16_t)(y + row), row_w[row], 1, color);
-    }
-}
-
-static void draw_battery(uint16_t x, uint16_t y, uint16_t bg) {
-    uint8_t pct = battery_percent();
-    uint8_t low = battery_low_alert();
-    uint8_t alert_on = (uint8_t)(!low || ui.battery_blink_on);
-    uint16_t fill = battery_display_full() ? 20u : (uint16_t)((uint32_t)pct * 20u / 100u);
-    uint16_t frame_color = low ? (alert_on ? C_WARN : C_MUTED) : C_BATT;
-    uint16_t fill_color = battery_display_full() ? C_BATT_FULL : (low ? C_WARN : C_BATT);
-
-    lcd_rect(x, (uint16_t)(y - 5u), 40, 22, bg);
-    lcd_frame(x, y, 24, 10, frame_color);
-    lcd_rect((uint16_t)(x + 24), (uint16_t)(y + 3), 2, 4, frame_color);
-    if (fill && alert_on) {
-        lcd_rect((uint16_t)(x + 2), (uint16_t)(y + 2), fill, 6, fill_color);
-    }
-    if (battery_charge_indicator_visible()) {
-        draw_charge_bolt((uint16_t)(x + 30u), y, C_BATT_FULL);
-    }
-}
-
-static void draw_header_icon(uint16_t x, uint16_t y, const char *text, uint16_t color, uint16_t bg) {
-    lcd_frame(x, y, 26, 10, color);
-    lcd_text((uint16_t)(x + 4u), (uint16_t)(y + 1u), text, color, bg, 1);
-}
-
-static void draw_all_active_status_icons(uint16_t start_x, uint16_t y, uint16_t bg) {
-    uint16_t current_x = start_x;
-
-    uint8_t gen_active = (uint8_t)(gen_running || gen_output_applied);
-    if (gen_active) {
-        draw_header_icon(current_x, y, "GEN", C_GEN, bg);
-        current_x -= 30u;
-        
-        if (gen_running && gen_sweep_mode != 0) {
-            draw_header_icon(current_x, y, "SWP", C_GEN, bg);
-            current_x -= 30u;
-        }
-
-        if (gen_running && gen_fm_mode != 0) {
-            draw_header_icon(current_x, y, "FM ", C_GEN, bg);
-            current_x -= 30u;
-        }
-    }
-
-    if (scope_math_mode) {
-        draw_header_icon(current_x, y, "MAT", C_GEN, bg); 
-        current_x -= 30u;
-    }
-
-    if (scope_fft_is_spectrum()) {
-        draw_header_icon(current_x, y, "FFT", C_GEN, bg);
-        current_x -= 30u;
-    } else if (scope_fft_src == SCOPE_FFT_XY) {
-        draw_header_icon(current_x, y, "X-Y", C_GEN, bg);
-        current_x -= 30u;
-    } else if (scope_fft_src == SCOPE_FFT_BODE) {
-        draw_header_icon(current_x, y, "BOD", C_GEN, bg);
-        current_x -= 30u;
-    }
-
-    if (current_x >= 134u) {
-        uint16_t clear_width = (uint16_t)(current_x - 134u + 26u);
-        // battery text territory
-        if (134u + clear_width > 250u) {
-            clear_width = 250u - 134u;
-        }
-        lcd_rect(134, y, clear_width, 10, bg);
-    }
-}
-
-void draw_battery_status_header(void) {
-    char pct[5];
-    char volts[6];
-
-    format_percent(pct);
-    format_battery_voltage(volts);
-
-    // dynamic renderer starting at the safe rightmost coordinate (224)
-    draw_all_active_status_icons(224, 7, C_TOP);
-    
-    lcd_rect(252, 4, 33, 21, C_TOP);
-    lcd_text(254, 5, pct, battery_alert_color(C_TEXT), C_TOP, 1);
-    lcd_text(254, 16, volts, battery_alert_color(C_MUTED), C_TOP, 1);
-    draw_battery(280, 7, C_TOP);
-}
-
-void draw_battery_status_overlay(uint16_t bg) {
-    char pct[5];
-
-    format_percent(pct);
-
-    draw_all_active_status_icons(224, 7, bg);
-    
-    lcd_rect(252, 5, 68, 15, bg);
-    lcd_text(254, 9, pct, battery_alert_color(C_TEXT), bg, 1);
-    draw_battery(280, 7, bg);
-}
-
-void draw_header(void) {
-    uint16_t accent = mode_accent();
-    lcd_rect(0, Y_HEADER, LCD_WIDTH, H_HEADER, C_TOP);
-    lcd_rect(0, (uint16_t)(H_HEADER - 2), LCD_WIDTH, 2, accent);
-    lcd_text(8, 6, mode_title(), C_TEXT, C_TOP, 2);
-
-    draw_battery_status_header();
-}
-
-void draw_micro_status(uint16_t x, uint16_t y, uint16_t bg) {
-    uint16_t accent = mode_accent();
-    lcd_rect(x, y, 118, 13, bg);
-    lcd_rect(x, y, 3, 13, accent);
-    lcd_text((uint16_t)(x + 7), (uint16_t)(y + 4), mode_title(), C_TEXT, bg, 1);
 }
 
 // ===========================================================================
@@ -424,19 +234,19 @@ void draw_softkeys(void) {
         draw_gen_param_row(0, 0);
         return;
     }
-    lcd_rect(0, Y_SOFT, LCD_WIDTH, H_SOFT, C_BG);
+    lcd_rect(0, TH_SOFT_Y, LCD_WIDTH, TH_SOFT_H, TH_BG);
     if (ui.scope_move_mode) {
-        draw_scope_move_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+        draw_scope_move_param_row();
     } else if (ui.scope_cursor_menu) {
-        draw_scope_cursor_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+        draw_scope_cursor_param_row();
     } else if (ui.scope_channel_menu) {
-        draw_scope_channel_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+        draw_scope_channel_param_row();
     } else if (ui.scope_trigger_menu) {
-        draw_scope_trigger_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+        draw_scope_trigger_param_row();
     } else if (ui.scope_measure_menu) {
-        draw_scope_measure_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+        draw_scope_measure_param_row();
     } else {
-        draw_scope_param_row(UI_PARAM_ROW_X, (uint16_t)(Y_SOFT + 4u));
+        draw_scope_param_row();
     }
 }
 

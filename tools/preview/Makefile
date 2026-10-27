@@ -39,7 +39,7 @@ clean:
 # Full-UI renders for the manual (docs/img/*.png).
 SHOT_SRCS := $(BUILD)/display_host.c $(ROOT)/src/font.c $(ROOT)/src/fonts_gen.c $(ROOT)/src/theme.c \
              $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/meter.c $(ROOT)/src/text.c \
-             $(ROOT)/src/dmm_log.c $(ROOT)/src/siggen.c $(ROOT)/src/fft.c stubs.c shots.c
+             $(ROOT)/src/dmm_log.c $(ROOT)/src/dmm_tools.c $(ROOT)/src/siggen.c $(ROOT)/src/fft.c stubs.c shots.c
 SHOT_DIR := $(ROOT)/docs/img
 
 $(BUILD)/shots: $(SHOT_SRCS) $(wildcard $(ROOT)/src/ui*.c $(ROOT)/src/*.h)

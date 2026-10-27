@@ -29,7 +29,8 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from openscope_link import ProtocolError, connect  # noqa: E402
 from openscope_proto import (bmp24, decode_rle565, parse_meas, parse_meas_all,  # noqa: E402
-                             supports_meas_all, supports_u8)
+                             supports_meas_all, supports_u8, supports_u9,
+                             arb_commands, arb_from_values, arb_values_from_csv)
 
 
 class Scope:
@@ -212,6 +213,27 @@ def cmd_screenshot(s, args):
     print(f"saved {out} ({len(data)} bytes)")
 
 
+def cmd_arb(s, args):
+    if not supports_u9(s.idn):
+        sys.exit("ARB upload needs firmware u9 or newer")
+    with open(args.file, encoding="utf-8-sig") as f:
+        values = arb_values_from_csv(f.read())
+    samples = arb_from_values(values, args.points)
+    lines = arb_commands(samples)
+    for line in lines:
+        s.ok(line)
+    print(f"uploaded {len(samples)} points from {args.file} ({len(values)} in the file)")
+    if args.save:
+        print(s.cmd("ARB:SAVE"))
+
+
+def cmd_sort(s, args):
+    if args.tolerance:
+        s.ok(f"MEAS:TOL {args.tolerance}")
+    print(s.cmd("MEAS:TOL?"))
+    print(s.cmd("MEAS:ESERIES?"))
+
+
 def cmd_wave(s, args):
     data = s.block("WAVE?")
     open(args.file, "wb").write(data)
@@ -277,6 +299,12 @@ def main():
     p.add_argument("--bmp565", action="store_true", help="raw BMP transfer (slower, firmware before u8)")
     p = sub.add_parser("wave", help="save the last oscilloscope capture as CSV")
     p.add_argument("file")
+    p = sub.add_parser("arb", help="upload a CSV waveform to the generator (u9)")
+    p.add_argument("file", help="CSV: one value per row, or time,value rows")
+    p.add_argument("--points", type=int, default=1024, help="resample to this many points (2..2048)")
+    p.add_argument("--save", action="store_true", help="also store it on the drive as ARB_nn.CSV")
+    p = sub.add_parser("sort", help="component sorting: tolerance around REL, nearest E24/E96 (u9)")
+    p.add_argument("tolerance", nargs="?", help="0.5, 1, 2, 5, 10, 20 or OFF")
     p = sub.add_parser("key", help="press a button")
     p.add_argument("name", help="MENU OK UP DOWN LEFT RIGHT F1 F2 F3 F4 AUTO SAVE CH1 CH2")
     p.add_argument("--long", action="store_true")
@@ -313,6 +341,10 @@ def main():
             cmd_bode(s, args)
         elif args.command == "wave":
             cmd_wave(s, args)
+        elif args.command == "arb":
+            cmd_arb(s, args)
+        elif args.command == "sort":
+            cmd_sort(s, args)
         elif args.command == "key":
             s.ok(f"KEY {args.name}" + (" LONG" if args.long else ""))
         elif args.command == "sys":

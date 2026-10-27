@@ -11,6 +11,7 @@ uint8_t dmm_hold_active;
 uint8_t dmm_rel_active;
 uint8_t dmm_live_wire_alert;
 static int32_t dmm_rel_ref_fixed;
+static dmm_cont_catch_t dmm_catch;
 static char dmm_hold_value[10];
 static char dmm_hold_unit[6];
 static char dmm_rel_unit[6];
@@ -285,7 +286,6 @@ void dmm_toggle_range_lock(void) {
 
 static char dmm_stat_text[3][12];
 static char dmm_db_text[2][12];
-static char dmm_rel_ref_text[20];
 
 static const char *dmm_value_for_view(void) {
     const char *v = dmm_display_value();
@@ -309,12 +309,7 @@ void dmm_build_view(scr_dmm_view_t *v) {
     v->rel = dmm_rel_active;
     v->rel_ref = 0;
     if (dmm_rel_active) {
-        text_copy(dmm_rel_ref_text, dmm_rel_ref_value, sizeof(dmm_rel_ref_text));
-        if (dmm_rel_unit[0] && !text_equal(dmm_rel_ref_value, "-----") && !text_equal(dmm_rel_ref_value, "RANGE")) {
-            text_append(dmm_rel_ref_text, " ", sizeof(dmm_rel_ref_text));
-            text_append(dmm_rel_ref_text, dmm_rel_unit, sizeof(dmm_rel_ref_text));
-        }
-        v->rel_ref = dmm_rel_ref_text;
+        v->rel_ref = dmm_rel_ref_value;   // the screen adds the unit (v->unit is the REL unit)
     }
     v->auto_range = 1;   // the meter chip always autoranges; CH1 provides a real range lock
     v->alert = dmm_alert_kind();
@@ -350,6 +345,7 @@ void dmm_build_view(scr_dmm_view_t *v) {
     }
     v->dbv = dmm_db_text[0];
     v->dbu = dmm_db_text[1];
+    dmm_tools_build_view(v);
 }
 
 void dmm_pause_for_menu_overlay(void) {
@@ -362,6 +358,7 @@ void dmm_pause_for_menu_overlay(void) {
 }
 
 void dmm_apply_selected_mode(void) {
+    dmm_cont_catch_reset(&dmm_catch);
     dmm_hold_active = 0;
     dmm_rel_active = 0;
     dmm_range_unlock();
@@ -604,12 +601,13 @@ void dmm_on_save(void) {
     ui_render_local_change();
 }
 
-// CH1 locks the range, CH2 restarts the statistics.
+// CH1 locks the range, CH2 restarts the statistics and the break counter.
 void dmm_on_channel(uint8_t ch) {
     if (ch == 1u) {
         dmm_toggle_range_lock();
     } else {
         dmm_stats_reset();
+        dmm_cont_catch_reset(&dmm_catch);
     }
     ui_render_local_change();
 }
@@ -619,6 +617,120 @@ void dmm_on_adjust(int8_t dir, uint8_t repeat) {
     uint8_t first = dmm_group_first(ui.dmm_mode);
     (void)repeat;
     dmm_step_group(first, dmm_group_count(first), dir);
+}
+
+
+// ---------------------------------------------------------------------------
+// Engineering extras: deviation from the REL reference in %, component
+// sorting against a tolerance, the nearest E24/E96 resistor value with its
+// colour code and the intermittent-continuity catcher (dmm_tools.c).
+// ---------------------------------------------------------------------------
+
+uint8_t dmm_tol_step;   // dmm_tol_centi_pct() step, 0 = sorting off
+static uint8_t dmm_sort_last;
+static char dmm_dev_text[10];
+static char dmm_tol_text[6];
+static char dmm_e24_text[8];
+static char dmm_e96_text[8];
+static uint8_t dmm_bands[ESERIES_BANDS_MAX];
+
+static uint8_t dmm_rel_deviation(int32_t *centi_pct) {
+    if (!dmm_rel_active || dmm_hold_active || !dmm_has_real_numeric_reading() ||
+        !text_equal(dmm_live_display_unit(), dmm_rel_unit)) {
+        return 0;
+    }
+    return dmm_rel_percent(dmm_value_fixed_units(), dmm_rel_ref_fixed, centi_pct);
+}
+
+uint8_t dmm_sort_now(void) {
+    int32_t pct;
+    if (!dmm_rel_deviation(&pct)) {
+        return DMM_SORT_NONE;
+    }
+    return (uint8_t)dmm_sort_verdict(pct, dmm_tol_centi_pct(dmm_tol_step));
+}
+
+static uint8_t dmm_eseries(uint8_t series, eseries_match_t *m) {
+    meter_unit_t unit;
+    if ((ui.dmm_mode != DMM_MODE_RES && ui.dmm_mode != DMM_MODE_AUTO) || dmm_hold_active ||
+        !dmm_has_real_numeric_reading() || !meter_unit_parse(dmm_unit_text(), &unit) ||
+        unit.kind != METER_KIND_OHM) {
+        return 0;
+    }
+    return eseries_nearest(series, dmm_value_fixed_units(), unit.exp3, m);
+}
+
+uint8_t dmm_eseries_text(char e24[8], char e96[8]) {
+    eseries_match_t m;
+    if (!dmm_eseries(ESERIES_E24, &m)) {
+        return 0;
+    }
+    eseries_format(&m, ESERIES_E24, e24);
+    (void)dmm_eseries(ESERIES_E96, &m);
+    eseries_format(&m, ESERIES_E96, e96);
+    return 1;
+}
+
+uint16_t dmm_breaks(uint8_t *armed) {
+    *armed = (uint8_t)(ui.dmm_mode == DMM_MODE_DIODE && dmm_catch.armed);
+    return dmm_catch.breaks;
+}
+
+// Every new reading: one beep when a part enters the tolerance band, and the
+// continuity catcher in the diode / continuity function.
+void dmm_tools_update(void) {
+    uint8_t sort = dmm_sort_now();
+    if (sort == DMM_SORT_PASS && dmm_sort_last != DMM_SORT_PASS) {
+        beep_preview_requested = 1;
+    }
+    dmm_sort_last = sort;
+    if (ui.dmm_mode == DMM_MODE_DIODE && dmm_reading_is_real() && !dmm_hold_active) {
+        (void)dmm_cont_catch_step(&dmm_catch, dmm_diode_continuity_active());
+    }
+}
+
+void dmm_tol_set_step(uint8_t step) {
+    dmm_tol_step = step < DMM_TOL_COUNT ? step : 0u;
+    dmm_sort_last = DMM_SORT_NONE;
+}
+
+// Left / right with REL on: the sorting tolerance instead of the function.
+uint8_t dmm_tol_adjust(int8_t dir) {
+    if (!dmm_rel_active) {
+        return 0;
+    }
+    dmm_tol_set_step((uint8_t)((dmm_tol_step + DMM_TOL_COUNT + (dir > 0 ? 1 : -1)) % DMM_TOL_COUNT));
+    return 1;
+}
+
+void dmm_tools_build_view(scr_dmm_view_t *v) {
+    int32_t pct;
+    eseries_match_t m;
+
+    v->dev_valid = dmm_rel_deviation(&pct);
+    if (v->dev_valid) {
+        dmm_format_percent(pct, dmm_dev_text);
+    }
+    v->dev = dmm_dev_text;
+    v->tol = 0;
+    if (dmm_tol_step) {
+        dmm_tol_format(dmm_tol_step, dmm_tol_text);
+        v->tol = dmm_tol_text;
+    }
+    v->sort = v->dev_valid ? dmm_sort_now() : (uint8_t)DMM_SORT_NONE;
+    v->tol_hint = dmm_rel_active;
+    v->eseries_valid = dmm_eseries_text(dmm_e24_text, dmm_e96_text);
+    v->e24 = dmm_e24_text;
+    v->e96 = dmm_e96_text;
+    v->band_count = 0;
+    if (v->eseries_valid && dmm_eseries(ESERIES_E24, &m)) {
+        for (uint8_t i = 0; i < m.band_count; ++i) {
+            dmm_bands[i] = m.bands[i];
+        }
+        v->band_count = m.band_count;
+    }
+    v->bands = dmm_bands;
+    v->breaks = dmm_breaks(&v->breaks_valid);
 }
 
 

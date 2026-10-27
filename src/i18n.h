@@ -210,6 +210,35 @@ typedef enum {
     STR_CHIP_SWEEP,
     STR_CHIP_FM,
 
+    // oscilloscope softkeys
+    STR_SC_VIEW,
+    STR_SC_PROBE,
+    STR_SC_VDIV,
+    STR_SC_COUPLING,
+    STR_SC_ZERO,
+    STR_SC_POS,
+    STR_SC_TIME,
+    STR_SC_TRIG,
+    STR_SC_CURSOR,
+    STR_SC_SOURCE,
+    STR_SC_LEVEL,
+    STR_SC_MODE,
+    STR_SC_EDGE,
+    STR_SC_MEAS,
+    STR_SC_MOVE,
+    STR_SC_VALUE,
+    STR_SC_DELTA,
+    STR_SC_Y_POS,
+    STR_SC_X_POS,
+    STR_SC_RESET,
+    STR_SC_WAIT,
+    STR_DMM_TOL,
+    STR_SORT_PASS,
+    STR_SORT_LOW,
+    STR_SORT_HIGH,
+    STR_BREAKS,
+    STR_KEY_TOL,
+
     STR_COUNT
 } str_id_t;
 

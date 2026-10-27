@@ -316,8 +316,10 @@ static void cmd_help(const remote_cmd_t *c, char *arg) {
     put_line("*IDN?  HELP  SYS?  SCREEN? | SCREEN DMM|SCOPE|GEN|MENU|SETTINGS");
     put_line("MEAS?  MEAS:ALL?  MEAS:RAW?  MEAS:MODE? | MEAS:MODE AUTO|DCV|ACV|RES|DIODE|CAP|LIVE|TEMP|AC10A|DC10A|ACMA|DCMA");
     put_line("MEAS:STAT?  MEAS:STAT:RESET  MEAS:HOLD|MEAS:REL|MEAS:LOCK ON|OFF  MEAS:STREAM ON|OFF");
+    put_line("MEAS:TOL <%>|OFF  MEAS:TOL?  MEAS:ESERIES?  MEAS:BREAKS?");
     put_line("LOG?  LOG:START [seconds]  LOG:STOP (saves LOG_nn.CSV)");
     put_line("GEN?  GEN:WAVE <name>  GEN:FREQ <hz|1k|2M>  GEN:DUTY <%>  GEN:AMP <volts>  GEN:OUT ON|OFF");
+    put_line("ARB:LOAD <n>  ARB:DATA <hex>  ARB:END  ARB:SAVE  ARB?");
     put_line("SCOPE:RUN  SCOPE:STOP  SCOPE:RUN?  WAVE? (CSV block)  BODE? (CSV block)");
     put_line("SCREENSHOT? (BMP block)  SCREENSHOT:RLE? (compressed block)");
     put_line("KEY <MENU|OK|UP|DOWN|LEFT|RIGHT|F1..F4|AUTO|SAVE|CH1|CH2> [LONG]");
@@ -518,6 +520,143 @@ static void cmd_stats_reset(const remote_cmd_t *c, char *arg) {
     put_line("OK");
 }
 
+// MEAS:TOL <0.5|1|2|5|10|20>[%] | OFF: sorting tolerance around the REL reference.
+static void cmd_meas_tol(const remote_cmd_t *c, char *arg) {
+    uint32_t tenths = 0;
+    (void)c;
+    if (!str_eq(arg, "OFF") && !remote_parse_number(arg, 1, "%", &tenths)) {
+        put_line("ERR bad number");
+        return;
+    }
+    put_status(ui_remote_set_tolerance((uint16_t)(tenths > 0xFFFFu ? 0xFFFFu : tenths)));
+}
+
+// MEAS:TOL?  "TOL=<5%|OFF> DEV=<+1.23%|-> SORT=PASS|LOW|HIGH|NONE"
+static void cmd_meas_tol_query(const remote_cmd_t *c, char *arg) {
+    static const char *const sort_names[] = {"NONE", "PASS", "LOW", "HIGH"};
+    ui_remote_tools_t t;
+    (void)c;
+    (void)arg;
+    ui_remote_tools(&t);
+    put("TOL=");
+    put(t.tol);
+    put(" DEV=");
+    put(t.dev_valid ? t.dev : "-");
+    put(" SORT=");
+    put_line(sort_names[t.sort & 3u]);
+}
+
+// MEAS:ESERIES?  "E24=4.7k E96=4.64k" for a resistance reading, else "NONE"
+static void cmd_meas_eseries(const remote_cmd_t *c, char *arg) {
+    ui_remote_tools_t t;
+    (void)c;
+    (void)arg;
+    ui_remote_tools(&t);
+    if (!t.eseries_valid) {
+        put_line("NONE");
+        return;
+    }
+    put("E24=");
+    put(t.e24);
+    put(" E96=");
+    put_line(t.e96);
+}
+
+// MEAS:BREAKS?  short -> open changes in the continuity test since CH2 /
+// MEAS:STAT:RESET, "NONE" before the first short.
+static void cmd_meas_breaks(const remote_cmd_t *c, char *arg) {
+    ui_remote_tools_t t;
+    (void)c;
+    (void)arg;
+    ui_remote_tools(&t);
+    if (!t.breaks_armed) {
+        put_line("NONE");
+        return;
+    }
+    put_u32(t.breaks);
+    put("\n");
+}
+
+// ARB:LOAD <n>, then ARB:DATA <hex> lines of up to 40 samples (two hex digits
+// each, 0..255), then ARB:END: the generator plays the uploaded waveform.
+static void cmd_arb_load(const remote_cmd_t *c, char *arg) {
+    uint32_t n;
+    (void)c;
+    if (!remote_parse_number(arg, 0, 0, &n)) {
+        put_line("ERR bad number");
+        return;
+    }
+    put_status(ui_remote_arb_begin((uint16_t)(n > 0xFFFFu ? 0xFFFFu : n)));
+}
+
+static int8_t hex_digit(char ch) {
+    if (ch >= '0' && ch <= '9') {
+        return (int8_t)(ch - '0');
+    }
+    ch = upper(ch);
+    if (ch >= 'A' && ch <= 'F') {
+        return (int8_t)(ch - 'A' + 10);
+    }
+    return -1;
+}
+
+static void cmd_arb_data(const remote_cmd_t *c, char *arg) {
+    enum { ARB_DATA_MAX = 40 };
+    uint8_t samples[ARB_DATA_MAX];
+    uint8_t n = 0;
+    (void)c;
+    while (arg[0] && arg[0] != ' ') {
+        int8_t hi = hex_digit(arg[0]);
+        int8_t lo = arg[1] ? hex_digit(arg[1]) : -1;
+        if (hi < 0 || lo < 0 || n >= ARB_DATA_MAX) {
+            put_line("ERR bad number");
+            return;
+        }
+        samples[n++] = (uint8_t)((hi << 4) | lo);
+        arg += 2;
+    }
+    if (!n) {
+        put_line("ERR bad number");
+        return;
+    }
+    put_status(ui_remote_arb_data(samples, n));
+}
+
+static void cmd_arb_end(const remote_cmd_t *c, char *arg) {
+    (void)c;
+    (void)arg;
+    put_status(ui_remote_arb_end());
+}
+
+// ARB:SAVE  "OK ARB_nn.CSV": the loaded waveform as a file on the drive.
+static void cmd_arb_save(const remote_cmd_t *c, char *arg) {
+    uint8_t index = 0;
+    ui_remote_status_t st;
+    char name[] = "OK ARB_00.CSV";
+    (void)c;
+    (void)arg;
+    st = ui_remote_arb_save(&index);
+    if (st != UI_REMOTE_OK) {
+        put_status(st);
+        return;
+    }
+    name[7] = (char)('0' + (index / 10u) % 10u);
+    name[8] = (char)('0' + index % 10u);
+    put_line(name);
+}
+
+// ARB?  "N=<samples> SRC=USB|FILE|NONE"
+static void cmd_arb_query(const remote_cmd_t *c, char *arg) {
+    ui_remote_arb_t a;
+    (void)c;
+    (void)arg;
+    ui_remote_arb(&a);
+    put("N=");
+    put_u32(a.count);
+    put(" SRC=");
+    put_line(!a.count ? "NONE" : (a.from_usb ? "USB" : "FILE"));
+}
+
 // GEN?  "WAVE=<w> FREQ=<hz> DUTY=<%> AMP=<v.v> OUT=ON|OFF SWEEP=<n> FM=<n>"
 static void cmd_gen_query(const remote_cmd_t *c, char *arg) {
     ui_remote_gen_t g;
@@ -716,7 +855,7 @@ static void remote_enter_bootloader(void) {
     (void)usb_cdc_flush();
     delay_ms(30);
     usb_msc_set_enabled(0);   // clean USB disconnect before the hand-over
-    delay_ms(20);
+    delay_ms(200);            // long enough for the host to register the detach
     fw_enter_bootloader();
 }
 #endif
@@ -756,12 +895,21 @@ static const remote_cmd_t commands[] = {
     {"MEAS:LOCK", cmd_meas_flag, UI_REMOTE_FLAG_LOCK},
     {"MEAS:STAT?", cmd_stats, 0},
     {"MEAS:STAT:RESET", cmd_stats_reset, 0},
+    {"MEAS:TOL", cmd_meas_tol, 0},
+    {"MEAS:TOL?", cmd_meas_tol_query, 0},
+    {"MEAS:ESERIES?", cmd_meas_eseries, 0},
+    {"MEAS:BREAKS?", cmd_meas_breaks, 0},
     {"GEN?", cmd_gen_query, 0},
     {"GEN:WAVE", cmd_gen_set, UI_REMOTE_GEN_WAVE},
     {"GEN:FREQ", cmd_gen_set, UI_REMOTE_GEN_FREQ},
     {"GEN:DUTY", cmd_gen_set, UI_REMOTE_GEN_DUTY},
     {"GEN:AMP", cmd_gen_set, UI_REMOTE_GEN_AMP},
     {"GEN:OUT", cmd_gen_set, UI_REMOTE_GEN_OUTPUT},
+    {"ARB:LOAD", cmd_arb_load, 0},
+    {"ARB:DATA", cmd_arb_data, 0},
+    {"ARB:END", cmd_arb_end, 0},
+    {"ARB:SAVE", cmd_arb_save, 0},
+    {"ARB?", cmd_arb_query, 0},
     {"SCOPE:RUN", cmd_scope_run, 1},
     {"SCOPE:STOP", cmd_scope_run, 0},
     {"SCOPE:RUN?", cmd_scope_run_query, 0},

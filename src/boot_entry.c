@@ -39,6 +39,10 @@ enum {
     CRM_CLKINT = 0x40021008u,
     CRM_APB2RST = 0x4002100Cu,
     CRM_APB1RST = 0x40021010u,
+    CRM_AHBEN = 0x40021014u,
+    CRM_APB2EN = 0x40021018u,
+    CRM_APB1EN = 0x4002101Cu,
+    CRM_AHBEN_RESET = 0x14u,                // SRAM and flash interface clocks, as after reset
     CRM_MISC1 = 0x40021030u,
     CRM_MISC3 = 0x40021054u,
     CRM_CTRL_HICKEN = 1u << 0,
@@ -124,6 +128,14 @@ BOOT_RAMFUNC static void boot_erase_app_and_enter(uint32_t page) {
         boot_wr(NVIC_ICPR + 4u * i, 0xFFFFFFFFu);
     }
     boot_wr(SCB_ICSR, (1u << 25) | (1u << 27));   // clear pending SysTick / PendSV
+
+    // Peripheral clocks gated as after power-on, except GPIOB (PB2 power latch).
+    // A still-clocked USB block comes out of its reset with the D+ pull-up on,
+    // so the host would see a device that does not answer before the
+    // bootloader has set USB up, and may not enumerate it once it does.
+    boot_wr(CRM_APB1EN, 0);
+    boot_wr(CRM_APB2EN, CRM_APB2_GPIOB);
+    boot_wr(CRM_AHBEN, CRM_AHBEN_RESET);
 
     // Peripherals: pulse the resets, keeping GPIOB so PB2 holds the power on.
     boot_wr(CRM_APB2RST, ~(uint32_t)CRM_APB2_GPIOB);

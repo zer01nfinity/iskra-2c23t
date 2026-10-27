@@ -125,6 +125,107 @@ uint8_t ui_remote_bode_read(uint32_t offset, uint8_t *dst, uint16_t len) {
     return 1;
 }
 
+// multimeter extras and ARB upload
+static ui_remote_tools_t tools = {.tol = "OFF"};
+static uint16_t tol_set = 0xFFFF;
+void ui_remote_tools(ui_remote_tools_t *out) { *out = tools; }
+ui_remote_status_t ui_remote_set_tolerance(uint16_t tenths_pct) {
+    if (tenths_pct != 0 && tenths_pct != 5 && tenths_pct != 50) return UI_REMOTE_E_RANGE;
+    tol_set = tenths_pct;
+    return UI_REMOTE_OK;
+}
+static uint16_t arb_expected, arb_got, arb_loaded;
+static uint8_t arb_buf[2048];
+ui_remote_status_t ui_remote_arb_begin(uint16_t count) {
+    if (count < 2 || count > 2048) return UI_REMOTE_E_RANGE;
+    arb_expected = count;
+    arb_got = 0;
+    return UI_REMOTE_OK;
+}
+ui_remote_status_t ui_remote_arb_data(const uint8_t *samples, uint16_t count) {
+    if (!arb_expected) return UI_REMOTE_E_STATE;
+    if (arb_got + count > arb_expected) { arb_expected = 0; return UI_REMOTE_E_RANGE; }
+    memcpy(arb_buf + arb_got, samples, count);
+    arb_got = (uint16_t)(arb_got + count);
+    return UI_REMOTE_OK;
+}
+ui_remote_status_t ui_remote_arb_end(void) {
+    if (!arb_expected) return UI_REMOTE_E_STATE;
+    if (arb_got != arb_expected) { arb_expected = 0; return UI_REMOTE_E_RANGE; }
+    arb_loaded = arb_got;
+    arb_expected = 0;
+    return UI_REMOTE_OK;
+}
+ui_remote_status_t ui_remote_arb_save(uint8_t *index) {
+    if (!arb_loaded) return UI_REMOTE_E_STATE;
+    *index = 7;
+    return UI_REMOTE_OK;
+}
+void ui_remote_arb(ui_remote_arb_t *out) {
+    out->count = arb_loaded;
+    out->from_usb = 1;
+    out->pending = arb_expected ? (uint16_t)(arb_expected - arb_got) : 0u;
+}
+
+static void test_meter_extras_and_arb(void) {
+    assert(!strcmp(run("MEAS:TOL 5"), "OK\n") && tol_set == 50);
+    assert(!strcmp(run("MEAS:TOL 0.5%"), "OK\n") && tol_set == 5);
+    assert(!strcmp(run("MEAS:TOL OFF"), "OK\n") && tol_set == 0);
+    assert(!strcmp(run("MEAS:TOL 3"), "ERR out of range\n"));
+    assert(!strcmp(run("MEAS:TOL much"), "ERR bad number\n"));
+    assert(!strcmp(run("MEAS:TOL?"), "TOL=OFF DEV=- SORT=NONE\n"));
+    strcpy(tools.tol, "5%");
+    tools.dev_valid = 1;
+    strcpy(tools.dev, "+0.66%");
+    tools.sort = 1;
+    assert(!strcmp(run("MEAS:TOL?"), "TOL=5% DEV=+0.66% SORT=PASS\n"));
+    assert(!strcmp(run("MEAS:ESERIES?"), "NONE\n"));
+    tools.eseries_valid = 1;
+    strcpy(tools.e24, "4.7k");
+    strcpy(tools.e96, "4.64k");
+    assert(!strcmp(run("MEAS:ESERIES?"), "E24=4.7k E96=4.64k\n"));
+    assert(!strcmp(run("MEAS:BREAKS?"), "NONE\n"));
+    tools.breaks_armed = 1;
+    tools.breaks = 3;
+    assert(!strcmp(run("MEAS:BREAKS?"), "3\n"));
+
+    assert(!strcmp(run("ARB?"), "N=0 SRC=NONE\n"));
+    assert(!strcmp(run("ARB:DATA 00FF"), "ERR not available now\n"));
+    assert(!strcmp(run("ARB:SAVE"), "ERR not available now\n"));
+    assert(!strcmp(run("ARB:LOAD 1"), "ERR out of range\n"));
+    assert(!strcmp(run("ARB:LOAD 4"), "OK\n"));
+    assert(!strcmp(run("ARB:DATA 00ff"), "OK\n"));
+    assert(!strcmp(run("ARB:DATA 0G"), "ERR bad number\n"));
+    assert(!strcmp(run("ARB:DATA 123"), "ERR bad number\n"));   // odd number of digits
+    assert(!strcmp(run("ARB:DATA 8040"), "OK\n"));
+    assert(arb_buf[0] == 0x00 && arb_buf[1] == 0xFF && arb_buf[2] == 0x80 && arb_buf[3] == 0x40);
+    assert(!strcmp(run("ARB:END"), "OK\n") && arb_loaded == 4);
+    assert(!strcmp(run("ARB?"), "N=4 SRC=USB\n"));
+    assert(!strcmp(run("ARB:SAVE"), "OK ARB_07.CSV\n"));
+    // more samples than announced, and a short upload
+    assert(!strcmp(run("ARB:LOAD 2"), "OK\n"));
+    assert(!strcmp(run("ARB:DATA 010203"), "ERR out of range\n"));
+    assert(!strcmp(run("ARB:END"), "ERR not available now\n"));
+    assert(!strcmp(run("ARB:LOAD 3"), "OK\n"));
+    assert(!strcmp(run("ARB:DATA 01"), "OK\n"));
+    assert(!strcmp(run("ARB:END"), "ERR out of range\n"));
+    // 40 samples is the most one line carries (and fits the 95-byte limit)
+    {
+        char line[96] = "ARB:DATA ";
+        for (int i = 0; i < 40; ++i) strcat(line, "7F");
+        assert(strlen(line) == 89);
+        assert(!strcmp(run("ARB:LOAD 41"), "OK\n"));
+        assert(!strcmp(run(line), "OK\n"));
+        strcat(line, "7F");   // 41 samples: over the per-line limit
+        assert(!strcmp(run(line), "ERR bad number\n"));
+    }
+    // back to the state the golden fixture describes
+    memset(&tools, 0, sizeof(tools));
+    strcpy(tools.tol, "OFF");
+    arb_loaded = 0;
+    arb_expected = 0;
+}
+
 static void check_block(const char *reply, uint32_t expect_len) {
     assert(reply[0] == '#');
     uint8_t digits = (uint8_t)(reply[1] - '0');
@@ -299,6 +400,7 @@ int main(void) {
     test_host_stops_reading();
     test_stream();
     test_log_and_blocks();
+    test_meter_extras_and_arb();
 
     assert(!strcmp(run("  *idn?  "), "OpenScope,F2C23T,HW4.0,v2026.10.1-u1\n"));
     assert(strstr(run("HELP"), "MEAS?") && strstr((const char *)out_buf, "\nOK\n"));

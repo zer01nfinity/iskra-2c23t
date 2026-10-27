@@ -41,6 +41,9 @@ uint8_t arb_file_index;
 static uint8_t arb_loaded;
 static uint16_t arb_sample_count;
 static uint8_t arb_samples[2048];
+static uint8_t arb_from_usb;          // the samples came over USB (ARB:LOAD), not from a file
+static uint16_t arb_upload_expected;  // samples announced by ARB:LOAD, 0 = no upload running
+static uint16_t arb_upload_count;
 static const uint8_t gen_wave_order[] = {
     SIGGEN_WAVE_SINE,
     SIGGEN_WAVE_SQUARE,
@@ -457,7 +460,7 @@ void gen_build_view(scr_gen_view_t *v) {
     v->arb_name = 0;
     v->arb_points = 0;
     if (wave == SIGGEN_WAVE_ARBITRARY) {
-        v->arb_name = arb_file_index < arb_file_count() ? arb_file_name(arb_file_index) : 0;
+        v->arb_name = arb_from_usb ? "USB" : (arb_file_index < arb_file_count() ? arb_file_name(arb_file_index) : 0);
         text_u32(arb_pts, arb_sample_count);
         v->arb_points = arb_pts;
     }
@@ -723,6 +726,7 @@ void gen_stop(void) {
 }
 
 void arb_load_waveform(void) {
+    arb_from_usb = 0;
     if (arb_file_index < arb_file_count()) {
         if (arb_load_file(arb_file_index, arb_samples, 2048)) {
             arb_sample_count = arb_file_sample_count(arb_file_index);
@@ -953,4 +957,122 @@ void gen_on_channel(uint8_t ch) {
 
 void gen_on_adjust(int8_t dir, uint8_t repeat) {
     (void)gen_adjust_current_value(dir, repeat);
+}
+
+
+// ---------------------------------------------------------------------------
+// Arbitrary waveform over USB: ARB:LOAD <n>, ARB:DATA <hex>..., ARB:END
+// (remote.c). The samples go straight into the ARB buffer; the generator
+// reloads the FPGA from it only at ARB:END.
+// ---------------------------------------------------------------------------
+
+ui_remote_status_t ui_remote_arb_begin(uint16_t count) {
+    if (bode_siggen_active) {
+        return UI_REMOTE_E_BUSY;
+    }
+    if (count < 2u || count > sizeof(arb_samples)) {
+        return UI_REMOTE_E_RANGE;
+    }
+    arb_upload_expected = count;
+    arb_upload_count = 0;
+    return UI_REMOTE_OK;
+}
+
+ui_remote_status_t ui_remote_arb_data(const uint8_t *samples, uint16_t count) {
+    if (!arb_upload_expected) {
+        return UI_REMOTE_E_STATE;
+    }
+    if (count > (uint16_t)(arb_upload_expected - arb_upload_count)) {
+        arb_upload_expected = 0;   // more than announced: the upload is dropped
+        return UI_REMOTE_E_RANGE;
+    }
+    for (uint16_t i = 0; i < count; ++i) {
+        arb_samples[arb_upload_count++] = samples[i];
+    }
+    return UI_REMOTE_OK;
+}
+
+ui_remote_status_t ui_remote_arb_end(void) {
+    if (!arb_upload_expected) {
+        return UI_REMOTE_E_STATE;
+    }
+    if (arb_upload_count != arb_upload_expected) {
+        arb_upload_expected = 0;
+        return UI_REMOTE_E_RANGE;
+    }
+    arb_upload_expected = 0;
+    if (bode_siggen_active) {
+        return UI_REMOTE_E_BUSY;
+    }
+    arb_sample_count = arb_upload_count;
+    arb_loaded = 1;
+    arb_from_usb = 1;
+    siggen_set_arb_waveform(arb_samples, arb_sample_count);
+    ui.gen_wave = SIGGEN_WAVE_ARBITRARY;
+    gen_normalize_param();
+    gen_prepare_state();
+    gen_apply();
+    if (ui.mode == UI_MODE_GEN && ui.overlay == UI_OVERLAY_NONE) {
+        ui_render_mode_content();
+    }
+    return UI_REMOTE_OK;
+}
+
+// One sample per line, 0..255, as the CSV reader on the drive expects.
+static uint8_t arb_csv_render(uint32_t offset, uint8_t *dst, uint16_t len) {
+    static uint32_t row_offset;
+    static uint16_t row;
+    char text[5];
+    uint8_t n;
+
+    if (offset < row_offset) {
+        row_offset = 0;
+        row = 0;
+    }
+    while (len) {
+        if (row >= arb_sample_count) {   // past the end: never asked for, but stay bounded
+            *dst++ = '\n';
+            --len;
+            continue;
+        }
+        text_u32(text, arb_samples[row]);
+        n = text_len(text);
+        text[n++] = '\n';
+        if (offset >= row_offset + n) {
+            row_offset += n;
+            ++row;
+            continue;
+        }
+        *dst++ = (uint8_t)text[offset - row_offset];
+        ++offset;
+        --len;
+    }
+    return 1;
+}
+
+static uint32_t arb_csv_size(void) {
+    uint32_t size = 0;
+    char text[4];
+    for (uint16_t i = 0; i < arb_sample_count; ++i) {
+        text_u32(text, arb_samples[i]);
+        size += (uint32_t)text_len(text) + 1u;
+    }
+    return size;
+}
+
+ui_remote_status_t ui_remote_arb_save(uint8_t *index) {
+    if (!arb_loaded || !arb_sample_count) {
+        return UI_REMOTE_E_STATE;
+    }
+    if (!usb_msc_store_file("ARB_", "CSV", arb_csv_size(), arb_csv_render)) {
+        return UI_REMOTE_E_STORAGE;
+    }
+    *index = usb_msc_saved_index();
+    return UI_REMOTE_OK;
+}
+
+void ui_remote_arb(ui_remote_arb_t *out) {
+    out->count = arb_loaded ? arb_sample_count : 0u;
+    out->from_usb = arb_from_usb;
+    out->pending = arb_upload_expected ? (uint16_t)(arb_upload_expected - arb_upload_count) : 0u;
 }

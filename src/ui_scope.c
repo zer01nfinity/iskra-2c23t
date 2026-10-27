@@ -446,11 +446,11 @@ uint8_t scope_append_text(char *out, uint8_t pos, uint8_t max_len, const char *t
 }
 
 uint16_t scope_visible_grid_height(void) {
-    return ui.chrome_visible ? 124u : 190u;
+    return 190u;
 }
 
 static int16_t scope_visible_grid_top_y(void) {
-    return ui.chrome_visible ? 55 : 28;
+    return 28;
 }
 
 int16_t scope_visible_grid_mid_y(void) {
@@ -458,9 +458,6 @@ int16_t scope_visible_grid_mid_y(void) {
 }
 
 int16_t scope_channel_base_center_for(uint8_t idx) {
-    if (ui.chrome_visible) {
-        return idx ? 111 : 91;
-    }
     return idx ? (int16_t)(28 + 190 / 2 + 28) : (int16_t)(28 + 190 / 2 - 28);
 }
 

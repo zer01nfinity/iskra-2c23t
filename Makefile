@@ -1,5 +1,5 @@
 PROJECT := f2c23t_hello
-VERSION ?= v2026.10.1-u8
+VERSION ?= v2026.10.1-u9
 BUILD_ROOT ?= build
 BUILD ?= $(BUILD_ROOT)
 DIST ?= dist
@@ -55,7 +55,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c src/text.c src/dmm_log.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c src/text.c src/dmm_log.c src/dmm_tools.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -77,14 +77,14 @@ HOST_TEST_LINK := -Wl,-dead_strip
 else
 HOST_TEST_LINK := -Wl,--gc-sections -lm
 endif
-UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c src/text.c src/dmm_log.c
+UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c src/text.c src/dmm_log.c src/dmm_tools.c
 UI_SOURCES := $(wildcard src/ui.c src/ui_*.c) src/ui_internal.h tests/ui_unity.h
 HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4 \
                   $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4 \
                   $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4 \
                   $(BUILD_ROOT)/tests/scope_window-old $(BUILD_ROOT)/tests/scope_window-hw4 \
                   $(BUILD_ROOT)/tests/scope_measurements-old $(BUILD_ROOT)/tests/scope_measurements-hw4 \
-                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter $(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4 $(BUILD_ROOT)/tests/boot_entry $(BUILD_ROOT)/tests/input $(BUILD_ROOT)/tests/dmm_log $(BUILD_ROOT)/tests/screenshot \
+                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter $(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4 $(BUILD_ROOT)/tests/boot_entry $(BUILD_ROOT)/tests/input $(BUILD_ROOT)/tests/dmm_log $(BUILD_ROOT)/tests/screenshot $(BUILD_ROOT)/tests/dmm_tools \
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
@@ -124,6 +124,7 @@ test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/input
 	$(BUILD_ROOT)/tests/dmm_log
 	$(BUILD_ROOT)/tests/screenshot
+	$(BUILD_ROOT)/tests/dmm_tools
 	$(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/hw4.def fpga/bitstream_hw4.bin $(BUILD_ROOT)/tests/lt.def fpga/bitstream_lt_hw4.bin
 	$(BUILD_ROOT)/tests/generator-old
 	$(BUILD_ROOT)/tests/generator-hw4
@@ -190,6 +191,10 @@ $(BUILD_ROOT)/tests/screenshot: tests/screenshot.c src/screenshot.c src/screensh
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
 
+$(BUILD_ROOT)/tests/dmm_tools: tests/dmm_tools.c src/dmm_tools.c src/dmm_tools.h src/text.c src/text.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
+
 $(BUILD_ROOT)/tests/meter: tests/meter.c src/meter.c src/meter.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
@@ -214,7 +219,7 @@ $(BUILD)/linker.ld: linker.ld
 # helpers whose speed does not matter. Drivers, the scope engine (ui_scope.c,
 # ui_scope_draw.c, ui_math.c), the UI core and
 # timing-sensitive code stay at -Os.
-SIZE_OPT_UNITS := ui_screens theme i18n meter remote text dmm_log settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
+SIZE_OPT_UNITS := ui_screens theme i18n meter remote text dmm_log dmm_tools settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
                   ui_persist ui_keys ui_views ui_export ui_remote ui_scope_ctl
 
 # -MMD -MP: rebuild objects when a header they include changes; Makefile:

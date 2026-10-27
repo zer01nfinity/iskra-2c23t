@@ -39,13 +39,7 @@ static void ui_draw_full_scene(void) {
         draw_generator();
         return;
     }
-    if (!ui.chrome_visible) {
-        draw_scope_immersive();
-        return;
-    }
-    draw_header();
-    draw_scope();
-    draw_softkeys();
+    draw_scope_immersive();
 }
 
 void ui_draw_mode_content_scene(void) {
@@ -70,23 +64,13 @@ static void ui_draw_dmm_reading_scene(void) {
 }
 
 static void ui_draw_battery_status_scene(void) {
-    if (ui.mode == UI_MODE_SCOPE) {
-        if (ui.chrome_visible) {
-            draw_battery_status_header();
-        } else {
-            draw_battery_status_overlay(RGB565(4, 8, 11));
-        }
-        return;
-    }
-    {
-        scr_status_t s = ui_build_status();
-        uint16_t accent = ui.mode == UI_MODE_GEN ? TH_ACCENT_GEN : TH_ACCENT_DMM;
-        const char *title = ui.mode == UI_MODE_GEN ? tr(STR_SIGNAL_GENERATOR) : tr(STR_MULTIMETER);
-        if (ui.chrome_visible) {
-            scr_header_status_only(&s);
-        } else {
-            scr_micro_status(&s, title, accent);
-        }
+    scr_status_t s = ui_build_status();
+    uint16_t accent = ui.mode == UI_MODE_GEN ? TH_ACCENT_GEN : TH_ACCENT_DMM;
+    const char *title = ui.mode == UI_MODE_GEN ? tr(STR_SIGNAL_GENERATOR) : tr(STR_MULTIMETER);
+    if (ui.chrome_visible || ui.mode == UI_MODE_SCOPE) {   // the scope always has the full header
+        scr_header_status_only(&s);
+    } else {
+        scr_micro_status(&s, title, accent);
     }
 }
 
@@ -139,11 +123,14 @@ static void ui_render_dispatch(void *ctx) {
         ui_draw_full_scene();
     }
     draw_scope_calibration_overlay();
-    if (!ui.chrome_visible && (ui.softkeys_ms || scope_any_menu_open())) {
+    // The scope has no separate chrome view: its softkeys show while a menu is
+    // open, for a moment after a key press, and until the chrome idle timeout.
+    if (ui.mode == UI_MODE_SCOPE ? (ui.chrome_visible || ui.softkeys_ms || scope_any_menu_open())
+                                 : (!ui.chrome_visible && (ui.softkeys_ms || scope_any_menu_open()))) {
         draw_softkeys();
     }
-    draw_fw_update_overlay((!ui.chrome_visible && ui.mode == UI_MODE_SCOPE) ? RGB565(4, 8, 11) : C_BG);
-    draw_screenshot_overlay((!ui.chrome_visible && ui.mode == UI_MODE_SCOPE) ? RGB565(4, 8, 11) : C_BG);
+    draw_fw_update_overlay(C_BG);
+    draw_screenshot_overlay(C_BG);
 }
 
 static void ui_render_job(ui_render_job_t job) {
@@ -152,7 +139,8 @@ static void ui_render_job(ui_render_job_t job) {
     lcd_render(ui_render_dispatch, 0);
     ui_last_render_ticks = load_counter_elapsed(start, load_counter_read());
     if (job == UI_RENDER_FULL || job == UI_RENDER_BATTERY ||
-        (!ui.chrome_visible && (job == UI_RENDER_MODE_CONTENT || job == UI_RENDER_SCOPE_FRAME))) {
+        ((!ui.chrome_visible || ui.mode == UI_MODE_SCOPE) &&
+         (job == UI_RENDER_MODE_CONTENT || job == UI_RENDER_SCOPE_FRAME))) {
         battery_snapshot_store();
     }
 }
@@ -415,6 +403,7 @@ void ui_dmm_measurement_updated(void) {
     ++ui_meter_seq;
     if (ui.mode == UI_MODE_DMM) {
         dmm_stats_update();
+        dmm_tools_update();
         if (ui.overlay != UI_OVERLAY_NONE) {
             return;
         }

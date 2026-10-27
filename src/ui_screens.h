@@ -60,6 +60,18 @@ typedef struct {
     uint8_t db_valid;        // AC voltage: dB readouts available
     const char *dbv;
     const char *dbu;
+    uint8_t dev_valid;       // REL on: deviation from the reference in %
+    const char *dev;         // "+1.23%"
+    const char *tol;         // sorting tolerance ("5%"), NULL when sorting is off
+    uint8_t sort;            // dmm_sort_t verdict against `tol`
+    uint8_t tol_hint;        // left/right change the tolerance (REL on)
+    uint8_t eseries_valid;   // resistance: nearest standard values
+    const char *e24;         // "4.7k"
+    const char *e96;         // "4.64k"
+    uint8_t band_count;      // E24 colour code, 0 when not drawable
+    const uint8_t *bands;    // RES_COLOR_* (dmm_tools.h)
+    uint8_t breaks_valid;    // continuity catcher armed (a short was seen)
+    uint16_t breaks;         // short -> open changes since the last reset
 } scr_dmm_view_t;
 
 typedef int16_t (*scr_wave_fn_t)(uint16_t point, uint16_t width, int16_t center, int16_t amp);

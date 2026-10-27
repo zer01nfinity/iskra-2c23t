@@ -32,6 +32,55 @@ def supports_u8(idn):
     return bool(idn) and idn["build"] >= (2026, 10, 1, 8)
 
 
+def supports_u9(idn):
+    """ARB:LOAD/DATA/END/SAVE, MEAS:TOL, MEAS:ESERIES?, MEAS:BREAKS?."""
+    return bool(idn) and idn["build"] >= (2026, 10, 1, 9)
+
+
+ARB_MAX_POINTS = 2048
+ARB_SAMPLES_PER_LINE = 40
+
+
+def arb_from_values(values, points=1024):
+    """Resample a waveform (any numbers) to `points` and scale min..max to 0..255."""
+    if len(values) < 2:
+        raise ValueError("need at least two samples")
+    if not 2 <= points <= ARB_MAX_POINTS:
+        raise ValueError(f"points must be 2..{ARB_MAX_POINTS}")
+    lo, hi = min(values), max(values)
+    span = (hi - lo) or 1.0
+    out = []
+    for i in range(points):
+        x = i * (len(values) - 1) / (points - 1)
+        k = min(int(x), len(values) - 2)
+        v = values[k] + (values[k + 1] - values[k]) * (x - k)
+        out.append(max(0, min(255, round((v - lo) / span * 255))))
+    return out
+
+
+def arb_values_from_csv(text):
+    """Last numeric column of each row: one-column lists or time,value pairs."""
+    values = []
+    for row in text.splitlines():
+        cells = [c.strip() for c in row.replace(";", ",").replace("\t", ",").split(",") if c.strip()]
+        try:
+            values.append(float(cells[-1]))
+        except (IndexError, ValueError):
+            continue   # header or comment
+    return values
+
+
+def arb_commands(samples):
+    """Protocol lines that upload `samples` (0..255): ARB:LOAD, ARB:DATA..., ARB:END."""
+    if not 2 <= len(samples) <= ARB_MAX_POINTS or any(not 0 <= v <= 255 for v in samples):
+        raise ValueError("2..2048 samples of 0..255")
+    lines = [f"ARB:LOAD {len(samples)}"]
+    for i in range(0, len(samples), ARB_SAMPLES_PER_LINE):
+        lines.append("ARB:DATA " + "".join(f"{v:02X}" for v in samples[i:i + ARB_SAMPLES_PER_LINE]))
+    lines.append("ARB:END")
+    return lines
+
+
 def _flags(s):
     return {"hold": "H" in s, "rel": "R" in s, "lock": "L" in s,
             "hazard": 2 if "D" in s else 1 if "W" in s else 0}

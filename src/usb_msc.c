@@ -181,6 +181,7 @@ static uint32_t raw_update_dir_byte_addr;
 static uint32_t raw_screenshot_clusters[SCREENSHOT_CLUSTER_COUNT];
 // Numbered file currently being stored (IMG_nn.BMP screenshots, WAV_nn.CSV waveforms).
 static char raw_file_prefix[4] = {'I', 'M', 'G', '_'};
+static uint8_t raw_saved_index;   // nn of the last XXX_nn file written
 static char raw_file_ext[3] = {'B', 'M', 'P'};
 static uint32_t raw_file_size = SCREENSHOT_FILE_SIZE;
 static usb_msc_render_fn_t raw_file_render;
@@ -1239,8 +1240,13 @@ static uint8_t raw_fat_save_latest_screenshot(void) {
         !raw_fat_write_screenshot_entry(&fat, dir_byte_addr, file_index)) {
         return 0;
     }
+    raw_saved_index = (uint8_t)file_index;
     msc_unit_attention = 1;
     return 1;
+}
+
+uint8_t usb_msc_saved_index(void) {
+    return raw_saved_index;
 }
 
 uint8_t usb_msc_store_screenshot(void) {
@@ -2284,6 +2290,7 @@ void usb_msc_set_enabled(uint8_t enabled) {
         return;
     }
 
+    REG32(USB_BASE + 0x60u) |= 2u;   // D+ pull-up off: the host sees the detach
     USB_CNTR = USB_CNTR_FRES | USB_CNTR_PDWN;
     USB_ISTR = 0;
     REG32(0xE000E180u) = 1u << 20; // USB_LP_CAN1_RX0 IRQ disable

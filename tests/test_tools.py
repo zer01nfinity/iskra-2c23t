@@ -10,8 +10,9 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 
 import openscope_link  # noqa: E402
 from openscope_link import Link, ProtocolError  # noqa: E402
-from openscope_proto import (bmp24, decode_rle565, parse_idn, parse_kv, parse_meas,  # noqa: E402
-                             parse_meas_all, supports_meas_all, supports_u8)
+from openscope_proto import (arb_commands, arb_from_values, arb_values_from_csv, bmp24,  # noqa: E402
+                             decode_rle565, parse_idn, parse_kv, parse_meas, parse_meas_all,
+                             supports_meas_all, supports_u8, supports_u9)
 
 IDN = "OpenScope,F2C23T,HW4.0,v2026.10.1-u7"
 
@@ -93,7 +94,28 @@ class ParserTests(unittest.TestCase):
         self.assertTrue(supports_meas_all(parse_idn(IDN)))
         self.assertFalse(supports_u8(parse_idn(IDN)))
         self.assertTrue(supports_u8(parse_idn("OpenScope,F2C23T,HW4.0,v2026.10.1-u8")))
+        self.assertFalse(supports_u9(parse_idn("OpenScope,F2C23T,HW4.0,v2026.10.1-u8")))
+        self.assertTrue(supports_u9(parse_idn("OpenScope,F2C23T,HW4.0,v2026.10.1-u9")))
         self.assertIsNone(parse_idn("Arduino Uno"))
+
+    def test_arb_upload_lines(self):
+        values = arb_values_from_csv("time,volts\n0,-1\n1,1\n2,-1\n")
+        self.assertEqual(values, [-1.0, 1.0, -1.0])
+        self.assertEqual(arb_values_from_csv("10\n20; x\n30\n"), [10.0, 30.0])
+        samples = arb_from_values(values, 5)
+        self.assertEqual(samples, [0, 128, 255, 128, 0])
+        lines = arb_commands(list(range(100)))
+        self.assertEqual(lines[0], "ARB:LOAD 100")
+        self.assertEqual(lines[-1], "ARB:END")
+        self.assertEqual(len(lines), 2 + 3)   # 40 + 40 + 20 samples
+        self.assertTrue(lines[1].startswith("ARB:DATA 000102"))
+        self.assertTrue(all(len(line) <= 95 for line in lines))
+        with self.assertRaises(ValueError):
+            arb_commands([0])
+        with self.assertRaises(ValueError):
+            arb_commands([0, 256])
+        with self.assertRaises(ValueError):
+            arb_from_values([1.0], 10)
 
     def test_rle_screenshot(self):
         # 2x2: a run of three red pixels, then one literal blue pixel

@@ -31,3 +31,27 @@ void lcd_utf8_align(uint16_t x, uint16_t y, uint16_t w, const font_t *font, cons
                     uint16_t fg, uint16_t bg, lcd_align_t align, uint8_t opaque) {
     (void)x; (void)y; (void)w; (void)font; (void)text; (void)fg; (void)bg; (void)align; (void)opaque;
 }
+void lcd_utf8_transparent(uint16_t x, uint16_t y, const font_t *font, const char *text, uint16_t fg) {
+    (void)x; (void)y; (void)font; (void)text; (void)fg;
+}
+uint16_t lcd_utf8_width(const font_t *font, const char *text) {
+    uint16_t n = 0;
+    (void)font;
+    while (text && text[n]) {
+        ++n;
+    }
+    return (uint16_t)(n * 7u);
+}
+
+// Theme widgets used directly by the oscilloscope screen.
+#include "../src/theme.h"
+void th_chip(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const char *label, const char *value,
+             uint16_t accent, th_chip_state_t state) {
+    (void)x; (void)y; (void)w; (void)h; (void)label; (void)value; (void)accent; (void)state;
+}
+void th_dialog(uint16_t x, uint16_t y, uint16_t w, uint16_t h, const char *title, uint16_t accent) {
+    (void)x; (void)y; (void)w; (void)h; (void)title; (void)accent;
+}
+void th_corner_ticks(uint16_t x, uint16_t y, uint16_t w, uint16_t h, uint16_t color, uint8_t len) {
+    (void)x; (void)y; (void)w; (void)h; (void)color; (void)len;
+}

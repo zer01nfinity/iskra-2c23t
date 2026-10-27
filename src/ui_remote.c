@@ -257,3 +257,31 @@ const char *ui_remote_version(void) {
 const char *ui_remote_hw(void) {
     return HW_TARGET_NAME;
 }
+
+void ui_remote_tools(ui_remote_tools_t *out) {
+    scr_dmm_view_t v;
+    dmm_build_view(&v);
+    out->tol_step = dmm_tol_step;
+    dmm_tol_format(dmm_tol_step, out->tol);
+    out->dev_valid = v.dev_valid;
+    text_copy(out->dev, v.dev_valid ? v.dev : "", sizeof(out->dev));
+    out->sort = v.sort;
+    out->eseries_valid = v.eseries_valid;
+    text_copy(out->e24, v.eseries_valid ? v.e24 : "", sizeof(out->e24));
+    text_copy(out->e96, v.eseries_valid ? v.e96 : "", sizeof(out->e96));
+    out->breaks_armed = v.breaks_valid;
+    out->breaks = v.breaks;
+}
+
+ui_remote_status_t ui_remote_set_tolerance(uint16_t tenths_pct) {
+    for (uint8_t step = 0; step < DMM_TOL_COUNT; ++step) {
+        if (dmm_tol_centi_pct(step) == (uint32_t)tenths_pct * 10u) {
+            dmm_tol_set_step(step);
+            if (ui.mode == UI_MODE_DMM && ui.overlay == UI_OVERLAY_NONE) {
+                ui_render_local_change();
+            }
+            return UI_REMOTE_OK;
+        }
+    }
+    return UI_REMOTE_E_RANGE;
+}

@@ -124,5 +124,35 @@ ui_remote_status_t ui_remote_log_stop(void);                    // saves LOG_nn.
 // Bode results as CSV; 0 when no point was measured.
 uint8_t ui_remote_bode_begin(uint32_t *size);
 uint8_t ui_remote_bode_read(uint32_t offset, uint8_t *dst, uint16_t len);
+// Multimeter extras: deviation from REL, sorting, standard values, breaks.
+typedef struct {
+    uint8_t tol_step;       // 0 = sorting off
+    char tol[6];            // "5%" / "OFF"
+    uint8_t dev_valid;
+    char dev[10];           // "+1.23%"
+    uint8_t sort;           // 0 none, 1 pass, 2 low, 3 high
+    uint8_t eseries_valid;
+    char e24[8];
+    char e96[8];
+    uint8_t breaks_armed;
+    uint16_t breaks;
+} ui_remote_tools_t;
+
+void ui_remote_tools(ui_remote_tools_t *out);
+// Sorting tolerance in tenths of a percent: 0 (off), 5, 10, 20, 50, 100, 200.
+ui_remote_status_t ui_remote_set_tolerance(uint16_t tenths_pct);
+
+// Arbitrary waveform upload: ARB:LOAD <n>, ARB:DATA <hex>..., ARB:END.
+typedef struct {
+    uint16_t count;         // samples of the loaded waveform, 0 none
+    uint8_t from_usb;       // uploaded over USB rather than read from a CSV file
+    uint16_t pending;       // samples still expected by an upload in progress
+} ui_remote_arb_t;
+
+ui_remote_status_t ui_remote_arb_begin(uint16_t count);
+ui_remote_status_t ui_remote_arb_data(const uint8_t *samples, uint16_t count);
+ui_remote_status_t ui_remote_arb_end(void);     // the generator switches to the uploaded waveform
+ui_remote_status_t ui_remote_arb_save(uint8_t *index);   // ARB_nn.CSV on the drive
+void ui_remote_arb(ui_remote_arb_t *out);
 const char *ui_remote_version(void);
 const char *ui_remote_hw(void);

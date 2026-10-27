@@ -72,17 +72,45 @@ static void math_menu_step_selected(int8_t dir) {
     }
 }
 
-// Menu text: the 5x7 scope font in English (unchanged layout), the 7x13
-// UTF-8 font for the other languages. `y` is the top of the 14 px row.
+// Menu text in the theme font; `y` is the top of the 14 px row.
 static void menu_text(uint16_t x, uint16_t y, const char *text, uint16_t fg, uint16_t bg) {
-    if (i18n_language() == LANG_EN) {
-        lcd_text(x, (uint16_t)(y + 3u), text, fg, bg, 1);
-    } else {
-        lcd_utf8(x, y, &font_s, text, fg, bg);
+    lcd_utf8(x, y, TH_FONT_LABEL, text, fg, bg);
+}
+
+static void plot_label_right(uint16_t right, uint16_t y, const char *text, uint16_t color) {
+    scope_label((uint16_t)(right - scope_label_width(text)), y, text, color);
+}
+
+// Four-digit field with an optional unit. While editing, the digit under the
+// cursor (or the unit, index 4) is drawn inverted.
+static void menu_digit_field(uint16_t x, uint16_t y, uint16_t value, const char *unit, uint8_t edit, uint16_t fg,
+                             uint16_t bg) {
+    static const uint16_t place[4] = {1000u, 100u, 10u, 1u};
+    uint16_t adv = lcd_utf8_width(TH_FONT_LABEL, "0");
+    char d[2] = {0, 0};
+
+    for (uint8_t i = 0; i < 4u; ++i) {
+        uint8_t sel = (uint8_t)(edit && ui_edit_digit_index == i);
+        d[0] = (char)('0' + (value / place[i]) % 10u);
+        if (sel) {
+            lcd_rect(x, y, adv, 14, TH_TEXT);
+        }
+        lcd_utf8(x, y, TH_FONT_LABEL, d, sel ? TH_BG_DEEP : fg, sel ? TH_TEXT : bg);
+        x = (uint16_t)(x + adv);
+    }
+    if (unit) {
+        uint8_t sel = (uint8_t)(edit && ui_edit_digit_index == 4u);
+        uint16_t w = lcd_utf8_width(TH_FONT_LABEL, unit);
+        x = (uint16_t)(x + 4u);
+        if (sel) {
+            lcd_rect((uint16_t)(x - 1u), y, (uint16_t)(w + 2u), 14, TH_TEXT);
+        }
+        lcd_utf8(x, y, TH_FONT_LABEL, unit, sel ? TH_BG_DEEP : fg, sel ? TH_TEXT : bg);
     }
 }
 
 void ui_draw_math_menu(void) {
+    static const char *const freq_units[] = {"Hz", "kHz", "MHz"};
     if (!ui_math_menu_visible) {
         return;
     }
@@ -97,12 +125,11 @@ void ui_draw_math_menu(void) {
     const uint8_t *menu;
     uint8_t rows;
 
-    uint16_t box_x = 50;
-    uint16_t box_y = 60;
-    uint16_t box_w = 220;
+    uint16_t box_x = 46;
+    uint16_t box_y = 50;
+    uint16_t box_w = 228;
+    uint16_t value_x = (uint16_t)(box_x + 116u);
     uint16_t row_y;
-    uint16_t color_bg;
-    uint16_t color_fg;
 
     if (scope_fft_src == SCOPE_FFT_BODE) {
         menu = bode_menu_order;
@@ -112,167 +139,77 @@ void ui_draw_math_menu(void) {
         rows = sizeof(math_menu_order) / sizeof(math_menu_order[0]);
     }
 
-    uint16_t box_h = (uint16_t)(36u + rows * 18u);
-
-    // Draw menu background and frame
-    lcd_rect(box_x, box_y, box_w, box_h, RGB565(30, 30, 45));
-    lcd_frame(box_x, box_y, box_w, box_h, RGB565(255, 165, 0));
-
-    menu_text(box_x + 10, (uint16_t)(box_y + 5u), tr(STR_MM_TITLE), RGB565(255, 255, 255), RGB565(30, 30, 45));
-    lcd_rect(box_x + 10, box_y + 20, box_w - 20, 1, RGB565(100, 100, 100));
-
-    row_y = box_y + 26;
+    th_dialog(box_x, box_y, box_w, (uint16_t)(28u + rows * 18u), tr(STR_MM_TITLE), C_SCOPE);
+    row_y = (uint16_t)(box_y + 24u);
 
     for (uint8_t row = 0; row < rows; row++) {
         uint8_t item = menu[row];
+        uint8_t selected = scope_math_selected == row;
+        uint8_t edit = (uint8_t)(ui_edit_digit_active && selected);
+        uint8_t enabled = 1;
+        uint16_t color_bg = selected ? C_SCOPE : TH_PANEL;
+        uint16_t color_fg;
 
-        color_bg = (scope_math_selected == row) ? RGB565(0, 120, 240) : RGB565(30, 30, 45);
-        color_fg = RGB565(255, 255, 255);
+        if (item == MENU_ITEM_FFT_WINDOW || item == MENU_ITEM_FFT_DISPLAY) {
+            enabled = scope_fft_is_spectrum();
+        } else if (item == MENU_ITEM_MATH_OP) {
+            enabled = scope_math_mode != 0u;
+        }
+        color_fg = selected ? TH_BG_DEEP : (enabled ? TH_TEXT : TH_DIM);
 
-        lcd_rect(box_x + 8, row_y, box_w - 16, 14, color_bg);
+        lcd_rect((uint16_t)(box_x + 6u), (uint16_t)(row_y - 1u), (uint16_t)(box_w - 12u), 16, color_bg);
 
         switch (item) {
             case MENU_ITEM_PLOT:
                 menu_text(box_x + 12, row_y, tr(STR_MM_PLOT), color_fg, color_bg);
-                menu_text(box_x + 110, row_y, fft_status_text[scope_fft_src], color_fg, color_bg);
+                menu_text(value_x, row_y, fft_status_text[scope_fft_src], color_fg, color_bg);
                 break;
 
             case MENU_ITEM_FFT_WINDOW:
-                if (!scope_fft_is_spectrum()) color_fg = RGB565(120, 120, 120);
                 menu_text(box_x + 12, row_y, tr(STR_MM_FFT_WINDOW), color_fg, color_bg);
-                lcd_text(box_x + 110, row_y + 3, fft_window_text[scope_fft_window], color_fg, color_bg, 1);
+                menu_text(value_x, row_y, fft_window_text[scope_fft_window], color_fg, color_bg);
                 break;
 
             case MENU_ITEM_FFT_DISPLAY:
-                if (!scope_fft_is_spectrum()) color_fg = RGB565(120, 120, 120);
                 menu_text(box_x + 12, row_y, tr(STR_MM_FFT_DISPLAY), color_fg, color_bg);
-                menu_text(box_x + 110, row_y, fft_display_text[scope_fft_display], color_fg, color_bg);
+                menu_text(value_x, row_y, fft_display_text[scope_fft_display], color_fg, color_bg);
                 break;
 
             case MENU_ITEM_MATH_MODE:
                 menu_text(box_x + 12, row_y, tr(STR_MM_MATH), color_fg, color_bg);
-                menu_text(box_x + 110, row_y, math_status_text[scope_math_mode], color_fg, color_bg);
+                menu_text(value_x, row_y, math_status_text[scope_math_mode], color_fg, color_bg);
                 break;
 
             case MENU_ITEM_MATH_OP:
-                if (!scope_math_mode) color_fg = RGB565(120, 120, 120);
                 menu_text(box_x + 12, row_y, tr(STR_MM_OP), color_fg, color_bg);
-                lcd_text(box_x + 110, row_y + 3, math_op_text[scope_math_op], color_fg, color_bg, 1);
+                menu_text(value_x, row_y, math_op_text[scope_math_op], color_fg, color_bg);
                 break;
 
             case MENU_ITEM_HIDE_TRACES:
                 menu_text(box_x + 12, row_y, tr(STR_MM_HIDE), color_fg, color_bg);
-                menu_text(box_x + 110, row_y, hide_traces_text[scope_hide_traces], color_fg, color_bg);
+                menu_text(value_x, row_y, hide_traces_text[scope_hide_traces], color_fg, color_bg);
                 break;
 
             case MENU_ITEM_BODE_START:
                 menu_text(box_x + 12, row_y, tr(STR_MM_START), color_fg, color_bg);
-                {
-                    uint16_t bstart_display = (uint16_t)freq_clamp_display(bode_start_hz, bode_start_unit);
-                    char start_digits[5];
-                    start_digits[0] = (char)('0' + ((bstart_display / 1000u) % 10u));
-                    start_digits[1] = (char)('0' + ((bstart_display / 100u) % 10u));
-                    start_digits[2] = (char)('0' + ((bstart_display / 10u) % 10u));
-                    start_digits[3] = (char)('0' + (bstart_display % 10u));
-                    start_digits[4] = '\0';
-
-                    uint8_t bstart_edit = (uint8_t)(ui_edit_digit_active && scope_math_selected == row);
-                    if (bstart_edit) {
-                        for (uint8_t d = 0; d < 4u; ++d) {
-                            uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-                            char d_str[2] = { start_digits[d], '\0' };
-                            if (d == ui_edit_digit_index) {
-                                lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                                lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-                            } else {
-                                lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-                            }
-                        }
-                    } else {
-                        lcd_text(box_x + 110, row_y + 3, start_digits, color_fg, color_bg, 1);
-                    }
-                    {
-                        uint16_t ux = (uint16_t)(box_x + 110 + (4 * 6) + 2);
-                        uint8_t uselected = (uint8_t)(bstart_edit && ui_edit_digit_index == 4u);
-                        static const char * const bsun[] = {"Hz", "kHz", "MHz"};
-                        uint8_t bsun_idx = bode_start_unit < 3u ? bode_start_unit : 0;
-                        lcd_text(ux, row_y + 3, bsun[bsun_idx], uselected ? RGB565(0, 120, 240) : color_fg, uselected ? RGB565(255, 255, 255) : color_bg, 1);
-                        if (uselected) {
-                            lcd_rect(ux, (uint16_t)(row_y + 11), (uint16_t)(bsun_idx == 0u ? 10u : 16u), 2, RGB565(255, 255, 255));
-                        }
-                    }
-                }
+                menu_digit_field(value_x, row_y, (uint16_t)freq_clamp_display(bode_start_hz, bode_start_unit),
+                                 freq_units[bode_start_unit < 3u ? bode_start_unit : 0u], edit, color_fg, color_bg);
                 break;
 
             case MENU_ITEM_BODE_STOP:
                 menu_text(box_x + 12, row_y, tr(STR_MM_STOP), color_fg, color_bg);
-                {
-                    uint16_t bstop_display = (uint16_t)freq_clamp_display(bode_stop_hz, bode_stop_unit);
-                    char stop_digits[5];
-                    stop_digits[0] = (char)('0' + ((bstop_display / 1000u) % 10u));
-                    stop_digits[1] = (char)('0' + ((bstop_display / 100u) % 10u));
-                    stop_digits[2] = (char)('0' + ((bstop_display / 10u) % 10u));
-                    stop_digits[3] = (char)('0' + (bstop_display % 10u));
-                    stop_digits[4] = '\0';
-
-                    uint8_t bstop_edit = (uint8_t)(ui_edit_digit_active && scope_math_selected == row);
-                    if (bstop_edit) {
-                        for (uint8_t d = 0; d < 4u; ++d) {
-                            uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-                            char d_str[2] = { stop_digits[d], '\0' };
-                            if (d == ui_edit_digit_index) {
-                                lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                                lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-                            } else {
-                                lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-                            }
-                        }
-                    } else {
-                        lcd_text(box_x + 110, row_y + 3, stop_digits, color_fg, color_bg, 1);
-                    }
-                    {
-                        uint16_t ux = (uint16_t)(box_x + 110 + (4 * 6) + 2);
-                        uint8_t uselected = (uint8_t)(bstop_edit && ui_edit_digit_index == 4u);
-                        static const char * const bsun[] = {"Hz", "kHz", "MHz"};
-                        uint8_t bsun_idx = bode_stop_unit < 3u ? bode_stop_unit : 0;
-                        lcd_text(ux, row_y + 3, bsun[bsun_idx], uselected ? RGB565(0, 120, 240) : color_fg, uselected ? RGB565(255, 255, 255) : color_bg, 1);
-                        if (uselected) {
-                            lcd_rect(ux, (uint16_t)(row_y + 11), (uint16_t)(bsun_idx == 0u ? 10u : 16u), 2, RGB565(255, 255, 255));
-                        }
-                    }
-                }
+                menu_digit_field(value_x, row_y, (uint16_t)freq_clamp_display(bode_stop_hz, bode_stop_unit),
+                                 freq_units[bode_stop_unit < 3u ? bode_stop_unit : 0u], edit, color_fg, color_bg);
                 break;
 
             case MENU_ITEM_BODE_STEPS:
                 menu_text(box_x + 12, row_y, tr(STR_MM_STEPS), color_fg, color_bg);
-                {
-                    char steps_digits[5];
-                    steps_digits[0] = (char)('0' + ((bode_steps / 1000) % 10));
-                    steps_digits[1] = (char)('0' + ((bode_steps / 100) % 10));
-                    steps_digits[2] = (char)('0' + ((bode_steps / 10) % 10));
-                    steps_digits[3] = (char)('0' + (bode_steps % 10));
-                    steps_digits[4] = '\0';
-
-                    if (ui_edit_digit_active && scope_math_selected == row) {
-                        for (uint8_t d = 0; d < 4u; ++d) {
-                            uint16_t dx = (uint16_t)(box_x + 110 + (d * 6));
-                            char d_str[2] = { steps_digits[d], '\0' };
-                            if (d == ui_edit_digit_index) {
-                                lcd_rect(dx, (uint16_t)(row_y + 2), 6, 10, RGB565(255, 255, 255));
-                                lcd_text(dx, row_y + 3, d_str, RGB565(0, 120, 240), RGB565(255, 255, 255), 1);
-                            } else {
-                                lcd_text(dx, row_y + 3, d_str, color_fg, color_bg, 1);
-                            }
-                        }
-                    } else {
-                        lcd_text(box_x + 110, row_y + 3, steps_digits, color_fg, color_bg, 1);
-                    }
-                }
+                menu_digit_field(value_x, row_y, bode_steps, 0, edit, color_fg, color_bg);
                 break;
 
             case MENU_ITEM_BODE_SWEEP:
                 menu_text(box_x + 12, row_y, tr(STR_MM_SWEEP), color_fg, color_bg);
-                menu_text(box_x + 110, row_y, tr(bode_is_sweeping ? STR_MM_RUNNING : STR_MM_RESWEEP), color_fg, color_bg);
+                menu_text(value_x, row_y, tr(bode_is_sweeping ? STR_MM_RUNNING : STR_MM_RESWEEP), color_fg, color_bg);
                 break;
         }
         row_y += 18u;
@@ -385,24 +322,17 @@ void ui_draw_fft_spectrum(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
     float f_max_hz = sample_rate_hz / 2.0f;
     float hz_per_bin = sample_rate_hz / (float)FFT_SIZE;
 
-    uint16_t bar_color = RGB565(0, 180, 255);
-    uint16_t axis_color = RGB565(150, 150, 150);
-    uint16_t text_bg = RGB565(30, 30, 45);
+    uint16_t bar_color = TH_CYAN;
+    uint16_t axis_color = TH_LINE;
     uint16_t y_bottom = (uint16_t)(gy + gh - 2u);
     uint16_t y_axis_top = (uint16_t)(gy + 2u);
     char freq_label[12];
 
     lcd_line(gx, y_axis_top, (uint16_t)(gx + gw), y_axis_top, axis_color);
-    lcd_text(gx, (uint16_t)(y_axis_top + 4u), "0.0HZ", RGB565(180, 180, 180), text_bg, 1);
+    scope_label((uint16_t)(gx + 4u), (uint16_t)(y_axis_top + 3u), "0HZ", TH_MUTED);
 
     scope_format_frequency_reading(freq_label, (uint32_t)(f_max_hz + 0.5f));
-    uint16_t fw = lcd_text_width(freq_label, 1);
-    lcd_text(gx + gw > fw ? (uint16_t)(gx + gw - fw) : gx,
-             (uint16_t)(y_axis_top + 4u),
-             freq_label,
-             RGB565(180, 180, 180),
-             text_bg,
-             1);
+    plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(y_axis_top + 3u), freq_label, TH_MUTED);
 
     for (uint16_t i = 1u; i < num_bins; ++i) {
         uint16_t x_pos = (uint16_t)(gx + ((uint32_t)i * gw) / num_bins);
@@ -416,18 +346,8 @@ void ui_draw_fft_spectrum(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
     }
 
     scope_format_frequency_reading(freq_label, (uint32_t)((float)peak_bin * hz_per_bin + 0.5f));
-    lcd_text((uint16_t)(gx + gw / 2u - 30u),
-             (uint16_t)(y_axis_top + 4u),
-             "PK",
-             RGB565(255, 255, 0),
-             text_bg,
-             1);
-    lcd_text((uint16_t)(gx + gw / 2u - 12u),
-             (uint16_t)(y_axis_top + 4u),
-             freq_label,
-             RGB565(255, 255, 0),
-             text_bg,
-             1);
+    scope_label((uint16_t)(gx + gw / 2u - 34u), (uint16_t)(y_axis_top + 3u), "PK", TH_YELLOW);
+    scope_label((uint16_t)(gx + gw / 2u - 12u), (uint16_t)(y_axis_top + 3u), freq_label, TH_YELLOW);
 }
 
 float fast_ln(float x) {
@@ -841,10 +761,9 @@ void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
     uint16_t mag_h;
     uint16_t phase_y;
     uint16_t phase_h;
-    uint16_t axis_color = RGB565(150, 150, 150);
-    uint16_t text_bg = RGB565(30, 30, 45);
-    uint16_t mag_color = RGB565(0, 180, 255);
-    uint16_t phase_color = RGB565(255, 180, 40);
+    uint16_t axis_color = TH_LINE;
+    uint16_t mag_color = TH_CYAN;
+    uint16_t phase_color = TH_AMBER;
     uint8_t completed;
     uint8_t steps = bode_clamp_steps(bode_steps);
     char label[16];
@@ -874,23 +793,19 @@ void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
     uint16_t phase_center_y = (uint16_t)(phase_y + (phase_h / 2u));
     lcd_line(x_start, phase_center_y, x_end, phase_center_y, axis_color);
     lcd_line(x_start, (uint16_t)(phase_y + phase_h), x_end, (uint16_t)(phase_y + phase_h), axis_color);
-    lcd_text(gx, (uint16_t)(gy + 2u), "MAG", RGB565(180, 180, 180), text_bg, 1);
-    lcd_text((uint16_t)(gx + gw - 46u), (uint16_t)(gy + 2u), "+20DB", RGB565(140, 140, 140), text_bg, 1);
-    lcd_text((uint16_t)(gx + gw - 34u), (uint16_t)(mag_0db_y - 4u), "0DB", RGB565(140, 140, 140), text_bg, 1);
-    lcd_text(gx, (uint16_t)(gy + mag_h - 5u), "-60", RGB565(140, 140, 140), text_bg, 1);
-    lcd_text(gx, (uint16_t)(phase_y + 2u), "PHASE", RGB565(180, 180, 180), text_bg, 1);
-    lcd_text((uint16_t)(gx + gw - 40u), (uint16_t)(phase_y + 2u), "+180", RGB565(140, 140, 140), text_bg, 1);
-    lcd_text(gx, (uint16_t)(phase_center_y - 4u), "0", RGB565(140, 140, 140), text_bg, 1);
-    lcd_text(gx, (uint16_t)(phase_y + phase_h - 10u), "-180", RGB565(140, 140, 140), text_bg, 1);
+    scope_label((uint16_t)(gx + 4u), (uint16_t)(gy + 2u), "MAG", mag_color);
+    plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(gy + 2u), "+20DB", TH_MUTED);
+    plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(mag_0db_y + 2u), "0DB", TH_MUTED);
+    scope_label((uint16_t)(gx + 4u), (uint16_t)(gy + mag_h - 14u), "-60DB", TH_MUTED);
+    scope_label((uint16_t)(gx + 4u), (uint16_t)(phase_y + 2u), "PHASE", phase_color);
+    plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(phase_y + 2u), "+180", TH_MUTED);
+    scope_label((uint16_t)(gx + 4u), (uint16_t)(phase_center_y - 14u), "0", TH_MUTED);
+    scope_label((uint16_t)(gx + 4u), (uint16_t)(phase_y + phase_h - 14u), "-180", TH_MUTED);
 
     scope_format_frequency_reading(label, bode_start_hz);
-    lcd_text((uint16_t)(gx + 28u), (uint16_t)(gy + mag_h - 10u), label, RGB565(180, 180, 180), text_bg, 1);
+    scope_label((uint16_t)(gx + 54u), (uint16_t)(gy + mag_h - 14u), label, TH_MUTED);
     scope_format_frequency_reading(label, bode_stop_hz);
-    lcd_text((uint16_t)(gx + gw - 56u), (uint16_t)(gy + mag_h - 10u), label, RGB565(180, 180, 180), text_bg, 1);
-    // scope_format_frequency_reading(label, bode_start_hz);
-    // lcd_text((uint16_t)(gx + 28u), (uint16_t)(phase_y + phase_h - 10u), label, RGB565(180, 180, 180), text_bg, 1);
-    // scope_format_frequency_reading(label, bode_stop_hz);
-    // lcd_text((uint16_t)(gx + gw - 56u), (uint16_t)(phase_y + phase_h - 10u), label, RGB565(180, 180, 180), text_bg, 1);
+    plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(gy + mag_h - 14u), label, TH_MUTED);
 
     for (i = 1; i < completed; ++i) {
         uint16_t x0 = (uint16_t)(gx + ((uint32_t)(i - 1u) * gw) / (uint32_t)(steps - 1u));
@@ -917,11 +832,12 @@ void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
             text_u32(step_total, (uint32_t)steps);
             text_append(progress, step_total, sizeof(progress));
         }
-        lcd_text((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 12u), progress, RGB565(255, 255, 0), text_bg, 1);
+        scope_label((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 16u), progress, TH_YELLOW);
         scope_format_frequency_reading(label, bode_step_freq_hz);
-        lcd_text((uint16_t)(gx + gw - 72u), (uint16_t)(gy + gh - 12u), label, RGB565(255, 255, 0), text_bg, 1);
+        plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(gy + gh - 16u), label, TH_YELLOW);
     } else if (completed > 0u) {
-        menu_text((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 15u), tr(STR_BODE_DONE), RGB565(180, 220, 180), text_bg);
+        lcd_utf8_transparent((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 16u), TH_FONT_LABEL, tr(STR_BODE_DONE),
+                             TH_GREEN);
     }
 }
 

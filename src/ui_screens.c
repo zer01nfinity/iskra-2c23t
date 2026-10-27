@@ -2,6 +2,7 @@
 
 #include "text.h"
 
+#include "dmm_tools.h"
 #include "fw_update.h"
 #include "i18n.h"
 #include "meter.h"
@@ -348,6 +349,69 @@ static const str_id_t diode_names[] = {
     STR_DIODE_HIGH,
 };
 
+// Resistor colour code, RES_COLOR_* order (dmm_tools.h).
+static const uint16_t res_band_colors[] = {
+    RGB565(16, 16, 16),    RGB565(150, 75, 20),  RGB565(225, 35, 35),   RGB565(255, 140, 0),
+    RGB565(255, 220, 0),   RGB565(0, 170, 70),   RGB565(40, 100, 235),  RGB565(160, 70, 210),
+    RGB565(130, 130, 130), RGB565(250, 250, 250), RGB565(212, 175, 55), RGB565(192, 192, 192),
+};
+
+// Filled tag such as the continuity / sorting verdicts.
+static uint16_t dmm_filled_tag(uint16_t x, uint16_t y, const char *text, uint16_t color) {
+    uint16_t tw = th_tag_width(text);
+    lcd_rect(x, y, tw, 14, color);
+    lcd_utf8_align(x, (uint16_t)(y + 1u), tw, TH_FONT_LABEL, text, TH_BG_DEEP, color, LCD_ALIGN_CENTER, 0);
+    return tw;
+}
+
+static uint16_t dmm_sort_color(uint8_t sort) {
+    return sort == DMM_SORT_PASS ? TH_GREEN : TH_RED;
+}
+
+// REL on: "Δ +1.23%", the tolerance and the PASS / LOW / HIGH verdict.
+static void dmm_draw_deviation(const scr_dmm_view_t *v, uint16_t x, uint16_t y) {
+    char line[16];
+    text_copy(line, "\xCE\x94 ", sizeof(line));   // Δ
+    text_append(line, v->dev, sizeof(line));
+    lcd_utf8_transparent(x, y, TH_FONT_BOLD, line, TH_CYAN);
+    if (v->tol && v->sort != DMM_SORT_NONE) {
+        static const str_id_t verdicts[] = {STR_SORT_PASS, STR_SORT_PASS, STR_SORT_LOW, STR_SORT_HIGH};
+        char tol[10];
+        uint16_t tx = (uint16_t)(x + lcd_utf8_width(TH_FONT_BOLD, line) + 10u);
+        text_copy(tol, "\xC2\xB1", sizeof(tol));   // ±
+        text_append(tol, v->tol, sizeof(tol));
+        th_label(tx, (uint16_t)(y + 3u), tol, TH_MUTED);
+        tx = (uint16_t)(tx + lcd_utf8_width(TH_FONT_LABEL, tol) + 8u);
+        (void)dmm_filled_tag(tx, (uint16_t)(y + 2u), tr(verdicts[v->sort & 3u]), dmm_sort_color(v->sort));
+    }
+}
+
+// Resistance: nearest E24 / E96 values and the E24 colour bands.
+static void dmm_draw_eseries(const scr_dmm_view_t *v, uint16_t x, uint16_t y, uint16_t right) {
+    uint16_t cx = x;
+    th_label(cx, (uint16_t)(y + 3u), "E24", TH_DIM);
+    cx = (uint16_t)(cx + 26u);
+    lcd_utf8_transparent(cx, y, TH_FONT_BOLD, v->e24, TH_TEXT);
+    cx = (uint16_t)(cx + lcd_utf8_width(TH_FONT_BOLD, v->e24) + 14u);
+    th_label(cx, (uint16_t)(y + 3u), "E96", TH_DIM);
+    cx = (uint16_t)(cx + 26u);
+    lcd_utf8_transparent(cx, y, TH_FONT_BOLD, v->e96, TH_MUTED);
+    if (v->band_count >= 3u) {
+        enum { BODY_W = 58, BODY_H = 14, LEAD = 6 };
+        uint16_t bx = (uint16_t)(right - BODY_W - LEAD);
+        uint16_t by = (uint16_t)(y + 2u);
+        lcd_rect((uint16_t)(bx - LEAD), (uint16_t)(by + BODY_H / 2u), (uint16_t)(BODY_W + 2u * LEAD), 1, TH_MUTED);
+        lcd_rect(bx, by, BODY_W, BODY_H, RGB565(200, 175, 125));
+        lcd_rect((uint16_t)(bx + 1u), (uint16_t)(by - 1u), (uint16_t)(BODY_W - 2u), 1, RGB565(200, 175, 125));
+        lcd_rect((uint16_t)(bx + 1u), (uint16_t)(by + BODY_H), (uint16_t)(BODY_W - 2u), 1, RGB565(200, 175, 125));
+        for (uint8_t i = 0; i < v->band_count; ++i) {
+            uint8_t c = v->bands[i] < (uint8_t)(sizeof(res_band_colors) / sizeof(res_band_colors[0])) ? v->bands[i] : 0u;
+            uint16_t px = i + 1u == v->band_count ? (uint16_t)(bx + BODY_W - 11u) : (uint16_t)(bx + 8u + i * 9u);
+            lcd_rect(px, by, 5, BODY_H, res_band_colors[c]);
+        }
+    }
+}
+
 void scr_dmm_panel(const scr_dmm_view_t *v) {
     uint16_t py = dmm_panel_y(v);
     uint16_t ph = (uint16_t)(PANEL_BOTTOM - py);
@@ -372,6 +436,8 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
         value_color = TH_YELLOW;
     } else if (v->continuity) {
         value_color = TH_GREEN;
+    } else if (v->tol && v->sort != DMM_SORT_NONE) {
+        value_color = dmm_sort_color(v->sort);
     }
     if (v->hold) {
         value_color = TH_MUTED;
@@ -404,11 +470,15 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
             sx = (uint16_t)(sx + th_tag(sx, sy, tr(STR_HOLD), TH_RED, TH_PANEL) + 4u);
         }
         if (v->rel) {
-            char ref[24];
+            char ref[40];
             text_copy(ref, tr(STR_REL), sizeof(ref));
             if (v->rel_ref && v->rel_ref[0]) {
                 text_append(ref, " ", sizeof(ref));
                 text_append(ref, v->rel_ref, sizeof(ref));
+                if (unit[0] && text_is_numeric(v->rel_ref)) {
+                    text_append(ref, " ", sizeof(ref));
+                    text_append(ref, unit, sizeof(ref));
+                }
             }
             sx = (uint16_t)(sx + th_tag(sx, sy, ref, TH_CYAN, TH_PANEL) + 4u);
         }
@@ -435,8 +505,13 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
     }
     lcd_hline_dotted(x, (uint16_t)(value_y + 38u), (uint16_t)(right - x), TH_LINE_SOFT, 2);
 
-    // secondary information line: dB readouts, diode class, key hints
-    if (v->db_valid) {
+    // secondary information line: deviation / sorting, dB readouts, standard
+    // values, diode class, break counter, key hints
+    if (v->dev_valid) {
+        dmm_draw_deviation(v, x, info_y);
+    } else if (v->eseries_valid) {
+        dmm_draw_eseries(v, x, info_y, right);
+    } else if (v->db_valid) {
         char line[32];
         text_copy(line, "dBV ", sizeof(line));
         text_append(line, v->dbv, sizeof(line));
@@ -447,8 +522,21 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
         lcd_utf8_transparent(x, (uint16_t)(info_y + 2u), TH_FONT_LABEL, tr(diode_names[v->diode_class]),
                              v->diode_class == METER_DIODE_SHORT ? TH_GREEN : TH_CYAN);
     }
+    if (v->breaks_valid) {
+        char tag[20];
+        char n[11];
+        text_copy(tag, tr(STR_BREAKS), sizeof(tag));
+        text_append(tag, " ", sizeof(tag));
+        text_u32(n, v->breaks);
+        text_append(tag, n, sizeof(tag));
+        if (v->breaks) {
+            (void)dmm_filled_tag((uint16_t)(right - th_tag_width(tag)), (uint16_t)(info_y + 2u), tag, TH_RED);
+        } else {
+            (void)th_tag((uint16_t)(right - th_tag_width(tag)), (uint16_t)(info_y + 2u), tag, TH_MUTED, TH_PANEL);
+        }
+    }
     {
-        char hint[40];
+        char hint[64];
         hint[0] = 0;
         if (v->stats_valid) {
             char n[8];
@@ -477,9 +565,13 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
             text_append(hint, tr(STR_KEY_RANGE), sizeof(hint));
             text_append(hint, "  ", sizeof(hint));
         }
+        if (v->tol_hint) {
+            text_append(hint, tr(STR_KEY_TOL), sizeof(hint));
+            text_append(hint, "  ", sizeof(hint));
+        }
         text_append(hint, tr(STR_KEY_RESET), sizeof(hint));
-        lcd_utf8_align((uint16_t)(right - 200u), (uint16_t)(info_y + 18u), 200, TH_FONT_LABEL, hint, TH_DIM,
-                       TH_PANEL, LCD_ALIGN_RIGHT, 0);
+        lcd_utf8_align(x, (uint16_t)(info_y + 18u), (uint16_t)(right - x), TH_FONT_LABEL, hint, TH_DIM, TH_PANEL,
+                       LCD_ALIGN_RIGHT, 0);
     }
 
     // stats row (shown in the statistics unit)

@@ -33,6 +33,7 @@ void scope_hw_configure_channels(uint8_t tb, uint8_t r0, uint8_t r1, uint8_t dc0
 void scope_hw_arm(void) {}
 void scope_hw_set_offsets(uint16_t a, uint16_t b) { (void)a; (void)b; }
 uint8_t usb_msc_store_screenshot(void) { return 1; }
+uint8_t usb_msc_saved_index(void) { return 1; }
 uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render) {
     (void)prefix; (void)ext; (void)size; (void)render; return 1;
 }
@@ -54,13 +55,15 @@ const char *arb_file_name(uint8_t index) { (void)index; return ""; }
 // The multimeter reading shown in the scenes.
 static const char *dmm_text = "12.345";
 static const char *dmm_unit = "V";
+static int32_t dmm_fixed = 123450;
+static uint8_t dmm_short;
 uint8_t dmm_has_reading(void) { return 1; }
 uint8_t dmm_value_is_numeric(void) { return text_is_number(dmm_text); }
-int32_t dmm_value_milli_units(void) { return 12345; }
-int32_t dmm_value_fixed_units(void) { return 123450; }
+int32_t dmm_value_milli_units(void) { return dmm_fixed / 10; }
+int32_t dmm_value_fixed_units(void) { return dmm_fixed; }
 const char *dmm_value_text(void) { return dmm_text; }
 const char *dmm_value_text_honest(void) { return dmm_text; }
-uint8_t dmm_diode_continuity_active(void) { return 0; }
+uint8_t dmm_diode_continuity_active(void) { return dmm_short; }
 const char *dmm_unit_text(void) { return dmm_unit; }
 const char *dmm_status_text(void) { return ""; }
 uint8_t dmm_reading_is_real(void) { return 1; }
@@ -137,6 +140,49 @@ static void scenes(const char *suffix) {
     dmm_log_stop(&dmm_logger);
     ui.screenshot_overlay_ms = 0;
 
+    // resistance: nearest standard values and colour code
+    ui.dmm_mode = DMM_MODE_RES;
+    dmm_text = "4.683";
+    dmm_unit = "KOHM";
+    dmm_fixed = 46830;
+    dmm_stats_reset();
+    ui_render();
+    SHOT("dmm_eseries");
+    // sorting: REL on a good part, 5 % tolerance, then a part 7 % high
+    dmm_text = "4.700";
+    dmm_fixed = 47000;
+    dmm_toggle_relative();
+    dmm_tol_set_step(4);
+    dmm_text = "4.731";
+    dmm_fixed = 47310;
+    ui_dmm_measurement_updated();
+    ui_render();
+    SHOT("dmm_sort_pass");
+    dmm_text = "5.029";
+    dmm_fixed = 50290;
+    ui_dmm_measurement_updated();
+    ui_render();
+    SHOT("dmm_sort_fail");
+    dmm_toggle_relative();
+    dmm_tol_set_step(0);
+    // continuity catcher after two dropouts
+    ui.dmm_mode = DMM_MODE_DIODE;
+    dmm_apply_selected_mode();
+    dmm_text = "0.012";
+    dmm_unit = "KOHM";
+    dmm_fixed = 120;
+    for (int i = 0; i < 5; ++i) {
+        dmm_short = (uint8_t)(i != 1 && i != 3);
+        ui_dmm_measurement_updated();
+    }
+    ui_render();
+    SHOT("dmm_breaks");
+    dmm_short = 0;
+    dmm_text = "12.345";
+    dmm_unit = "V";
+    dmm_fixed = 123450;
+    ui.dmm_mode = DMM_MODE_DCV;
+
     // oscilloscope
     ui_switch_mode(UI_MODE_SCOPE);
     ui.running = 1;
@@ -144,9 +190,32 @@ static void scenes(const char *suffix) {
     scope_ch_enabled[0] = scope_ch_enabled[1] = 1;
     scope_hide_traces = 0;
     ui.scope_timebase = 12;
-    fill_scope(4.0, 60.0, 40.0);
+    fill_scope(40.0, 60.0, 40.0);
     ui_render();
     SHOT("scope");
+    ui.softkeys_ms = SOFTKEY_FLASH_MS;   // main parameter row, as after a key press
+    ui_render();
+    SHOT("scope_keys");
+    ui.softkeys_ms = 0;
+    ui_handle_keys(KEY_CH1);   // channel menu
+    ui_render();
+    SHOT("scope_ch_menu");
+    scope_clear_menus();
+    ui_handle_keys(KEY_F3);   // trigger menu
+    ui_render();
+    SHOT("scope_trig_menu");
+    scope_clear_menus();
+    ui_handle_keys(KEY_F4);   // measurement menu
+    ui_render();
+    SHOT("scope_meas_menu");
+    scope_clear_menus();
+    ui_handle_keys(KEY_F2);   // cursors
+    ui_render();
+    SHOT("scope_cursor_menu");
+    scope_clear_menus();
+    ui.scope_cursor_mode = 0;
+    ui.chrome_visible = 0;
+    ui_render();
     ui_handle_keys(KEY_CH1_LONG);   // MATH / Bode menu
     ui.chrome_visible = 0;
     ui_render();
@@ -191,6 +260,8 @@ static void scenes(const char *suffix) {
     // generator, menu, settings
     ui_switch_mode(UI_MODE_GEN);
     ui.chrome_visible = 1;
+    ui.gen_freq_hz = 1000;
+    gen_freq_sync_editor_unit();
     ui_render();
     SHOT("gen");
     ui.overlay = UI_OVERLAY_MODE_MENU;

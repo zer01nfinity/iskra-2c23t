@@ -56,6 +56,7 @@ static char stored_name[8];
 static char stored[40000];
 static unsigned stored_files;
 static uint8_t store_ok = 1;
+uint8_t usb_msc_saved_index(void) { return 1; }
 uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render) {
     if (!store_ok) return 0;
     assert(size < sizeof(stored));
@@ -379,6 +380,45 @@ static void test_data_logger(void) {
     assert(ui_remote_log_stop() == UI_REMOTE_OK);                 // already stopped
 }
 
+static void test_arb_upload(void) {
+    static const uint8_t first[3] = {0, 128, 255};
+    static const uint8_t last[1] = {7};
+    ui_remote_arb_t a;
+    uint8_t index = 0;
+
+    ui_switch_mode(UI_MODE_GEN);
+    assert(ui_remote_arb_data(first, 3) == UI_REMOTE_E_STATE);   // no ARB:LOAD yet
+    assert(ui_remote_arb_begin(1) == UI_REMOTE_E_RANGE);
+    assert(ui_remote_arb_begin(2049) == UI_REMOTE_E_RANGE);
+    assert(ui_remote_arb_begin(4) == UI_REMOTE_OK);
+    assert(ui_remote_arb_data(first, 3) == UI_REMOTE_OK);
+    ui_remote_arb(&a);
+    assert(a.pending == 1);
+    assert(ui_remote_arb_end() == UI_REMOTE_E_RANGE);            // one sample short: dropped
+    assert(ui_remote_arb_end() == UI_REMOTE_E_STATE);
+    assert(ui_remote_arb_begin(4) == UI_REMOTE_OK);
+    assert(ui_remote_arb_data(first, 3) == UI_REMOTE_OK);
+    assert(ui_remote_arb_data(first, 3) == UI_REMOTE_E_RANGE);  // more than announced
+    assert(ui_remote_arb_begin(4) == UI_REMOTE_OK);
+    assert(ui_remote_arb_data(first, 3) == UI_REMOTE_OK);
+    assert(ui_remote_arb_data(last, 1) == UI_REMOTE_OK);
+    assert(ui_remote_arb_end() == UI_REMOTE_OK);
+    assert(ui.gen_wave == SIGGEN_WAVE_ARBITRARY && arb_sample_count == 4);
+    ui_remote_arb(&a);
+    assert(a.count == 4 && a.from_usb && !a.pending);
+    {
+        uint16_t n;
+        const uint8_t *w = siggen_get_arb_waveform(&n);
+        assert(n == 4 && w[1] == 128 && w[3] == 7);
+    }
+    stored_files = 0;
+    assert(ui_remote_arb_save(&index) == UI_REMOTE_OK && index == 1);
+    assert(stored_files == 1 && !strcmp(stored_name, "ARB_CSV") && !strcmp(stored, "0\n128\n255\n7\n"));
+    store_ok = 0;
+    assert(ui_remote_arb_save(&index) == UI_REMOTE_E_STORAGE);
+    store_ok = 1;
+}
+
 static void test_battery_warning(void) {
     setup();
     batt_pct = 9;
@@ -582,6 +622,7 @@ int main(void) {
     test_bode_ownership();
     test_bode_never_stalls();
     test_data_logger();
+    test_arb_upload();
     test_battery_warning();
     test_direct_mode_keys_leave_menus();
     test_screen_key_routing();

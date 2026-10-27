@@ -22,6 +22,8 @@ uint8_t usb_msc_store_screenshot(void);
 typedef uint8_t (*usb_msc_render_fn_t)(uint32_t offset, uint8_t *dst, uint16_t len);
 // Store a numbered file PPPPnn.EXT (e.g. "WAV_", "CSV") on the internal drive.
 uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render);
+// nn of the XXX_nn file the last successful usb_msc_store_file() wrote.
+uint8_t usb_msc_saved_index(void);
 boot_export_result_t usb_msc_export_bootloader(const char *version,
                                                boot_export_progress_fn_t progress);
 // ---- CDC ACM virtual serial port (composite with the mass-storage drive) ----
