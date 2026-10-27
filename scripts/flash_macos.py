@@ -254,47 +254,25 @@ def raw_write_phase(raw, firmware: Path, dest_name: str, mcopy: str):
 # ───────────────────────── main flow ─────────────────────────
 
 def request_bootloader_over_serial():
-    """If OpenScope v2026.10.1-u4+ is running, ask it to reboot into the bootloader."""
-    import glob, select, termios, tty
-    for path in sorted(glob.glob("/dev/cu.usbmodem*")):
-        try:
-            fd = os.open(path, os.O_RDWR | os.O_NOCTTY | os.O_NONBLOCK)
-        except OSError:
-            continue
-        try:
-            tty.setraw(fd)
-            termios.tcflush(fd, termios.TCIOFLUSH)
-            os.write(fd, b"\n*IDN?\n")
-            reply = b""
-            deadline = time.time() + 1.5
-            while time.time() < deadline and b"\n" not in reply.split(b"OpenScope", 1)[-1]:
-                r, _, _ = select.select([fd], [], [], 0.2)
-                if r:
-                    try:
-                        reply += os.read(fd, 256)
-                    except BlockingIOError:
-                        pass
-            if b"OpenScope" not in reply:
-                continue
-            os.write(fd, b"BOOTLOADER CONFIRM\n")
-            time.sleep(0.3)
-            try:
-                answer = os.read(fd, 256)
-            except OSError:
-                answer = b""
-            if b"ERR" in answer:
-                print("  firmware does not support BOOTLOADER yet - use MENU + Power")
-                return False
-            print(f"  asked OpenScope on {path} to reboot into the bootloader")
-            return True
-        except OSError:
-            continue
-        finally:
-            try:
-                os.close(fd)
-            except OSError:
-                pass
-    return False
+    """If OpenScope v2026.10.1-u4+ is running, ask it to enter the bootloader.
+    True: confirmed; None: the meter refused (older firmware); False: no meter.
+    Only OpenScope's own serial port is opened."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+    from openscope_link import connect
+    link = connect(quiet=True)
+    if not link:
+        return False
+    try:
+        reply = link.cmd("BOOTLOADER CONFIRM", timeout=2.0)
+    except (OSError, TimeoutError):
+        return False
+    finally:
+        link.close()
+    if reply.startswith("OK"):
+        print(f"  OpenScope on {link.port.path} is entering the bootloader")
+        return True
+    print(f"  the meter declined ({reply}) - hold MENU and press Power instead")
+    return None
 
 
 def wait_for_iap(timeout_s, ask_over_serial):
@@ -308,7 +286,7 @@ def wait_for_iap(timeout_s, ask_over_serial):
         if iap:
             return iap
         if ask_over_serial and not asked:
-            asked = request_bootloader_over_serial()
+            asked = request_bootloader_over_serial() is not False   # ask a meter once
         if not announced:
             describe_status()
             print(f"  waiting up to {timeout_s}s for the '{IAP_LABEL}' volume…")

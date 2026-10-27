@@ -88,9 +88,18 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-desktop check
 
 all: $(BUILD)/$(PROJECT).bin
+
+# Everything: firmware host tests, host tools, desktop app.
+check: test test-tools test-desktop
+
+test-tools:
+	python3 -m unittest tests/test_tools.py
+
+test-desktop:
+	cd apps/desktop && npm test
 
 test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/bootloader-old

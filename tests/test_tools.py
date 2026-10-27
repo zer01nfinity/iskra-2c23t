@@ -1,0 +1,165 @@
+"""Host tools (tools/openscope_link.py, tools/openscope_proto.py) against a
+scripted port and the protocol golden replies. Run: make test-tools."""
+import os
+import sys
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+
+import openscope_link  # noqa: E402
+from openscope_link import Link, ProtocolError  # noqa: E402
+from openscope_proto import parse_idn, parse_kv, parse_meas, parse_meas_all, supports_meas_all  # noqa: E402
+
+IDN = "OpenScope,F2C23T,HW4.0,v2026.10.1-u7"
+
+
+def fixture():
+    out = {}
+    with open(os.path.join(ROOT, "tests", "fixtures", "remote_replies.txt"), encoding="utf-8") as f:
+        for line in f:
+            line = line.rstrip("\n")
+            if line and not line.startswith("#"):
+                cmd, reply = line.split("\t")
+                out[cmd] = reply
+    return out
+
+
+class FakePort:
+    """Replies via `respond(line) -> bytes`; `pending` holds stale input."""
+
+    path = "/dev/cu.usbmodemOS02102"
+
+    def __init__(self, respond, pending=b""):
+        self.respond = respond
+        self.inbox = [pending] if pending else []
+        self.sent = []
+        self.closed = False
+        self.rx = b""
+
+    def write(self, data):
+        self.rx += data
+        while b"\n" in self.rx:
+            line, self.rx = self.rx.split(b"\n", 1)
+            line = line.decode()
+            if not line:
+                continue
+            self.sent.append(line)
+            reply = self.respond(line)
+            if reply:
+                self.inbox.append(reply if isinstance(reply, bytes) else reply.encode())
+
+    def read(self, timeout):
+        return self.inbox.pop(0) if self.inbox else b""
+
+    def close(self):
+        self.closed = True
+
+
+def device(line):
+    if line == "*IDN?":
+        return IDN + "\n"
+    if line == "SCREENSHOT?":
+        payload = bytes(range(256)) * 4
+        return b"#41024" + payload + b"\n"
+    if line == "WAVE?":
+        return "ERR no captured frame (open the scope screen)\n"
+    return line.lower() + "\n"
+
+
+class ParserTests(unittest.TestCase):
+    def test_golden_replies(self):
+        f = fixture()
+        self.assertEqual(parse_idn(f["*IDN?"])["build"], (2026, 10, 1, 1))
+        r = parse_meas_all(f["MEAS:ALL?"])
+        self.assertEqual((r["value"], r["unit"], r["mode"], r["dmm"]), ("12.345", "V", "ACV", True))
+        self.assertEqual(r["flags"], {"hold": False, "rel": True, "lock": True, "hazard": 2})
+        self.assertEqual(r["stats"]["count"], 42)
+        m = parse_meas(f["MEAS?"])
+        self.assertEqual((m["value"], m["unit"], m["mode"]), ("12.345", "V", "ACV"))
+        self.assertEqual(parse_kv(f["GEN?"])["FREQ"], "1000")
+        self.assertEqual(parse_kv(f["SYS?"])["BATT"], "3950")
+        self.assertIsNone(parse_meas_all(f["MEAS:MODE CONT"]))
+
+    def test_meas_without_unit_keeps_columns(self):
+        m = parse_meas("OPEN DCV HOLD")   # was logged as unit=DCV, mode=HOLD
+        self.assertEqual((m["value"], m["unit"], m["mode"]), ("OPEN", "", "DCV"))
+        self.assertTrue(m["flags"]["hold"])
+
+    def test_version_gate(self):
+        self.assertFalse(supports_meas_all(parse_idn("OpenScope,F2C23T,HW4.0,v2026.10.1-u2")))
+        self.assertTrue(supports_meas_all(parse_idn(IDN)))
+        self.assertIsNone(parse_idn("Arduino Uno"))
+
+
+class LinkTests(unittest.TestCase):
+    def link(self, respond=device, pending=b""):
+        link = Link(FakePort(respond, pending))
+        link.drain = lambda *a, **k: None   # the fake has no real timing
+        return link
+
+    def test_resync_skips_stale_lines(self):
+        link = self.link(pending=b"stale\nMEAS:ALL?\n")
+        link.buf = b"left over\n"
+        self.assertEqual(link.cmd("SCREEN?"), "screen?")
+        self.assertEqual(link.idn["hw"], "HW4.0")
+
+    def test_block_and_error_instead_of_block(self):
+        link = self.link()
+        data = link.block("SCREENSHOT?")
+        self.assertEqual(len(data), 1024)
+        self.assertEqual(data[:3], bytes([0, 1, 2]))
+        with self.assertRaises(ProtocolError) as cm:
+            link.block("WAVE?")
+        self.assertTrue(str(cm.exception).startswith("ERR no captured frame"))
+        self.assertEqual(link.cmd("X"), "x")   # still in step
+
+    def test_malformed_block_header_forces_resync(self):
+        link = self.link(lambda l: IDN + "\n" if l == "*IDN?" else b"#x12\n")
+        with self.assertRaises(ProtocolError):
+            link.block("SCREENSHOT?")
+        self.assertTrue(link.needs_resync)
+
+    def test_timeout_then_resync(self):
+        answers = {"SLOW": None}
+        link = self.link(lambda l: IDN + "\n" if l == "*IDN?" else answers.get(l, l + "\n"))
+        link.cmd("A")
+        with mock.patch("openscope_link.DEFAULT_TIMEOUT", 0.05):
+            with self.assertRaises(TimeoutError):
+                link.cmd("SLOW", timeout=0.05)
+        self.assertTrue(link.needs_resync)
+        self.assertEqual(link.cmd("B"), "B")
+        self.assertEqual(link.port.sent.count("*IDN?"), 2)
+
+    def test_command_must_be_one_line(self):
+        link = self.link()
+        for bad in ("", "A\nB", "X" * 96):
+            with self.assertRaises(ValueError):
+                link.cmd(bad)
+
+
+class PortSelectionTests(unittest.TestCase):
+    def test_macos_only_openscope_ports(self):
+        with mock.patch.object(openscope_link.sys, "platform", "darwin"), \
+                mock.patch.object(openscope_link.glob, "glob", lambda pat: ["/dev/cu.usbmodemOS02102"]
+                                  if pat == "/dev/cu.usbmodemOS0*" else ["/dev/cu.usbmodem1101"]):
+            self.assertEqual(openscope_link.candidate_ports(), ["/dev/cu.usbmodemOS02102"])
+
+    def test_connect_closes_ports_that_do_not_answer(self):
+        opened = []
+
+        class Silent(FakePort):
+            def __init__(self, path):
+                super().__init__(lambda l: None)
+                self.path = path
+                opened.append(self)
+
+        with mock.patch.object(openscope_link, "Port", Silent), \
+                mock.patch.object(openscope_link.Link, "drain", lambda self, *a, **k: None):
+            self.assertIsNone(openscope_link.connect("/dev/cu.usbmodemOS02102", quiet=True))
+        self.assertTrue(opened and all(p.closed for p in opened))
+
+
+if __name__ == "__main__":
+    unittest.main()

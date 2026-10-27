@@ -19,135 +19,27 @@ Examples:
     openscope.py shell            # interactive: type protocol commands (HELP)
 """
 import argparse
-import glob
 import os
 import sys
 import time
 
-DEFAULT_TIMEOUT = 3.0
-
-
-# ---------------------------------------------------------------------------
-# transport
-# ---------------------------------------------------------------------------
-
-class Port:
-    """Minimal serial port: termios on POSIX, pyserial elsewhere."""
-
-    def __init__(self, path):
-        self.path = path
-        self._buf = b""
-        if os.name == "posix":
-            import termios
-            import tty
-            self.fd = os.open(path, os.O_RDWR | os.O_NOCTTY)
-            tty.setraw(self.fd)
-            attrs = termios.tcgetattr(self.fd)
-            attrs[2] |= termios.CLOCAL | termios.CREAD
-            termios.tcsetattr(self.fd, termios.TCSANOW, attrs)
-            termios.tcflush(self.fd, termios.TCIOFLUSH)
-            self.ser = None
-        else:
-            import serial  # pyserial
-            self.ser = serial.Serial(path, 115200, timeout=0.05)
-            self.fd = None
-
-    def close(self):
-        if self.fd is not None:
-            os.close(self.fd)
-        if self.ser is not None:
-            self.ser.close()
-
-    def write(self, data: bytes):
-        if self.fd is not None:
-            view = memoryview(data)
-            while view:
-                n = os.write(self.fd, view)
-                view = view[n:]
-        else:
-            self.ser.write(data)
-
-    def _fill(self, timeout):
-        if self.fd is not None:
-            import select
-            r, _, _ = select.select([self.fd], [], [], timeout)
-            if not r:
-                return False
-            chunk = os.read(self.fd, 65536)
-        else:
-            self.ser.timeout = timeout
-            chunk = self.ser.read(65536)
-        if not chunk:
-            return False
-        self._buf += chunk
-        return True
-
-    def read_exact(self, n, timeout=DEFAULT_TIMEOUT):
-        """Read n bytes; the timeout restarts whenever data keeps arriving."""
-        deadline = time.monotonic() + timeout
-        while len(self._buf) < n:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                raise TimeoutError(f"expected {n} bytes, got {len(self._buf)}")
-            if self._fill(min(left, 0.2)):
-                deadline = time.monotonic() + timeout
-        data, self._buf = self._buf[:n], self._buf[n:]
-        return data
-
-    def read_line(self, timeout=DEFAULT_TIMEOUT):
-        deadline = time.monotonic() + timeout
-        while b"\n" not in self._buf:
-            left = deadline - time.monotonic()
-            if left <= 0:
-                raise TimeoutError("no reply from the device")
-            self._fill(min(left, 0.2))
-        line, self._buf = self._buf.split(b"\n", 1)
-        return line.decode("utf-8", "replace").rstrip("\r")
-
-    def drain(self):
-        while self._fill(0.05):
-            pass
-        self._buf = b""
-
-
-def candidate_ports():
-    if sys.platform == "darwin":
-        return sorted(glob.glob("/dev/cu.usbmodem*"))
-    if sys.platform.startswith("linux"):
-        by_id = sorted(glob.glob("/dev/serial/by-id/*OpenScope*")) + sorted(glob.glob("/dev/serial/by-id/*F2C23T*"))
-        return by_id + sorted(glob.glob("/dev/ttyACM*"))
-    try:
-        from serial.tools import list_ports
-        return [p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x2E3C, 0x5720)]
-    except ImportError:
-        return []
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from openscope_link import ProtocolError, connect  # noqa: E402
+from openscope_proto import parse_meas, parse_meas_all, supports_meas_all  # noqa: E402
 
 
 class Scope:
-    def __init__(self, port_path=None):
-        paths = [port_path] if port_path else candidate_ports()
-        if not paths:
-            raise SystemExit("No OpenScope serial port found. Is the device on and running OpenScope "
-                             "v2026.10.1-u1 or newer?")
-        last_error = None
-        for path in paths:
-            try:
-                port = Port(path)
-                port.drain()
-                port.write(b"\n*IDN?\n")
-                for _ in range(3):
-                    line = port.read_line(1.5)
-                    if line.startswith("OpenScope"):
-                        self.port, self.idn = port, line
-                        return
-                port.close()
-            except (OSError, TimeoutError) as exc:
-                last_error = exc
-        raise SystemExit(f"Found serial ports {paths} but none answered as OpenScope ({last_error}).")
+    """CLI convenience on top of openscope_link.Link: exits with a message on errors."""
 
-    def cmd(self, text, timeout=DEFAULT_TIMEOUT):
-        self.port.write(text.encode() + b"\n")
-        return self.port.read_line(timeout)
+    def __init__(self, port_path=None):
+        self.link = connect(port_path)
+        if not self.link:
+            raise SystemExit("No OpenScope serial port found. Is the meter on and running OpenScope "
+                             "v2026.10.1-u1 or newer?")
+        self.idn = self.link.idn
+
+    def cmd(self, text, timeout=3.0):
+        return self.link.cmd(text, timeout)
 
     def ok(self, text):
         reply = self.cmd(text)
@@ -156,48 +48,63 @@ class Scope:
         return reply
 
     def block(self, text, timeout=30.0):
-        self.port.write(text.encode() + b"\n")
-        head = self.port.read_exact(1, timeout)
-        if head != b"#":
-            rest = self.port.read_line(timeout)
-            raise SystemExit(f"{text}: {(head + rest.encode()).decode(errors='replace')}")
-        ndigits = int(self.port.read_exact(1, timeout))
-        length = int(self.port.read_exact(ndigits, timeout))
-        data = self.port.read_exact(length, timeout)
-        self.port.read_exact(1, timeout)   # trailing newline
-        return data
+        try:
+            return self.link.block(text, timeout)
+        except ProtocolError as exc:
+            raise SystemExit(f"{text}: {exc}")
+
+    def close(self):
+        self.link.close()
 
 
 # ---------------------------------------------------------------------------
 # commands
 # ---------------------------------------------------------------------------
 
+def read_meter(s):
+    """One reading as (display line, parsed dict or None)."""
+    if supports_meas_all(s.idn):
+        r = parse_meas_all(s.cmd("MEAS:ALL?"))
+        if not r:
+            return "?", None
+        flags = " ".join(k.upper() for k in ("hold", "rel", "lock") if r["flags"][k])
+        text = f"{r['value'] or '----'} {r['unit']} {r['mode']} {flags}".split()
+        return " ".join(text) + ("" if r["dmm"] else "  (not on the DMM screen)"), r
+    line = s.cmd("MEAS?")
+    return line, parse_meas(line)
+
+
 def cmd_meas(s, args):
-    writer = None
+    writer = f = None
     if args.log:
         import csv
         new = not os.path.exists(args.log)
-        f = open(args.log, "a", newline="")
+        f = open(args.log, "a", newline="", encoding="utf-8")
         writer = csv.writer(f)
         if new:
-            writer.writerow(["time", "value", "unit", "mode", "flags"])
+            writer.writerow(["time", "value", "unit", "mode", "hold", "rel", "lock"])
     try:
         while True:
-            reply = s.cmd("MEAS?")
-            stamp = time.strftime("%H:%M:%S")
-            print(f"{stamp}  {reply}", flush=True)
-            if writer and reply != "NONE":
-                parts = reply.split()
-                value = parts[0]
-                unit = parts[1] if len(parts) > 2 else ""
-                mode = parts[2] if len(parts) > 2 else parts[1]
-                writer.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), value, unit, mode, " ".join(parts[3:])])
+            try:
+                text, r = read_meter(s)
+            except TimeoutError:
+                if args.watch is None:
+                    raise SystemExit("no reply from the device")
+                text, r = "(no reply, retrying)", None   # the link resynchronises itself
+            print(f"{time.strftime('%H:%M:%S')}  {text}", flush=True)
+            if writer and r and r["value"]:
+                fl = r["flags"]
+                writer.writerow([time.strftime("%Y-%m-%d %H:%M:%S"), r["value"], r["unit"], r["mode"],
+                                 int(fl["hold"]), int(fl["rel"]), int(fl["lock"])])
                 f.flush()
             if args.watch is None:
                 break
             time.sleep(args.watch)
     except KeyboardInterrupt:
         pass
+    finally:
+        if f:
+            f.close()
 
 
 def cmd_gen(s, args):
@@ -241,7 +148,7 @@ def cmd_wave(s, args):
 
 
 def cmd_shell(s, _args):
-    print(f"connected: {s.idn}  (type HELP, empty line or Ctrl-D to quit)")
+    print(f"connected: {s.idn['model']} {s.idn['hw']} {s.idn['version']}  (type HELP, empty line or Ctrl-D to quit)")
     while True:
         try:
             line = input("openscope> ").strip()
@@ -253,13 +160,15 @@ def cmd_shell(s, _args):
             data = s.block(line)
             print(f"<{len(data)} bytes; use the 'wave' or 'screenshot' commands to save>")
             continue
-        s.port.write(line.encode() + b"\n")
-        first = s.port.read_line()
-        print(first)
-        if line.upper() in ("HELP", "?"):
-            while first != "OK":
-                first = s.port.read_line()
-                print(first)
+        try:
+            if line.upper() in ("HELP", "?"):
+                print(s.cmd(line))
+                for more in s.link.lines_until("OK"):
+                    print(more)
+            else:
+                print(s.cmd(line))
+        except (TimeoutError, ValueError) as exc:
+            print(f"! {exc}")
 
 
 def main():
@@ -293,13 +202,14 @@ def main():
     p.add_argument("--long", action="store_true")
     p = sub.add_parser("raw", help="send one protocol command")
     p.add_argument("text", nargs="+")
+    sub.add_parser("sys", help="load, render time, battery")
     sub.add_parser("shell", help="interactive protocol shell")
     args = ap.parse_args()
 
     s = Scope(args.port)
     try:
         if args.command == "idn":
-            print(s.idn)
+            print(f"OpenScope,{s.idn['model']},{s.idn['hw']},{s.idn['version']}")
         elif args.command == "meas":
             cmd_meas(s, args)
         elif args.command == "mode":
@@ -319,12 +229,14 @@ def main():
             cmd_wave(s, args)
         elif args.command == "key":
             s.ok(f"KEY {args.name}" + (" LONG" if args.long else ""))
+        elif args.command == "sys":
+            print(s.cmd("SYS?"))
         elif args.command == "raw":
             print(s.cmd(" ".join(args.text)))
         elif args.command == "shell":
             cmd_shell(s, args)
     finally:
-        s.port.close()
+        s.close()
 
 
 if __name__ == "__main__":
