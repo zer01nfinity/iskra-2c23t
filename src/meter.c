@@ -66,10 +66,10 @@ uint8_t meter_text_decimals(const char *text) {
 }
 
 static int32_t div_round(int32_t value, int32_t divisor) {
-    if (value >= 0) {
-        return (value + divisor / 2) / divisor;
-    }
-    return -((-value + divisor / 2) / divisor);
+    // Work on the magnitude in 32-bit unsigned so INT32_MIN is fine too.
+    uint32_t mag = value < 0 ? 0u - (uint32_t)value : (uint32_t)value;
+    uint32_t q = (mag + (uint32_t)divisor / 2u) / (uint32_t)divisor;
+    return value < 0 ? -(int32_t)q : (int32_t)q;
 }
 
 uint8_t meter_convert(int32_t fixed, int8_t from_exp3, int8_t to_exp3, int32_t *out) {
@@ -103,11 +103,14 @@ void meter_format(int32_t fixed, uint8_t decimals, char out[12]) {
         decimals = 4u;
     }
     counts = div_round(fixed, pow10[4 - decimals]);
-    mag = counts < 0 ? (uint32_t)(-counts) : (uint32_t)counts;
+    mag = counts < 0 ? 0u - (uint32_t)counts : (uint32_t)counts;
+    if (mag > 99999999u) {
+        mag = 99999999u;   // saturate: sign + 8 digits + point + NUL fit in out[12]
+    }
     do {
         tmp[n++] = (char)('0' + mag % 10u);
         mag /= 10u;
-    } while (mag && n < 10u);
+    } while (mag);
     while (n <= decimals) {
         tmp[n++] = '0';
     }
@@ -306,36 +309,62 @@ void meter_format_db(int32_t centi_db, char out[12]) {
 
 // ---------------------------------------------------------------------------
 
-uint8_t meter_diode_class(int32_t fixed, const char *unit) {
+// Upper bound (mV) of METER_DIODE_SHORT .. METER_DIODE_LED; above is HIGH.
+static const uint16_t diode_bounds_mv[] = {100, 450, 950, 1400, 3600};
+
+static uint8_t diode_millivolts(int32_t fixed, const char *unit, int32_t *mv) {
     meter_unit_t u;
-    int32_t mv;
 
     if (!meter_unit_parse(unit, &u) || u.kind != METER_KIND_VOLT) {
-        return METER_DIODE_NONE;
+        return 0;
     }
-    if (!meter_convert(fixed, u.exp3, -1, &mv)) {
-        return METER_DIODE_HIGH;
+    if (!meter_convert(fixed, u.exp3, -1, mv)) {
+        *mv = 1000000;   // far above every class
+        return 1;
     }
-    mv /= METER_SCALE;   // whole millivolts
-    if (mv < 0) {
-        mv = -mv;
+    *mv /= METER_SCALE;   // whole millivolts
+    if (*mv < 0) {
+        *mv = -*mv;
     }
-    if (mv < 100) {
-        return METER_DIODE_SHORT;
-    }
-    if (mv < 450) {
-        return METER_DIODE_SCHOTTKY;
-    }
-    if (mv < 950) {
-        return METER_DIODE_SILICON;
-    }
-    if (mv < 1400) {
-        return METER_DIODE_DOUBLE;
-    }
-    if (mv < 3600) {
-        return METER_DIODE_LED;
+    return 1;
+}
+
+static uint8_t diode_class_of_mv(int32_t mv) {
+    uint8_t cls = METER_DIODE_SHORT;
+    for (uint8_t i = 0; i < (uint8_t)(sizeof(diode_bounds_mv) / sizeof(diode_bounds_mv[0])); ++i) {
+        if (mv < (int32_t)diode_bounds_mv[i]) {
+            return cls;
+        }
+        ++cls;
     }
     return METER_DIODE_HIGH;
+}
+
+uint8_t meter_diode_class(int32_t fixed, const char *unit) {
+    int32_t mv;
+    return diode_millivolts(fixed, unit, &mv) ? diode_class_of_mv(mv) : (uint8_t)METER_DIODE_NONE;
+}
+
+uint8_t meter_diode_class_hyst(uint8_t previous, int32_t fixed, const char *unit) {
+    int32_t mv;
+    uint8_t cls;
+
+    if (!diode_millivolts(fixed, unit, &mv)) {
+        return METER_DIODE_NONE;
+    }
+    cls = diode_class_of_mv(mv);
+    if (previous > METER_DIODE_NONE && cls != previous) {
+        // Stay in the previous class until the reading is clearly past the
+        // boundary, so a value sitting on 0.45 V does not flip every frame.
+        if (previous < METER_DIODE_HIGH && mv < (int32_t)diode_bounds_mv[previous - 1u] + METER_DIODE_HYST_MV &&
+            mv >= (previous > METER_DIODE_SHORT ? (int32_t)diode_bounds_mv[previous - 2u] - METER_DIODE_HYST_MV : 0)) {
+            return previous;
+        }
+        if (previous == METER_DIODE_HIGH && mv >= (int32_t)diode_bounds_mv[4] - METER_DIODE_HYST_MV) {
+            return previous;
+        }
+    }
+    return cls;
 }
 
 uint16_t meter_diode_tone_hz(uint8_t diode_class) {

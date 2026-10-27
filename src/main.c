@@ -122,7 +122,7 @@ static void dmm_beep_service(uint8_t elapsed_ms) {
         // middle, LED low. Continuity keeps the normal tone.
         {
             uint8_t cls = (dmm_value_is_numeric() && dmm_reading_is_real())
-                              ? meter_diode_class(dmm_value_fixed_units(), dmm_unit_text())
+                              ? meter_diode_class_hyst(diode_class_last, dmm_value_fixed_units(), dmm_unit_text())
                               : METER_DIODE_NONE;
             uint16_t tone = meter_diode_tone_hz(cls);
             if (cls != diode_class_last) {

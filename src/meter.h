@@ -85,5 +85,9 @@ typedef enum {
 } meter_diode_t;
 
 uint8_t meter_diode_class(int32_t fixed, const char *unit);
+// Same, but keeps `previous` while the reading is within METER_DIODE_HYST_MV
+// of the boundary it would cross (for the class chirp).
+enum { METER_DIODE_HYST_MV = 30 };
+uint8_t meter_diode_class_hyst(uint8_t previous, int32_t fixed, const char *unit);
 // Buzzer pitch for a diode class (Hz), 0 = silent.
 uint16_t meter_diode_tone_hz(uint8_t diode_class);

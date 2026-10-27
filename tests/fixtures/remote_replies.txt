@@ -1,0 +1,15 @@
+# Golden replies of the remote protocol (src/remote.c).
+# Format: <command><TAB><reply line without the trailing \n>
+# tests/remote.c checks the firmware against these (with its stub device);
+# the desktop app and tools/openscope.py parse the same lines in their tests.
+*IDN?	OpenScope,F2C23T,HW4.0,v2026.10.1-u1
+SCREEN?	DMM
+MEAS?	12.345 V ACV REL LOCK
+MEAS:RAW?	12.400 V
+MEAS:ALL?	12.345;V;ACV;RLD;1.000;1.500;2.000;V;42;DMM
+MEAS:STAT?	1.000 1.500 2.000 V 42
+MEAS:MODE?	ACV
+GEN?	WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0
+SCOPE:RUN?	0
+MEAS:MODE CONT	ERR unknown mode
+BOGUS	ERR unknown command, try HELP

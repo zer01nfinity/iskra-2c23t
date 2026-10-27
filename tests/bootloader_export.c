@@ -217,6 +217,26 @@ static void test_screenshot(void) {
     free(expected);
 }
 
+static void mark(raw_file_numbers_t *n, uint16_t i) {
+    n->used[i >> 3] = (uint8_t)(n->used[i >> 3] | (1u << (i & 7u)));
+    if (!n->have_max || i > n->max_index) { n->have_max = 1; n->max_index = i; }
+}
+
+// After IMG_99 the next number must be a free one, never a duplicate name.
+static void test_file_numbers(void) {
+    raw_file_numbers_t n = {{0}, 0, 0};
+    assert(raw_file_numbers_next(&n) == 1);
+    mark(&n, 1); mark(&n, 7);
+    assert(raw_file_numbers_next(&n) == 8);
+    mark(&n, 99);
+    assert(raw_file_numbers_next(&n) == 2);       // lowest gap once 99 exists
+    for (uint16_t i = 1; i <= 99; ++i) mark(&n, i);
+    assert(raw_file_numbers_next(&n) == 0);       // full: refuse instead of overwriting
+    raw_file_numbers_t only_zero = {{0}, 0, 0};
+    mark(&only_zero, 0);
+    assert(raw_file_numbers_next(&only_zero) == 1);
+}
+
 static void test_usb_descriptors(void) {
     // device: composite with IAD
     assert(usb_device_desc[0] == 18 && usb_device_desc[4] == 0xEF && usb_device_desc[5] == 0x02 &&
@@ -266,19 +286,22 @@ static void test_cdc_data_path(void) {
     usb_ready = 1;
     usb_configured = 1;
     cdc_configure_endpoints(1);
+    assert(!usb_cdc_connected());                 // no terminal yet
 
-    // OUT: bytes arrive in order and flow control pauses near a full ring
+    // OUT: bytes arrive in order; data alone marks the host active
     uint8_t pkt[64];
     for (int i = 0; i < 64; ++i) pkt[i] = (uint8_t)i;
     host_send_out(pkt, 64);
     host_send_out(pkt, 10);
+    assert(usb_cdc_connected());
     uint8_t got[300];
     uint16_t n = usb_cdc_read(got, sizeof(got));
     assert(n == 74 && got[0] == 0 && got[63] == 63 && got[64] == 0 && got[73] == 9);
-    for (int k = 0; k < 4; ++k) host_send_out(pkt, 64);   // 256 bytes into a 255-byte ring
+    // flow control: the endpoint NAKs once less than a packet is free
+    for (int k = 0; k < 3; ++k) host_send_out(pkt, 64);
     assert(cdc_rx_paused);
     n = usb_cdc_read(got, sizeof(got));
-    assert(n == 255 && !cdc_rx_paused);
+    assert(n == 192 && !cdc_rx_paused);
 
     // IN: data leaves in 64-byte packets, a full last packet is followed by a ZLP
     uint8_t msg[200];
@@ -306,7 +329,16 @@ static void test_cdc_data_path(void) {
     }
     assert(total == 100 && zlps == 0 && !memcmp(rx, msg, 100));
 
-    // SET_LINE_CODING data stage is accepted
+    // the host stops reading: the first write gives up, later ones fail at once
+    static uint8_t big[CDC_TX_RING * 2];
+    assert(!usb_cdc_write(big, sizeof(big)));
+    assert(cdc_tx_stalled);
+    assert(!usb_cdc_write(msg, 1));
+    host_take_in(rx);
+    ep3_in();                                     // the host reads again
+    assert(!cdc_tx_stalled);
+
+    // SET_LINE_CODING data stage is accepted; a wrong length is refused
     uint8_t setup[8] = {0x21, 0x20, 0, 0, 1, 0, 7, 0};
     usb_handle_setup(setup);
     assert(ep0_state == EP0_RX_DATA);
@@ -315,12 +347,39 @@ static void test_cdc_data_path(void) {
     USB_PMA16(0 * 8 + 6) = 7;
     ep0_rx();
     assert(!memcmp(cdc_line_coding, coding, 7) && ep0_state == EP0_TX_STATUS);
-    // DTR via SET_CONTROL_LINE_STATE
+    uint8_t bad_coding[8] = {0x21, 0x20, 0, 0, 1, 0, 9, 0};
+    ep0_state = EP0_IDLE;
+    usb_handle_setup(bad_coding);
+    assert(ep0_state != EP0_RX_DATA);
+
+    // DTR edges start a clean session: queued TX and half-typed RX are dropped
+    host_send_out((const uint8_t *)"HALF", 4);
+    assert(cdc_ring_used(&cdc_rx) == 4);
     uint8_t dtr[8] = {0x21, 0x22, 1, 0, 1, 0, 0, 0};
     usb_handle_setup(dtr);
-    assert(cdc_dtr == 1);
+    assert(cdc_dtr == 1 && cdc_ring_used(&cdc_rx) == 0 && usb_cdc_connected());
+    uint8_t dtr_off[8] = {0x21, 0x22, 0, 0, 1, 0, 0, 0};
+    usb_handle_setup(dtr_off);
+    assert(cdc_dtr == 0 && !usb_cdc_connected());
+    assert(!usb_cdc_write(msg, 4));               // nobody is listening
     usb_ready = 0;
     usb_configured = 0;
+}
+
+// Writing CTR_RX/CTR_TX as 0 clears them, so every status update must write
+// them as 1 or a transfer completion that lands mid-update is lost.
+static void test_endpoint_register_writes(void) {
+    USB_EPR(3) = 0;
+    ep_set_tx_stat(3, USB_STAT_VALID);
+    assert((USB_EPR(3) & (USB_EP_CTR_RX | USB_EP_CTR_TX)) == (USB_EP_CTR_RX | USB_EP_CTR_TX));
+    USB_EPR(3) = 0;
+    ep_set_rx_stat(3, USB_STAT_VALID);
+    assert((USB_EPR(3) & (USB_EP_CTR_RX | USB_EP_CTR_TX)) == (USB_EP_CTR_RX | USB_EP_CTR_TX));
+    // CLEAR_FEATURE(ENDPOINT_HALT) on EP3 OUT writes back the set DTOG_RX bit (toggles it to 0)
+    USB_EPR(3) = USB_EP_DTOG_RX | USB_EP_DTOG_TX | 3u;
+    uint8_t clear_halt[8] = {0x02, 0x01, 0, 0, 0x03, 0, 0, 0};
+    usb_handle_setup(clear_halt);
+    assert((USB_EPR(3) & USB_EP_DTOG_RX) && !(USB_EPR(3) & USB_EP_DTOG_TX));
 }
 
 int main(void) {
@@ -330,7 +389,9 @@ int main(void) {
     test_export(512, FAT_TYPE_32, 1);
     test_failures();
     test_screenshot();
+    test_file_numbers();
     test_usb_descriptors();
     test_cdc_data_path();
+    test_endpoint_register_writes();
     puts("bootloader FAT export checks passed (" HW_TARGET_NAME ")");
 }

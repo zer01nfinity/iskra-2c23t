@@ -1,5 +1,5 @@
 PROJECT := f2c23t_hello
-VERSION ?= v2026.10.1-u5
+VERSION ?= v2026.10.1-u6
 BUILD_ROOT ?= build
 BUILD ?= $(BUILD_ROOT)
 DIST ?= dist
@@ -56,7 +56,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -84,7 +84,7 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4 \
                   $(BUILD_ROOT)/tests/scope_window-old $(BUILD_ROOT)/tests/scope_window-hw4 \
                   $(BUILD_ROOT)/tests/scope_measurements-old $(BUILD_ROOT)/tests/scope_measurements-hw4 \
-                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter $(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/remote \
+                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter $(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4 $(BUILD_ROOT)/tests/boot_entry \
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
@@ -105,7 +105,9 @@ test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/scope_measurements-hw4
 	$(BUILD_ROOT)/tests/fft
 	$(BUILD_ROOT)/tests/meter
-	$(BUILD_ROOT)/tests/remote
+	$(BUILD_ROOT)/tests/remote-old
+	$(BUILD_ROOT)/tests/remote-hw4
+	$(BUILD_ROOT)/tests/boot_entry
 	$(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/hw4.def fpga/bitstream_hw4.bin $(BUILD_ROOT)/tests/lt.def fpga/bitstream_lt_hw4.bin
 	$(BUILD_ROOT)/tests/generator-old
 	$(BUILD_ROOT)/tests/generator-hw4
@@ -116,7 +118,7 @@ $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4: tests/boo
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4: tests/bootloader_export.c src/usb_msc.c src/usb_msc.h src/bootloader.h
+$(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4: tests/bootloader_export.c src/usb_msc.c src/usb_msc.h src/cdc_ring.h src/bootloader.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
 
@@ -152,7 +154,11 @@ $(BUILD_ROOT)/tests/lt.def: fpga/bitstream_lt_hw4.bin tools/bitstream_pack.py
 	@mkdir -p $(dir $@)
 	python3 -c "import sys,zlib; c=zlib.compressobj(9,zlib.DEFLATED,-9,9); d=open(sys.argv[1],'rb').read(); open(sys.argv[2],'wb').write(c.compress(d)+c.flush())" $< $@
 
-$(BUILD_ROOT)/tests/remote: tests/remote.c src/remote.c src/remote.h src/ui.h
+$(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4: tests/remote.c src/remote.c src/remote.h src/ui.h src/dmm_modes.h src/siggen.h tests/fixtures/remote_replies.txt
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $< $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/boot_entry: tests/boot_entry.c src/boot_entry.c src/fw_update.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
 

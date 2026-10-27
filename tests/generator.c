@@ -50,6 +50,12 @@ void scope_hw_configure_channels(uint8_t tb, uint8_t r0, uint8_t r1,
     fpga_write_scope_timing(50000u + tb);
 }
 void scope_hw_arm(void) {}
+void scope_hw_set_offsets(uint16_t ch1_dac, uint16_t ch2_dac) { (void)ch1_dac; (void)ch2_dac; }
+uint8_t usb_msc_store_screenshot(void) { return 1; }
+uint8_t usb_msc_store_file(const char prefix[4], const char ext[3], uint32_t size, usb_msc_render_fn_t render) {
+    (void)prefix; (void)ext; (void)size; (void)render;
+    return 1;
+}
 void scope_hw_slow_start(uint8_t timebase) { (void)timebase; }
 void scope_hw_slow_stop(void) {}
 uint8_t scope_hw_enabled(void) { return 1; }
@@ -262,6 +268,58 @@ static void test_bode_ownership(void) {
     assert(timing_writes > writes);
 }
 
+// A sweep must never wait forever: a disabled channel stops it, a silent
+// input skips the step after a bounded number of frames.
+static void test_bode_never_stalls(void) {
+    setup();
+    ui.mode = UI_MODE_SCOPE;
+    bode_start_hz = 1000;
+    bode_stop_hz = 10000;
+    bode_steps = 5;
+    scope_ch_enabled[0] = scope_ch_enabled[1] = 1;
+    bode_begin_sweep();
+    scope_fft_src = 4;
+    assert(bode_is_sweeping && bode_siggen_active);
+
+    // the remote API refuses to retune the generator meanwhile
+    ui_remote_gen_t g;
+    ui_remote_gen(&g);
+    g.freq_hz = 5000;
+    assert(ui_remote_set_gen(&g, UI_REMOTE_GEN_FREQ) == UI_REMOTE_E_BUSY);
+
+    memset(scope_samples, 128, sizeof(scope_samples));   // flat: no signal
+    scope_frame_valid = 1;
+    unsigned frames = 0;
+    while (bode_current_step == 0 && frames < 1000) {
+        scope_frame_valid = 1;                                   // a new captured frame
+        bode_sweep_service();
+        ++frames;
+    }
+    assert(bode_current_step == 1 && frames <= BODE_DWELL_FRAMES + BODE_RETRY_FRAMES + 1u);
+    assert(bode_gain_db[0] == BODE_GAIN_FLOOR_DB);
+
+    scope_ch_enabled[1] = 0;
+    for (unsigned i = 0; i < BODE_DWELL_FRAMES + 2u && bode_is_sweeping; ++i) {
+        scope_frame_valid = 1;
+        bode_sweep_service();
+    }
+    assert(!bode_is_sweeping && !bode_siggen_active);
+    assert(ui_remote_set_gen(&g, UI_REMOTE_GEN_FREQ) == UI_REMOTE_OK);
+    scope_ch_enabled[1] = 1;
+    scope_fft_src = 0;
+}
+
+// Long F1..F4 must switch the function even with the sweep menu open.
+static void test_direct_mode_keys_leave_menus(void) {
+    setup();
+    ui.mode = UI_MODE_GEN;
+    ui.overlay = UI_OVERLAY_NONE;
+    ui_handle_keys(KEY_CH1_LONG);
+    assert(gen_sweep_menu_active);
+    ui_handle_keys(KEY_MOVE_LONG);
+    assert(!gen_sweep_menu_active && ui.mode != UI_MODE_GEN);
+}
+
 static void test_waveform_bounds(void) {
     static const uint8_t duties[] = {1, 10, 49, 50, 99, 100};
     uint8_t arb[] = {0, 255, 0, 64};
@@ -336,14 +394,56 @@ static void test_persistence(void) {
     assert(ui.gen_freq_hz == 12345);
 }
 
+// Sweep / Bode frequency fields: four digits plus a unit (Hz, kHz, MHz).
+static void test_frequency_fields(void) {
+    assert(freq_unit_fit(1) == 0 && freq_unit_fit(9999) == 0);
+    assert(freq_unit_fit(10000) == 1 && freq_unit_fit(100000) == 1);
+    assert(freq_unit_fit(9999000) == 1 && freq_unit_fit(GEN_MAX_FREQ_HZ) >= 1);
+
+    // 100 kHz loaded from settings must show as 100 kHz, not clamp to 9999 Hz
+    uint32_t hz = 100000;
+    uint8_t unit = freq_unit_fit(hz);
+    assert(freq_clamp_display(hz, unit) == 100);
+    freq_field_edit(&hz, &unit, 3, 1);                 // ones digit +1 -> 101 kHz
+    assert(hz == 101000);
+    freq_field_edit(&hz, &unit, 4, -1);                // Hz would need 101000 > 9999: unit stays kHz
+    assert(unit == 1 && hz == 101000);
+    freq_field_edit(&hz, &unit, 0, -1);                // thousands 0 -> 9 wraps: 9101 kHz, clamped to max
+    assert(hz <= GEN_MAX_FREQ_HZ);
+
+    hz = 5;
+    unit = 0;
+    freq_field_edit(&hz, &unit, 3, -1);                // 5 -> 4
+    assert(hz == 4);
+    hz = 1;
+    freq_field_edit(&hz, &unit, 3, -1);                // 1 -> 0 is not a frequency: 1 Hz
+    assert(hz == 1);
+
+    assert(digit_edit(1234, 0, 1) == 2234 && digit_edit(1234, 3, -1) == 1233);
+    assert(digit_edit(9999, 2, 1) == 9909);            // digits wrap independently
+    assert(digit_index_step(4, 4, 1) == 0 && digit_index_step(0, 3, -1) == 3);
+
+    // a linear sweep from a stored 0 Hz start still drives at least 1 Hz
+    gen_sweep_mode = 1;
+    gen_sweep_ms = 1000;
+    gen_sweep_elapsed_ms = 0;
+    siggen_sweep_start_hz = 0;
+    siggen_sweep_stop_hz = 1000;
+    assert(gen_get_current_sweep_freq() >= 1);
+    gen_sweep_mode = 0;
+}
+
 int main(void) {
     test_mode_switches();
     test_failed_csv();
     test_deferred_uploads();
     test_bode_ownership();
+    test_bode_never_stalls();
+    test_direct_mode_keys_leave_menus();
     test_waveform_bounds();
     test_settings_export();
     test_persistence();
+    test_frequency_fields();
     printf("generator: mode transitions, CSV failures, deferred uploads, Bode ownership and waveforms passed (HW4=%d)\n", HW_TARGET_HW40);
     return 0;
 }

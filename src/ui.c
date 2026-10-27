@@ -2,6 +2,7 @@
 
 #include "board.h"
 #include "dmm.h"
+#include "dmm_modes.h"
 #include "display.h"
 #include "fw_update.h"
 #include "hw.h"
@@ -41,7 +42,7 @@
 #define GEN_FREQ_UNIT_COUNT 3u
 #define GEN_DUTY_EDIT_DIGITS 3u
 #define GEN_AMP_EDIT_DIGITS 2u
-#define FIRMWARE_VERSION_TEXT "v2026.10.1-u5"
+#define FIRMWARE_VERSION_TEXT "v2026.10.1-u6"
 #ifndef SCOPE_UI_SAFE_STUB
 #define SCOPE_UI_SAFE_STUB 1
 #endif
@@ -275,7 +276,7 @@ static uint8_t gen_sweep_row_selected = 0; // 0 to 4
 static uint8_t ui_edit_digit_index = 0; // 0 to 3 (which of the 4 digits is active)
 static uint8_t ui_edit_digit_active = 0; // 1 if we clicked into a digit editor field 
 static uint8_t gen_sweep_mode = 0;
-static uint32_t siggen_sweep_start_hz = 0;
+static uint32_t siggen_sweep_start_hz = 1;
 static uint32_t siggen_sweep_stop_hz = 9999;
 static uint16_t gen_sweep_ms = 1000;
 static uint8_t gen_fm_mode = 0;
@@ -357,6 +358,7 @@ static uint8_t scope_fft_window = 0;  // 0 = HANN, 1 = HAMMING, 2 = BLACKMAN, 3 
 static uint8_t scope_fft_display = 0; // 0 = NORMAL, 1 = AVERAGING, 2 = MAX HOLD
 // Static array to preserve history across frames for display processing
 static float fft_history[FFT_SIZE / 2] = {0.0f};
+static uint16_t fft_history_frame;    // scope_frame_id the FFT average / max-hold last consumed
 static float fft_input_buffer[FFT_SIZE];
 static float fft_output_buffer[FFT_SIZE / 2];
 static uint8_t scope_hide_traces = 0; // 0=NONE, 1=CH1, 2=CH2, 3=ALL
@@ -364,17 +366,27 @@ static uint32_t bode_start_hz = 100u;
 static uint32_t bode_stop_hz = 100000u;
 static uint8_t bode_steps = 40u;
 static uint8_t bode_start_unit = 0;
-static uint8_t bode_stop_unit = 0;
+static uint8_t bode_stop_unit = 1;   // kHz: matches the 100 kHz default
 static uint8_t bode_current_step = 0;
 static uint8_t bode_is_sweeping = 0;
 static uint8_t bode_cursor_sub = 0;  // 0=F (freq), 1=DB, 2=DEG
 enum {
     BODE_MAX_STEPS = SETTINGS_BODE_MAX_STEPS,
     BODE_DWELL_FRAMES = 4u,
+    BODE_RETRY_FRAMES = 24u,          // frames without a usable signal before a step is skipped
 };
 static float bode_gain_db[BODE_MAX_STEPS];
 static float bode_phase_deg[BODE_MAX_STEPS];
 static uint8_t bode_dwell_frames = 0;
+static uint8_t bode_retry_frames = 0;
+
+enum {
+    BODE_MEASURE_NO_SIGNAL,
+    BODE_MEASURE_OK,
+    BODE_MEASURE_CHANNELS_OFF,
+};
+#define BODE_GAIN_FLOOR_DB (-60.0f)   // plotted for a step with no measurable signal
+#define BODE_MIN_REF_MAG 1.0f         // raw FFT bin magnitude (mV x N/4)
 static uint32_t bode_step_freq_hz = 0;
 static uint8_t bode_siggen_active = 0;
 static uint8_t scope_fft_src_menu_saved = 0;
@@ -516,23 +528,6 @@ static const uint16_t C_SCOPE = RGB565(116, 154, 255);
 static const uint16_t C_GEN = RGB565(178, 118, 255);
 static const uint16_t C_BATT = RGB565(232, 240, 246);
 static const uint16_t C_BATT_FULL = RGB565(232, 240, 246);
-
-enum {
-    DMM_MODE_AUTO,
-    DMM_MODE_DCV,
-    DMM_MODE_ACV,
-    DMM_MODE_RES,
-    DMM_MODE_DIODE,
-    DMM_MODE_CAP,
-    DMM_MODE_LIVE,
-    DMM_MODE_CONT,
-    DMM_MODE_TEMP,
-    DMM_MODE_AC_HI_CURR,
-    DMM_MODE_DC_HI_CURR,
-    DMM_MODE_AC_LO_CURR,
-    DMM_MODE_DC_LO_CURR,
-    DMM_MODE_COUNT,
-};
 
 enum {
     GEN_PARAM_WAVE,
@@ -736,7 +731,9 @@ static void bode_begin_sweep(void);
 static void bode_shutdown(uint8_t restore_scope_hw);
 static void bode_apply_step_freq(void);
 static uint8_t bode_measure_step(uint8_t step);
-static void bode_sweep_service(void);
+static uint8_t bode_sweep_service(void);
+static void math_menu_close(void);
+static void gen_sweep_menu_close(void);
 static void bode_extract_channel(uint8_t target_ch, float *dst);
 static void scope_fft_src_apply_from(uint8_t old_src, uint8_t new_src);
 static void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh);
@@ -836,6 +833,59 @@ static uint32_t freq_clamp_display(uint32_t hz, uint8_t unit) {
     if (value < 1u) return 1u;
     if (value > max_val) return max_val;
     return value;
+}
+
+// Smallest unit (Hz, kHz, MHz) in which `hz` fits the four-digit field.
+static uint8_t freq_unit_fit(uint32_t hz) {
+    uint8_t unit = 0;
+    while (unit < 2u && hz > 9999u * gen_freq_unit_multiplier(unit)) {
+        ++unit;
+    }
+    return unit;
+}
+
+// ---- four-digit field editor shared by the sweep and Bode menus ----
+// Digit positions 0..3 (thousands..ones); position 4 selects the unit.
+
+static uint8_t digit_index_step(uint8_t index, uint8_t max_index, int8_t step) {
+    if (step > 0) {
+        return index < max_index ? (uint8_t)(index + 1u) : 0u;
+    }
+    return index > 0u ? (uint8_t)(index - 1u) : max_index;
+}
+
+static uint32_t digit_edit(uint32_t value, uint8_t index, int8_t delta) {
+    static const uint16_t place[4] = {1000u, 100u, 10u, 1u};
+    uint32_t p = place[index & 3u];
+    uint32_t d = (value / p) % 10u;
+    uint32_t nd = (d + 10u + (uint32_t)(int32_t)delta) % 10u;
+    return value - d * p + nd * p;
+}
+
+static uint32_t digit_edit_clamped(uint32_t value, uint8_t index, int8_t delta, uint32_t lo, uint32_t hi) {
+    value = digit_edit(value, index, delta);
+    return value < lo ? lo : (value > hi ? hi : value);
+}
+
+// Edits a frequency shown as four digits in `*unit`. Lowering the unit never
+// goes below the one the value needs, so switching units cannot change it.
+static void freq_field_edit(uint32_t *hz, uint8_t *unit, uint8_t index, int8_t delta) {
+    if (index < 4u) {
+        uint32_t mult = gen_freq_unit_multiplier(*unit);
+        uint32_t shown = digit_edit(freq_clamp_display(*hz, *unit), index, delta);
+        uint32_t next = (shown ? shown : 1u) * mult;
+        *hz = next > GEN_MAX_FREQ_HZ ? GEN_MAX_FREQ_HZ : next;
+    } else {
+        int8_t next = (int8_t)((int8_t)*unit + delta);
+        uint8_t need = freq_unit_fit(*hz);
+        if (next < 0) {
+            next = 0;
+        }
+        if (next > 2) {
+            next = 2;
+        }
+        *unit = (uint8_t)next < need ? need : (uint8_t)next;
+    }
 }
 
 static uint16_t gen_freq_unit_max_value(uint8_t unit) {
@@ -1813,12 +1863,18 @@ static void ui_draw_fft_spectrum(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t
     uint16_t num_bins = FFT_SIZE / 2u;
     uint16_t peak_bin = 1u;
     float max_amplitude = 0.0f;
+    // Average / max-hold advance once per captured frame, not per redraw
+    // (key presses and menu updates redraw the same frame).
+    uint8_t fresh = (uint8_t)(scope_frame_id != fft_history_frame);
+    fft_history_frame = scope_frame_id;
     for (uint16_t i = 1u; i < num_bins; ++i) {
         if (scope_fft_display == 1u) {
-            fft_history[i] = (0.25f * fft_output_buffer[i]) + (0.75f * fft_history[i]);
+            if (fresh) {
+                fft_history[i] = (0.25f * fft_output_buffer[i]) + (0.75f * fft_history[i]);
+            }
             fft_output_buffer[i] = fft_history[i];
         } else if (scope_fft_display == 2u) {
-            if (fft_output_buffer[i] > fft_history[i]) {
+            if (fresh && fft_output_buffer[i] > fft_history[i]) {
                 fft_history[i] = fft_output_buffer[i];
             }
             fft_output_buffer[i] = fft_history[i];
@@ -2053,6 +2109,7 @@ static void bode_apply_step_freq(void) {
 
     bode_step_freq_hz = freq;
     bode_dwell_frames = 0;
+    bode_retry_frames = 0;
     ui.scope_timebase = bode_auto_timebase(freq);
     ui.scope_trigger_mode = SCOPE_TRIGGER_AUTO;
     ui.scope_trigger_source = 1;
@@ -2084,6 +2141,7 @@ static void bode_begin_sweep(void) {
     bode_current_step = 0;
     bode_is_sweeping = 1;
     bode_dwell_frames = 0;
+    bode_retry_frames = 0;
     scope_hide_traces = 3;
     for (i = 0; i < BODE_MAX_STEPS; ++i) {
         bode_gain_db[i] = 0.0f;
@@ -2191,7 +2249,7 @@ static uint8_t bode_measure_step(uint8_t step) {
     uint16_t visible_samples = scope_visible_sample_count();
 
     if (!scope_ch_enabled[0] || !scope_ch_enabled[1]) {
-        return 0;
+        return BODE_MEASURE_CHANNELS_OFF;
     }
 
     bode_extract_channel(0, fft_input_buffer);
@@ -2213,47 +2271,67 @@ static uint8_t bode_measure_step(uint8_t step) {
     bode_extract_channel(1, fft_input_buffer);
     compute_fft_bin(fft_input_buffer, scope_fft_window, bin, &mag_ch2, &phase_ch2);
 
-    if (mag_ch1 <= 0.0f || mag_ch2 <= 0.0f) {
-        return 0;
+    // CH1 is the stimulus reference: below the FFT noise floor (about 15 uV
+    // of amplitude) the ratio is meaningless. A silent CH2 is a real result.
+    if (mag_ch1 < BODE_MIN_REF_MAG) {
+        return BODE_MEASURE_NO_SIGNAL;
     }
 
     if (step < BODE_MAX_STEPS) {
         bode_gain_db[step] = bode_gain_db_from_ratio(mag_ch2, mag_ch1);
         bode_phase_deg[step] = bode_wrap_deg((phase_ch2 - phase_ch1) * 57.2957795f);
     }
-    return 1;
+    return BODE_MEASURE_OK;
 }
 
-static void bode_sweep_service(void) {
+static void bode_finish(void) {
+    bode_is_sweeping = 0;
+    bode_restore_generator();
+}
+
+// One captured frame of the sweep. Returns 1 when it redrew the screen.
+static uint8_t bode_sweep_service(void) {
     if (scope_fft_src != 4u || !bode_is_sweeping) {
-        return;
+        return 0;
     }
     if (bode_current_step >= bode_steps) {
-        bode_is_sweeping = 0;
-        bode_restore_generator();
-        return;
+        bode_finish();
+        return 0;
     }
     if (!scope_frame_valid) {
-        return;
+        return 0;
     }
     if (bode_dwell_frames < BODE_DWELL_FRAMES) {
         ++bode_dwell_frames;
-        return;
+        return 0;
     }
-    if (!bode_measure_step(bode_current_step)) {
-        return;
+    switch (bode_measure_step(bode_current_step)) {
+    case BODE_MEASURE_CHANNELS_OFF:
+        bode_finish();   // needs both channels: stop rather than wait forever
+        ui_render_scope_frame();
+        return 1;
+    case BODE_MEASURE_NO_SIGNAL:
+        if (++bode_retry_frames < BODE_RETRY_FRAMES) {
+            return 0;
+        }
+        if (bode_current_step < BODE_MAX_STEPS) {
+            bode_gain_db[bode_current_step] = BODE_GAIN_FLOOR_DB;
+            bode_phase_deg[bode_current_step] = 0.0f;
+        }
+        break;
+    default:
+        break;
     }
+    bode_retry_frames = 0;
 
     ++bode_current_step;
     if (bode_current_step >= bode_steps) {
-        bode_is_sweeping = 0;
-        bode_restore_generator();
-        ui_render_scope_frame();
-        return;
+        bode_finish();
+    } else {
+        bode_apply_step_freq();
     }
-
-    bode_apply_step_freq();
     ui_render_scope_frame();
+    return 1;
 }
 
 static int16_t bode_map_y(uint16_t y_top, uint16_t panel_h, float value, float min_v, float max_v) {
@@ -3399,14 +3477,14 @@ static const char *dmm_rel_display_value(void) {
     return dmm_rel_value;
 }
 
-static const char *dmm_display_value(void) {
+__attribute__((noinline)) static const char *dmm_display_value(void) {
     if (dmm_hold_active) {
         return dmm_hold_value;
     }
     return dmm_rel_active ? dmm_rel_display_value() : dmm_live_display_value();
 }
 
-static const char *dmm_display_unit(void) {
+__attribute__((noinline)) static const char *dmm_display_unit(void) {
     if (dmm_hold_active) {
         return dmm_hold_unit;
     }
@@ -3424,7 +3502,7 @@ static uint8_t dmm_high_current_mode(void) {
     return ui.dmm_mode == DMM_MODE_AC_HI_CURR || ui.dmm_mode == DMM_MODE_DC_HI_CURR;
 }
 
-static uint8_t dmm_voltage_warning_level(void) {
+__attribute__((noinline)) static uint8_t dmm_voltage_warning_level(void) {
     uint32_t mv;
     uint32_t danger_mv;
 
@@ -3938,8 +4016,8 @@ static uint8_t scope_poll_frame(void) {
         uint16_t prev_seq = scope_slow_roll_seq;
         uint16_t new_points = 0;
         uint16_t hit_index = 0;
-        uint8_t trigger_found = 0;
 
+        trigger_found = 0;
         if (timebase_changed) {
             scope_slow_roll_reset();
             prev_seq = scope_slow_roll_seq;
@@ -6612,6 +6690,8 @@ void ui_init(void) {
     scope_hide_traces = ui_settings.scope_hide_traces;
     bode_start_hz = ui_settings.bode_start_hz;
     bode_stop_hz = ui_settings.bode_stop_hz;
+    bode_start_unit = freq_unit_fit(bode_start_hz);
+    bode_stop_unit = freq_unit_fit(bode_stop_hz);
     bode_steps = bode_clamp_steps(ui_settings.bode_steps);
     ui.dmm_mode = dmm_sanitize_mode(ui_settings.dmm_mode);
     if (ui.dmm_mode >= DMM_MODE_AC_HI_CURR) {
@@ -7047,8 +7127,8 @@ static void gen_prepare_state(void) {
 
 static uint32_t gen_get_current_sweep_freq(void) {
     if (gen_sweep_mode != 0 && gen_sweep_ms != 0) {
-        uint32_t start = siggen_sweep_start_hz;
-        uint32_t stop = siggen_sweep_stop_hz;
+        uint32_t start = siggen_sweep_start_hz ? siggen_sweep_start_hz : 1u;   // never drive 0 Hz
+        uint32_t stop = siggen_sweep_stop_hz ? siggen_sweep_stop_hz : 1u;
         uint32_t duration = gen_sweep_ms;
         float progress;
 
@@ -7173,6 +7253,7 @@ static void dmm_toggle_relative(void) {
     }
 
     dmm_hold_active = 0;
+    dmm_range_unlock();   // REL compares chip units; a locked range shows others
     dmm_rel_ref_fixed = dmm_value_fixed_units();
     ui_text_copy(dmm_rel_ref_value, dmm_live_display_value(), sizeof(dmm_rel_ref_value));
     ui_text_copy(dmm_rel_unit, dmm_live_display_unit(), sizeof(dmm_rel_unit));
@@ -7512,8 +7593,10 @@ static void ui_apply_saved_runtime_settings(void) {
     gen_freq_unit = ui_settings.siggen_freq_unit;
     gen_sweep_mode = ui_settings.siggen_sweep_mode;
     gen_sweep_ms = (uint16_t)ui_settings.siggen_sweep_ms;
-    siggen_sweep_start_hz = ui_settings.siggen_sweep_start_hz;
-    siggen_sweep_stop_hz = ui_settings.siggen_sweep_stop_hz;
+    siggen_sweep_start_hz = ui_settings.siggen_sweep_start_hz ? ui_settings.siggen_sweep_start_hz : 1u;
+    siggen_sweep_stop_hz = ui_settings.siggen_sweep_stop_hz ? ui_settings.siggen_sweep_stop_hz : 1u;
+    sweep_start_unit = freq_unit_fit(siggen_sweep_start_hz);
+    sweep_stop_unit = freq_unit_fit(siggen_sweep_stop_hz);
     gen_fm_mode = ui_settings.siggen_fm_mode;
     gen_fm_source = ui_settings.siggen_fm_source;
     gen_fm_freq_hz = ui_settings.siggen_fm_freq_hz;
@@ -8863,81 +8946,21 @@ static uint8_t ui_handle_keys_gen_sweep_menu(uint32_t events) {
             return 1;
         }
 
-        uint32_t current_val;
-        uint32_t multiplier = 1u;
-        uint8_t *unit_ptr = 0;
-        if (gen_sweep_row_selected == 1) {
-            current_val = gen_sweep_ms;
-        } else if (gen_sweep_row_selected == 2) {
-            multiplier = gen_freq_unit_multiplier(sweep_start_unit);
-            current_val = freq_clamp_display(siggen_sweep_start_hz, sweep_start_unit);
-            unit_ptr = &sweep_start_unit;
-        } else if (gen_sweep_row_selected == 3) {
-            multiplier = gen_freq_unit_multiplier(sweep_stop_unit);
-            current_val = freq_clamp_display(siggen_sweep_stop_hz, sweep_stop_unit);
-            unit_ptr = &sweep_stop_unit;
-        } else {
-            current_val = gen_fm_freq_hz;
-        }
-
         uint8_t max_edit_index = gen_sweep_row_selected == 6 ? 3u : 4u;
-        uint32_t thousands = (current_val / 1000) % 10;
-        uint32_t hundreds = (current_val / 100) % 10;
-        uint32_t tens = (current_val / 10) % 10;
-        uint32_t ones = current_val % 10;
+        uint8_t idx = ui_edit_digit_index;
 
-        if (events & KEY_LEFT) {
-            if (ui_edit_digit_index > 0) {
-                ui_edit_digit_index--;
-            } else {
-                ui_edit_digit_index = max_edit_index;
-            }
-        } 
-        else if (events & KEY_RIGHT) {
-            if (ui_edit_digit_index < max_edit_index) {
-                ui_edit_digit_index++;
-            } else {
-                ui_edit_digit_index = 0;
-            }
-        } 
-        else if (events & (KEY_UP | KEY_DOWN)) {
+        if (events & (KEY_LEFT | KEY_RIGHT)) {
+            ui_edit_digit_index = digit_index_step(idx, max_edit_index, (events & KEY_RIGHT) ? 1 : -1);
+        } else if (events & (KEY_UP | KEY_DOWN)) {
             int8_t delta = (events & KEY_DOWN) ? 1 : -1;
-            
-            if (ui_edit_digit_index < 4) {
-                if (ui_edit_digit_index == 0) thousands = (thousands + delta + 10) % 10;
-                else if (ui_edit_digit_index == 1) hundreds = (hundreds + delta + 10) % 10;
-                else if (ui_edit_digit_index == 2) tens = (tens + delta + 10) % 10;
-                else if (ui_edit_digit_index == 3) ones = (ones + delta + 10) % 10;
-
-                uint32_t new_val = (thousands * 1000) + (hundreds * 100) + (tens * 10) + ones;
-
-                if (gen_sweep_row_selected == 1) {
-                    if (new_val < 100) new_val = 100;
-                    if (new_val > 9999) new_val = 9999;
-                    gen_sweep_ms = (uint16_t)new_val;
-                }
-                else if (gen_sweep_row_selected == 2) {
-                    if (new_val < 1) new_val = 1;
-                    new_val *= multiplier;
-                    if (new_val > GEN_MAX_FREQ_HZ) new_val = GEN_MAX_FREQ_HZ;
-                    siggen_sweep_start_hz = new_val;
-                }
-                else if (gen_sweep_row_selected == 3) {
-                    if (new_val < 1) new_val = 1;
-                    new_val *= multiplier;
-                    if (new_val > GEN_MAX_FREQ_HZ) new_val = GEN_MAX_FREQ_HZ;
-                    siggen_sweep_stop_hz = new_val;
-                }
-                else if (gen_sweep_row_selected == 6) {
-                    if (new_val < 1) new_val = 1;
-                    if (new_val > SETTINGS_SIGGEN_FM_MAX_HZ) new_val = SETTINGS_SIGGEN_FM_MAX_HZ;
-                    gen_fm_freq_hz = new_val;
-                }
-            } else if (unit_ptr) {
-                int8_t new_unit = (int8_t)(*unit_ptr) + delta;
-                if (new_unit < 0) new_unit = 0;
-                if (new_unit > 2) new_unit = 2;
-                *unit_ptr = (uint8_t)new_unit;
+            if (gen_sweep_row_selected == 2) {
+                freq_field_edit(&siggen_sweep_start_hz, &sweep_start_unit, idx, delta);
+            } else if (gen_sweep_row_selected == 3) {
+                freq_field_edit(&siggen_sweep_stop_hz, &sweep_stop_unit, idx, delta);
+            } else if (idx < 4u && gen_sweep_row_selected == 1) {
+                gen_sweep_ms = (uint16_t)digit_edit_clamped(gen_sweep_ms, idx, delta, 100u, 9999u);
+            } else if (idx < 4u && gen_sweep_row_selected == 6) {
+                gen_fm_freq_hz = digit_edit_clamped(gen_fm_freq_hz, idx, delta, 1u, SETTINGS_SIGGEN_FM_MAX_HZ);
             }
         }
         ui_render_local_change();
@@ -9042,70 +9065,19 @@ static uint8_t ui_handle_keys_math_menu(uint32_t events) {
             return 1;
         }
 
-        uint32_t current_val;
-        uint32_t multiplier = 1u;
-        uint8_t *unit_ptr = 0;
-        if (current_item == MENU_ITEM_BODE_START) {
-            multiplier = gen_freq_unit_multiplier(bode_start_unit);
-            current_val = freq_clamp_display(bode_start_hz, bode_start_unit);
-            unit_ptr = &bode_start_unit;
-        } else if (current_item == MENU_ITEM_BODE_STOP) {
-            multiplier = gen_freq_unit_multiplier(bode_stop_unit);
-            current_val = freq_clamp_display(bode_stop_hz, bode_stop_unit);
-            unit_ptr = &bode_stop_unit;
-        } else {
-            current_val = bode_steps;
-        }
-        
-        uint32_t thousands = (current_val / 1000) % 10;
-        uint32_t hundreds  = (current_val / 100) % 10;
-        uint32_t tens      = (current_val / 10) % 10;
-        uint32_t ones      = current_val % 10;
+        uint8_t max_edit_index = current_item == MENU_ITEM_BODE_STEPS ? 3u : 4u;
+        uint8_t idx = ui_edit_digit_index;
 
-        if (events & KEY_LEFT) {
-            if (ui_edit_digit_index > 0) {
-                ui_edit_digit_index--;
-            } else {
-                ui_edit_digit_index = (current_item == MENU_ITEM_BODE_STEPS) ? 3 : 4;
-            }
-        } 
-        else if (events & KEY_RIGHT) {
-            uint8_t max_idx = (current_item == MENU_ITEM_BODE_STEPS) ? 3 : 4;
-            if (ui_edit_digit_index < max_idx) {
-                ui_edit_digit_index++;
-            } else {
-                ui_edit_digit_index = 0;
-            }
-        } 
-        else if (events & (KEY_UP | KEY_DOWN)) {
+        if (events & (KEY_LEFT | KEY_RIGHT)) {
+            ui_edit_digit_index = digit_index_step(idx, max_edit_index, (events & KEY_RIGHT) ? 1 : -1);
+        } else if (events & (KEY_UP | KEY_DOWN)) {
             int8_t delta = (events & KEY_DOWN) ? 1 : -1;
-            
-            if (ui_edit_digit_index < 4) {
-                if (ui_edit_digit_index == 0) thousands = (thousands + delta + 10) % 10;
-                else if (ui_edit_digit_index == 1) hundreds = (hundreds + delta + 10) % 10;
-                else if (ui_edit_digit_index == 2) tens = (tens + delta + 10) % 10;
-                else if (ui_edit_digit_index == 3) ones = (ones + delta + 10) % 10;
-
-                uint32_t new_val = (thousands * 1000) + (hundreds * 100) + (tens * 10) + ones;
-
-                if (current_item == MENU_ITEM_BODE_START) {
-                    if (new_val < 1) new_val = 1;
-                    new_val *= multiplier;
-                    if (new_val > GEN_MAX_FREQ_HZ) new_val = GEN_MAX_FREQ_HZ;
-                    bode_start_hz = new_val;
-                } else if (current_item == MENU_ITEM_BODE_STOP) {
-                    if (new_val < 1) new_val = 1;
-                    new_val *= multiplier;
-                    if (new_val > GEN_MAX_FREQ_HZ) new_val = GEN_MAX_FREQ_HZ;
-                    bode_stop_hz = new_val;
-                } else {
-                    bode_steps = bode_clamp_steps(new_val);
-                }
-            } else if (unit_ptr) {
-                int8_t new_unit = (int8_t)(*unit_ptr) + delta;
-                if (new_unit < 0) new_unit = 0;
-                if (new_unit > 2) new_unit = 2;
-                *unit_ptr = (uint8_t)new_unit;
+            if (current_item == MENU_ITEM_BODE_START) {
+                freq_field_edit(&bode_start_hz, &bode_start_unit, idx, delta);
+            } else if (current_item == MENU_ITEM_BODE_STOP) {
+                freq_field_edit(&bode_stop_hz, &bode_stop_unit, idx, delta);
+            } else if (idx < 4u) {
+                bode_steps = bode_clamp_steps(digit_edit(bode_steps, idx, delta));
             }
         }
         ui_render_local_change();
@@ -9171,38 +9143,40 @@ static uint8_t ui_handle_keys_math_menu(uint32_t events) {
         return 1;
     }
     else if (events & KEY_MENU) {
-        ui_math_menu_visible = 0;
-        ui_edit_digit_active = 0;
-
-        ui_settings.scope_math_mode = scope_math_mode; 
-        ui_settings.scope_math_op = scope_math_op;
-        ui_settings.scope_fft_window = scope_fft_window;
-        ui_settings.scope_fft_display = scope_fft_display;
-        ui_settings.scope_math_selected = scope_math_selected;
-        ui_settings.bode_start_hz = bode_start_hz;
-        ui_settings.bode_stop_hz = bode_stop_hz;
-        ui_settings.bode_steps = bode_steps;
-
-        if (scope_fft_src == 4u && bode_is_sweeping) {
-            scope_fft_src_menu_saved = scope_fft_src;
-            ui_settings.scope_fft_src = scope_fft_src;
-            ui_settings.scope_hide_traces = scope_hide_traces;
-            settings_note(&ui_settings);
-            settings_flush();
-            
-            ui_render_local_change(); 
-        } else {
-            scope_fft_src_apply_from(scope_fft_src_menu_saved, scope_fft_src);
-            scope_fft_src_menu_saved = scope_fft_src;
-            ui_settings.scope_fft_src = scope_fft_src;
-            ui_settings.scope_hide_traces = scope_hide_traces;
-
-            settings_note(&ui_settings);
-            settings_flush();
-        }
+        math_menu_close();
+        ui_render_local_change();
     }
 
     return 1;
+}
+
+// Leaves the MATH / FFT / Bode menu, applying the chosen source and saving the
+// menu state (written by the regular deferred settings flush).
+static void math_menu_close(void) {
+    ui_math_menu_visible = 0;
+    ui_edit_digit_active = 0;
+
+    ui_settings.scope_math_mode = scope_math_mode;
+    ui_settings.scope_math_op = scope_math_op;
+    ui_settings.scope_fft_window = scope_fft_window;
+    ui_settings.scope_fft_display = scope_fft_display;
+    ui_settings.scope_math_selected = scope_math_selected;
+    ui_settings.bode_start_hz = bode_start_hz;
+    ui_settings.bode_stop_hz = bode_stop_hz;
+    ui_settings.bode_steps = bode_steps;
+    if (!(scope_fft_src == 4u && bode_is_sweeping)) {
+        scope_fft_src_apply_from(scope_fft_src_menu_saved, scope_fft_src);
+    }
+    scope_fft_src_menu_saved = scope_fft_src;
+    ui_settings.scope_fft_src = scope_fft_src;
+    ui_settings.scope_hide_traces = scope_hide_traces;
+    settings_note(&ui_settings);
+}
+
+static void gen_sweep_menu_close(void) {
+    gen_sweep_menu_active = 0;
+    ui_edit_digit_active = 0;
+    gen_sweep_row_selected = 0;
 }
 
 void ui_handle_keys(uint32_t events) {
@@ -9217,6 +9191,15 @@ void ui_handle_keys(uint32_t events) {
         return;
     }
 
+    // Long F1..F4 switch the function from anywhere, also out of these menus.
+    if (events & (KEY_MOVE_LONG | KEY_F2_LONG | KEY_F3_LONG | KEY_F4_LONG)) {
+        if (ui_math_menu_visible) {
+            math_menu_close();
+        }
+        if (gen_sweep_menu_active) {
+            gen_sweep_menu_close();
+        }
+    }
     if (gen_sweep_menu_active && ui_handle_keys_gen_sweep_menu(events)) {
         return;
     }
@@ -9256,9 +9239,7 @@ void ui_handle_keys(uint32_t events) {
     }
 
     if (gen_sweep_menu_active && (ui.mode != UI_MODE_GEN || ui.overlay != UI_OVERLAY_NONE)) {
-        gen_sweep_menu_active = 0;
-        ui_edit_digit_active = 0;
-        gen_sweep_row_selected = 0;
+        gen_sweep_menu_close();
     }
 
     if ((events & KEY_CH1_LONG) && ui.mode == UI_MODE_GEN && !gen_sweep_menu_active) {
@@ -9642,6 +9623,12 @@ void ui_set_load_sample(uint32_t active_ticks, uint32_t idle_ticks) {
 // Remote control API (USB serial). Every call runs in the main loop.
 // ===========================================================================
 
+void ui_remote_activity(void) {
+    ui.idle_ms = 0;
+    ui.sleep_ms = 0;
+    ui.sleep_due = 0;
+}
+
 uint8_t ui_remote_screen(void) {
     if (ui.overlay == UI_OVERLAY_MODE_MENU) {
         return UI_REMOTE_MENU;
@@ -9671,18 +9658,44 @@ void ui_remote_set_screen(uint8_t screen) {
     ui_render();
 }
 
+static uint8_t ui_text_is_number(const char *s) {
+    uint8_t digits = 0;
+    if (*s == '-') {
+        ++s;
+    }
+    while (*s >= '0' && *s <= '9') {
+        ++s;
+        ++digits;
+    }
+    if (*s == '.') {
+        ++s;
+        while (*s >= '0' && *s <= '9') {
+            ++s;
+            ++digits;
+        }
+    }
+    return (uint8_t)(digits && !*s);
+}
+
+// Reports what the screen shows (held, relative or range-locked value) plus
+// the live chip reading, so a PC sees the same number as the user.
 void ui_remote_meter(ui_remote_meter_t *out) {
+    uint8_t live = (uint8_t)(ui.mode == UI_MODE_DMM && dmm_has_reading() && dmm_reading_is_real());
+
     out->mode = ui.dmm_mode;
-    out->valid = (uint8_t)(ui.mode == UI_MODE_DMM && dmm_has_reading() && dmm_reading_is_real());
-    out->numeric = (uint8_t)(out->valid && dmm_value_is_numeric());
-    out->value = out->valid ? dmm_value_text_honest() : "";
-    out->unit = out->numeric ? dmm_unit_text() : "";
     out->hold = dmm_hold_active;
     out->rel = dmm_rel_active;
     out->range_locked = dmm_range.active;
+    out->valid = (uint8_t)(ui.mode == UI_MODE_DMM && (live || dmm_hold_active));
+    out->value = out->valid ? dmm_display_value() : "";
+    out->numeric = (uint8_t)(out->valid && ui_text_is_number(out->value));
+    out->unit = out->numeric ? dmm_display_unit() : "";
+    out->raw = live ? dmm_value_text_honest() : "";
+    out->raw_unit = live && dmm_value_is_numeric() ? dmm_unit_text() : "";
+    out->hazard = live ? dmm_voltage_warning_level() : 0u;
 }
 
-uint8_t ui_remote_set_meter_mode(uint8_t mode) {
+ui_remote_status_t ui_remote_set_meter_mode(uint8_t mode) {
     mode = dmm_sanitize_mode(mode);
     if (ui.mode != UI_MODE_DMM || ui.overlay != UI_OVERLAY_NONE) {
         ui_remote_set_screen(UI_REMOTE_DMM);
@@ -9694,7 +9707,7 @@ uint8_t ui_remote_set_meter_mode(uint8_t mode) {
         dmm_set_mode(DMM_MODE_AUTO);
     }
     ui_render();
-    return 1;
+    return UI_REMOTE_OK;
 }
 
 void ui_remote_stats(ui_remote_stats_t *out) {
@@ -9713,11 +9726,11 @@ void ui_remote_stats_reset(void) {
     }
 }
 
-uint8_t ui_remote_meter_flag(uint8_t flag, uint8_t on) {
+ui_remote_status_t ui_remote_meter_flag(uint8_t flag, uint8_t on) {
     uint8_t current;
     on = on ? 1u : 0u;
     if (ui.mode != UI_MODE_DMM || ui.overlay != UI_OVERLAY_NONE) {
-        return 0;
+        return UI_REMOTE_E_STATE;
     }
     current = flag == UI_REMOTE_FLAG_HOLD ? dmm_hold_active : (flag == UI_REMOTE_FLAG_REL ? dmm_rel_active : dmm_range.active);
     if (current != on) {
@@ -9731,7 +9744,7 @@ uint8_t ui_remote_meter_flag(uint8_t flag, uint8_t on) {
         ui_render_local_change();
     }
     current = flag == UI_REMOTE_FLAG_HOLD ? dmm_hold_active : (flag == UI_REMOTE_FLAG_REL ? dmm_rel_active : dmm_range.active);
-    return (uint8_t)(current == on);
+    return current == on ? UI_REMOTE_OK : UI_REMOTE_E_STATE;
 }
 
 void ui_remote_gen(ui_remote_gen_t *out) {
@@ -9744,18 +9757,21 @@ void ui_remote_gen(ui_remote_gen_t *out) {
     out->fm_mode = gen_fm_mode;
 }
 
-uint8_t ui_remote_set_gen(const ui_remote_gen_t *in, uint8_t fields) {
+ui_remote_status_t ui_remote_set_gen(const ui_remote_gen_t *in, uint8_t fields) {
+    if (bode_siggen_active) {
+        return UI_REMOTE_E_BUSY;   // the Bode sweep drives the generator
+    }
     if ((fields & UI_REMOTE_GEN_WAVE) && in->wave >= SIGGEN_WAVE_COUNT) {
-        return 0;
+        return UI_REMOTE_E_RANGE;
     }
     if ((fields & UI_REMOTE_GEN_FREQ) && (in->freq_hz < GEN_MIN_FREQ_HZ || in->freq_hz > GEN_MAX_FREQ_HZ)) {
-        return 0;
+        return UI_REMOTE_E_RANGE;
     }
     if ((fields & UI_REMOTE_GEN_DUTY) && (in->duty_percent < 1u || in->duty_percent > 100u)) {
-        return 0;
+        return UI_REMOTE_E_RANGE;
     }
     if ((fields & UI_REMOTE_GEN_AMP) && (in->amp_tenths_v < 1u || in->amp_tenths_v > 33u)) {
-        return 0;
+        return UI_REMOTE_E_RANGE;
     }
     if (fields & UI_REMOTE_GEN_WAVE) {
         ui.gen_wave = in->wave;
@@ -9788,18 +9804,19 @@ uint8_t ui_remote_set_gen(const ui_remote_gen_t *in, uint8_t fields) {
     } else {
         ui_redraw_battery_status();   // status tags (OUT / SWP / FM)
     }
-    return 1;
+    return UI_REMOTE_OK;
 }
 
-void ui_remote_scope_run(uint8_t run) {
+ui_remote_status_t ui_remote_scope_run(uint8_t run) {
     if (ui.mode != UI_MODE_SCOPE) {
-        return;
+        return UI_REMOTE_E_STATE;
     }
     ui.running = run ? 1u : 0u;
     if (ui.running) {
         scope_hw_arm();
     }
     ui_render_mode_content();
+    return UI_REMOTE_OK;
 }
 
 uint8_t ui_remote_scope_running(void) {
@@ -9816,10 +9833,6 @@ uint8_t ui_remote_wave_begin(uint32_t *size) {
 
 uint8_t ui_remote_wave_read(uint32_t offset, uint8_t *dst, uint16_t len) {
     return scope_csv_render(offset, dst, len);
-}
-
-void ui_remote_refresh(void) {
-    ui_render();
 }
 
 const char *ui_remote_version(void) {
@@ -9998,10 +10011,7 @@ void ui_tick(uint32_t elapsed_ms) {
                 scope_frame_interval_x10ms = interval > 999u ? 999u : interval;
                 scope_frame_age_ms = 0;
                 
-                bode_sweep_service();
-                if (scope_fft_src == 4u && bode_is_sweeping) {
-                    ui_render_scope_frame();
-                } else if (!rendered) {
+                if (!bode_sweep_service() && !rendered) {
                     ui_render_scope_frame();
                 }
             }

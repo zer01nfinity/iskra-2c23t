@@ -1,3 +1,4 @@
+#include <limits.h>
 #include "../src/meter.c"
 
 #include <assert.h>
@@ -116,12 +117,38 @@ static void test_diodes(void) {
     assert(meter_diode_class(19000, "V") == METER_DIODE_LED);      // 1.9 V
     assert(meter_diode_class(3200000, "MV") == METER_DIODE_SCHOTTKY);   // 320 mV
     assert(meter_diode_class(500, "OHM") == METER_DIODE_NONE);
+    assert(meter_diode_class(4499, "V") == METER_DIODE_SCHOTTKY && meter_diode_class(4500, "V") == METER_DIODE_SILICON);
+    assert(meter_diode_class(36000, "V") == METER_DIODE_HIGH);
+    // hysteresis: a reading wobbling around 0.45 V keeps its class
+    assert(meter_diode_class_hyst(METER_DIODE_SCHOTTKY, 4550, "V") == METER_DIODE_SCHOTTKY);   // 455 mV
+    assert(meter_diode_class_hyst(METER_DIODE_SCHOTTKY, 4900, "V") == METER_DIODE_SILICON);    // 490 mV
+    assert(meter_diode_class_hyst(METER_DIODE_SILICON, 4450, "V") == METER_DIODE_SILICON);     // 445 mV
+    assert(meter_diode_class_hyst(METER_DIODE_SILICON, 4000, "V") == METER_DIODE_SCHOTTKY);    // 400 mV
+    assert(meter_diode_class_hyst(METER_DIODE_SHORT, 1200, "V") == METER_DIODE_SHORT);         // 120 mV
+    assert(meter_diode_class_hyst(METER_DIODE_LED, 36200, "V") == METER_DIODE_LED);
+    assert(meter_diode_class_hyst(METER_DIODE_HIGH, 35800, "V") == METER_DIODE_HIGH);
+    assert(meter_diode_class_hyst(METER_DIODE_HIGH, 20000, "V") == METER_DIODE_LED);
+    assert(meter_diode_class_hyst(METER_DIODE_NONE, 4550, "V") == METER_DIODE_SILICON);
+    assert(meter_diode_class_hyst(METER_DIODE_SILICON, 500, "OHM") == METER_DIODE_NONE);
     assert(meter_diode_tone_hz(METER_DIODE_SCHOTTKY) > meter_diode_tone_hz(METER_DIODE_SILICON));
     assert(meter_diode_tone_hz(METER_DIODE_SILICON) > meter_diode_tone_hz(METER_DIODE_LED));
     assert(meter_diode_tone_hz(METER_DIODE_SHORT) == 0);
 }
 
+static void test_format_extremes(void) {
+    char out[12];
+    meter_format(INT32_MIN, 0, out);
+    assert(strlen(out) < sizeof(out) && out[0] == '-');
+    meter_format(INT32_MAX, 4, out);
+    assert(strlen(out) < sizeof(out));
+    meter_format(-2147483000, 4, out);
+    assert(strlen(out) < sizeof(out) && !strcmp(out, "-9999.9999"));
+    meter_format(-12345, 4, out);
+    assert(!strcmp(out, "-1.2345"));
+}
+
 int main(void) {
+    test_format_extremes();
     test_format_and_convert();
     test_range_lock();
     test_stats();

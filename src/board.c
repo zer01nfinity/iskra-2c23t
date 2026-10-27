@@ -239,7 +239,7 @@ static void board_buzzer_set_at(uint8_t on, uint8_t percent) {
 void board_buzzer_set_tone(uint16_t hz) {
     uint16_t period;
     if (hz < 200u) {
-        hz = 1000u;
+        hz = 200u;
     } else if (hz > 5000u) {
         hz = 5000u;
     }

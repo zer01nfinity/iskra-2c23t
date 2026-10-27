@@ -1,4 +1,6 @@
 // Host regression test: include the UI implementation to exercise its static helpers.
+// Same scope configuration as the firmware build (Makefile: SCOPE_UI_SAFE_STUB=0).
+#define SCOPE_UI_SAFE_STUB 0
 #include "../src/ui.c"
 
 #include <assert.h>

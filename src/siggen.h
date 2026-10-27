@@ -2,23 +2,29 @@
 
 #include <stdint.h>
 
+// Generator waveforms: X(id, remote name). The order is the FPGA wave index.
+#define SIGGEN_WAVE_LIST(X)        \
+    X(SINE, "SINE")                \
+    X(SQUARE, "SQUARE")            \
+    X(SAW, "SAW")                  \
+    X(HALF, "HALF")                \
+    X(FULL, "FULL")                \
+    X(POS_STEP, "STEPUP")          \
+    X(REV_STEP, "STEPDN")          \
+    X(EXP_RISE, "EXPUP")           \
+    X(EXP_FALL, "EXPDN")           \
+    X(DC, "DC")                    \
+    X(MULTI_AUDIO, "MULTI")        \
+    X(SINKER_PULSE, "SINK")        \
+    X(LORENTZ, "LORENTZ")          \
+    X(TRIANGLE, "TRI")             \
+    X(NOISE, "NOISE")              \
+    X(ARBITRARY, "ARB")
+
 enum {
-    SIGGEN_WAVE_SINE,
-    SIGGEN_WAVE_SQUARE,
-    SIGGEN_WAVE_SAW,
-    SIGGEN_WAVE_HALF,
-    SIGGEN_WAVE_FULL,
-    SIGGEN_WAVE_POS_STEP,
-    SIGGEN_WAVE_REV_STEP,
-    SIGGEN_WAVE_EXP_RISE,
-    SIGGEN_WAVE_EXP_FALL,
-    SIGGEN_WAVE_DC,
-    SIGGEN_WAVE_MULTI_AUDIO,
-    SIGGEN_WAVE_SINKER_PULSE,
-    SIGGEN_WAVE_LORENTZ,
-    SIGGEN_WAVE_TRIANGLE,
-    SIGGEN_WAVE_NOISE,
-    SIGGEN_WAVE_ARBITRARY,
+#define SIGGEN_WAVE_ENUM(id, name) SIGGEN_WAVE_##id,
+    SIGGEN_WAVE_LIST(SIGGEN_WAVE_ENUM)
+#undef SIGGEN_WAVE_ENUM
     SIGGEN_WAVE_COUNT,
 };
 

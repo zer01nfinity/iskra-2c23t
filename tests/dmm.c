@@ -327,6 +327,68 @@ static void test_range_lock_and_stats(void) {
     assert(!dmm_stats.valid);
 }
 
+// A new chip frame without resetting HOLD / REL / LOCK (reading() resets them).
+static void feed(const char digits[4], unsigned dots, uint8_t prefix, uint8_t flags_b, uint8_t flags_c) {
+    uint8_t frame[9];
+    make_frame(digits, dots, prefix, flags_b, flags_c, frame);
+    assert(parse_frame(frame));
+}
+
+// MEAS? must report what the screen shows (held / range-locked value) and
+// the live chip reading separately.
+static void test_remote_meter_reports_display(void) {
+    ui_remote_meter_t m;
+    ui.overlay = UI_OVERLAY_NONE;
+
+    reading(1, "1234", 2, 0, 0, 2, "1.234", "V");
+    dmm_range.active = 0;
+    dmm_toggle_range_lock();
+    feed("1234", 4, 0, 0, 2);                              // 12.34 V, above the locked 9.999 V range
+    ui_remote_meter(&m);
+    assert(m.valid && m.range_locked && !strcmp(m.value, "OL") && !m.numeric && !strcmp(m.unit, ""));
+    assert(!strcmp(m.raw, "12.34") && !strcmp(m.raw_unit, "V"));
+    dmm_toggle_range_lock();
+
+    reading(1, "1234", 2, 0, 0, 2, "1.234", "V");
+    dmm_toggle_hold();
+    assert(dmm_hold_active);
+    feed("5678", 2, 0, 0, 2);
+    ui_remote_meter(&m);
+    assert(m.hold && !strcmp(m.value, "1.234") && m.numeric && !strcmp(m.unit, "V"));
+    assert(!strcmp(m.raw, "5.678"));
+    dmm_toggle_hold();
+
+    // hazard follows the live voltage, whatever the screen shows
+    reading(2, "2300", 8, 0, 0, 2, "230.0", "V");
+    ui_remote_meter(&m);
+    assert(m.hazard == 2);
+    reading(1, "4500", 4, 0, 0, 2, "45.00", "V");
+    ui_remote_meter(&m);
+    assert(m.hazard == 1);
+    reading(1, "1234", 2, 0, 0, 2, "1.234", "V");
+    ui_remote_meter(&m);
+    assert(m.hazard == 0);
+
+    // other screens: no reading
+    ui.mode = UI_MODE_SCOPE;
+    ui_remote_meter(&m);
+    assert(!m.valid && !m.raw[0]);
+    ui.mode = UI_MODE_DMM;
+}
+
+// REL and the range lock exclude each other (REL compares chip units).
+static void test_rel_and_lock_exclusive(void) {
+    reading(1, "1234", 2, 0, 0, 2, "1.234", "V");
+    dmm_range.active = 0;
+    dmm_toggle_range_lock();
+    assert(dmm_range.active);
+    dmm_toggle_relative();
+    assert(dmm_rel_active && !dmm_range.active);
+    dmm_toggle_range_lock();                 // refused while REL is on
+    assert(!dmm_range.active && dmm_rel_active);
+    dmm_toggle_relative();
+}
+
 int main(void) {
     test_stock_decoding();
     test_all_numeric_digits();
@@ -336,6 +398,8 @@ int main(void) {
     test_diode_thresholds();
     test_packet_boundaries();
     test_range_lock_and_stats();
+    test_remote_meter_reports_display();
+    test_rel_and_lock_exclusive();
     assert(strcmp(FIRMWARE_VERSION_TEXT, EXPECTED_FW_VERSION) == 0);
     puts("DMM decoding, display, REL, continuity and UART framing tests passed");
     return 0;
