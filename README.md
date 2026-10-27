@@ -41,7 +41,7 @@ with host tests lives in `meter.c`, `input.c` (keys), `text.c`, `cdc_ring.h`, `r
 and `boot_entry.c`. Names shared by the UI and the protocol come from X-macro lists
 (`dmm_modes.h`, `siggen.h`, `ui.h`).
 
-Tooling: `make check` runs everything — `make test` (22 firmware host test groups),
+Tooling: `make check` runs everything — `make test` (21 firmware host test runs),
 `make test-tools` (Python host tools) and `make test-desktop` (app, `node:test`).
 `python3 tools/size_report.py build/hw4.0/f2c23t_hello.map` shows flash/RAM per object,
 `make -C tools/preview` renders every redesigned screen to PNG, `python3 tools/gen_font.py`
