@@ -796,3 +796,15 @@ typedef enum {
 static inline uint8_t scope_fft_is_spectrum(void) {
     return (uint8_t)(scope_fft_src == SCOPE_FFT_CH1 || scope_fft_src == SCOPE_FFT_CH2);
 }
+
+// ---- generator SWEEP / FM menu rows (gen_sweep_row_selected) ----
+typedef enum {
+    SWEEP_ROW_MODE,         // off / linear / log
+    SWEEP_ROW_TIME,         // sweep duration, ms
+    SWEEP_ROW_START,
+    SWEEP_ROW_STOP,
+    SWEEP_ROW_FM,           // FM on / off
+    SWEEP_ROW_FM_SOURCE,    // sine / triangle / square
+    SWEEP_ROW_FM_FREQ,
+    SWEEP_ROW_COUNT,
+} sweep_row_t;

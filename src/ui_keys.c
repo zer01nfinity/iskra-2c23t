@@ -323,7 +323,7 @@ void ui_handle_keys(uint32_t events) {
 
     if ((events & KEY_CH1_LONG) && ui.mode == UI_MODE_GEN && !gen_sweep_menu_active) {
         gen_sweep_menu_active = 1;
-        gen_sweep_row_selected = 0;
+        gen_sweep_row_selected = SWEEP_ROW_MODE;
         ui_edit_digit_active = 0;
         ui_edit_digit_index = 0;
 

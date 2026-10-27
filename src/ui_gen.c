@@ -7,7 +7,24 @@ uint16_t gen_deferred_apply_ms;
 uint8_t gen_output_applied;
 uint8_t gen_running;
 uint8_t gen_sweep_menu_active = 0;
-uint8_t gen_sweep_row_selected = 0; // 0 to 4
+uint8_t gen_sweep_row_selected = SWEEP_ROW_MODE;   // sweep_row_t
+
+// Rows editable with the digit editor.
+static uint8_t sweep_row_has_digits(uint8_t row) {
+    return (uint8_t)(row == SWEEP_ROW_TIME || row == SWEEP_ROW_START || row == SWEEP_ROW_STOP ||
+                     row == SWEEP_ROW_FM_FREQ);
+}
+
+// Sweep parameters are inactive while the sweep is off, FM ones while FM is off.
+static uint8_t sweep_row_disabled(uint8_t row) {
+    if (row == SWEEP_ROW_TIME || row == SWEEP_ROW_START || row == SWEEP_ROW_STOP) {
+        return (uint8_t)(gen_sweep_mode == 0u);
+    }
+    if (row == SWEEP_ROW_FM_SOURCE || row == SWEEP_ROW_FM_FREQ) {
+        return (uint8_t)(gen_fm_mode == 0u);
+    }
+    return 0;
+}
 uint8_t gen_sweep_mode = 0;
 uint32_t siggen_sweep_start_hz = 1;
 uint32_t siggen_sweep_stop_hz = 9999;
@@ -795,15 +812,11 @@ uint8_t ui_handle_keys_gen_sweep_menu(uint32_t events) {
     }
 
     if (events & KEY_OK) {
-        if ((gen_sweep_row_selected == 1 || gen_sweep_row_selected == 2 || gen_sweep_row_selected == 3) && gen_sweep_mode == 0) {
-            return 1;
-        }
-        if ((gen_sweep_row_selected == 5 || gen_sweep_row_selected == 6) && gen_fm_mode == 0) {
+        if (sweep_row_disabled(gen_sweep_row_selected)) {
             return 1;
         }
 
-        if (gen_sweep_row_selected == 1 || gen_sweep_row_selected == 2 || 
-            gen_sweep_row_selected == 3 || gen_sweep_row_selected == 6) {
+        if (sweep_row_has_digits(gen_sweep_row_selected)) {
             ui_edit_digit_active = !ui_edit_digit_active;
             ui_edit_digit_index = 0;
         } else {
@@ -815,27 +828,26 @@ uint8_t ui_handle_keys_gen_sweep_menu(uint32_t events) {
     }
 
     if (ui_edit_digit_active) {
-        if (((gen_sweep_row_selected == 1 || gen_sweep_row_selected == 2 || gen_sweep_row_selected == 3) && gen_sweep_mode == 0) ||
-            (gen_sweep_row_selected == 6 && gen_fm_mode == 0)) {
+        if (sweep_row_disabled(gen_sweep_row_selected)) {
             ui_edit_digit_active = 0;
             ui_render_local_change();
             return 1;
         }
 
-        uint8_t max_edit_index = gen_sweep_row_selected == 6 ? 3u : 4u;
+        uint8_t max_edit_index = gen_sweep_row_selected == SWEEP_ROW_FM_FREQ ? 3u : 4u;   // FM freq has no unit
         uint8_t idx = ui_edit_digit_index;
 
         if (events & (KEY_LEFT | KEY_RIGHT)) {
             ui_edit_digit_index = digit_index_step(idx, max_edit_index, (events & KEY_RIGHT) ? 1 : -1);
         } else if (events & (KEY_UP | KEY_DOWN)) {
             int8_t delta = (events & KEY_DOWN) ? 1 : -1;
-            if (gen_sweep_row_selected == 2) {
+            if (gen_sweep_row_selected == SWEEP_ROW_START) {
                 freq_field_edit(&siggen_sweep_start_hz, &sweep_start_unit, idx, delta);
-            } else if (gen_sweep_row_selected == 3) {
+            } else if (gen_sweep_row_selected == SWEEP_ROW_STOP) {
                 freq_field_edit(&siggen_sweep_stop_hz, &sweep_stop_unit, idx, delta);
-            } else if (idx < 4u && gen_sweep_row_selected == 1) {
+            } else if (idx < 4u && gen_sweep_row_selected == SWEEP_ROW_TIME) {
                 gen_sweep_ms = (uint16_t)digit_edit_clamped(gen_sweep_ms, idx, delta, 100u, 9999u);
-            } else if (idx < 4u && gen_sweep_row_selected == 6) {
+            } else if (idx < 4u && gen_sweep_row_selected == SWEEP_ROW_FM_FREQ) {
                 gen_fm_freq_hz = digit_edit_clamped(gen_fm_freq_hz, idx, delta, 1u, SETTINGS_SIGGEN_FM_MAX_HZ);
             }
         }
@@ -847,16 +859,16 @@ uint8_t ui_handle_keys_gen_sweep_menu(uint32_t events) {
         if (gen_sweep_row_selected > 0) {
             gen_sweep_row_selected--;
         } else {
-            gen_sweep_row_selected = 6;
+            gen_sweep_row_selected = SWEEP_ROW_COUNT - 1u;
         }
         ui_render_local_change();
         return 1;
     } 
     else if (events & KEY_UP) {
-        if (gen_sweep_row_selected < 6) {
+        if (gen_sweep_row_selected + 1u < SWEEP_ROW_COUNT) {
             gen_sweep_row_selected++;
         } else {
-            gen_sweep_row_selected = 0;
+            gen_sweep_row_selected = SWEEP_ROW_MODE;
         }
         ui_render_local_change();
         return 1;
@@ -865,21 +877,21 @@ uint8_t ui_handle_keys_gen_sweep_menu(uint32_t events) {
         int8_t step = (events & KEY_RIGHT) ? 1 : -1;
         
         switch (gen_sweep_row_selected) {
-            case 0:
+            case SWEEP_ROW_MODE:
                 gen_sweep_mode = (uint8_t)((gen_sweep_mode + step + 3) % 3);
                 if (gen_sweep_mode) {
                     gen_fm_mode = 0;
                     gen_fm_phase = 0;
                 }
                 break;
-            case 4:
+            case SWEEP_ROW_FM:
                 gen_fm_mode = (uint8_t)((gen_fm_mode + step + 2) % 2);
                 if (gen_fm_mode) {
                     gen_sweep_mode = 0;
                     gen_sweep_elapsed_ms = 0;
                 }
                 break;
-            case 5:
+            case SWEEP_ROW_FM_SOURCE:
                 gen_fm_source = (uint8_t)((gen_fm_source + step + 3) % 3);
                 break;
         }
@@ -900,7 +912,7 @@ uint8_t ui_handle_keys_gen_sweep_menu(uint32_t events) {
 void gen_sweep_menu_close(void) {
     gen_sweep_menu_active = 0;
     ui_edit_digit_active = 0;
-    gen_sweep_row_selected = 0;
+    gen_sweep_row_selected = SWEEP_ROW_MODE;
 }
 
 // ---------------------------------------------------------------------------
