@@ -54,7 +54,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -83,7 +83,7 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4 \
                   $(BUILD_ROOT)/tests/scope_window-old $(BUILD_ROOT)/tests/scope_window-hw4 \
                   $(BUILD_ROOT)/tests/scope_measurements-old $(BUILD_ROOT)/tests/scope_measurements-hw4 \
-                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter $(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4 $(BUILD_ROOT)/tests/boot_entry \
+                  $(BUILD_ROOT)/tests/fft $(BUILD_ROOT)/tests/meter $(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4 $(BUILD_ROOT)/tests/boot_entry $(BUILD_ROOT)/tests/input \
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
@@ -107,6 +107,7 @@ test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/remote-old
 	$(BUILD_ROOT)/tests/remote-hw4
 	$(BUILD_ROOT)/tests/boot_entry
+	$(BUILD_ROOT)/tests/input
 	$(BUILD_ROOT)/tests/inflate $(BUILD_ROOT)/tests/hw4.def fpga/bitstream_hw4.bin $(BUILD_ROOT)/tests/lt.def fpga/bitstream_lt_hw4.bin
 	$(BUILD_ROOT)/tests/generator-old
 	$(BUILD_ROOT)/tests/generator-hw4
@@ -160,6 +161,10 @@ $(BUILD_ROOT)/tests/remote-old $(BUILD_ROOT)/tests/remote-hw4: tests/remote.c sr
 $(BUILD_ROOT)/tests/boot_entry: tests/boot_entry.c src/boot_entry.c src/fw_update.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) $< $(HOST_TEST_LINK) -o $@
+
+$(BUILD_ROOT)/tests/input: tests/input.c src/input.c src/input.h src/board.h
+	@mkdir -p $(dir $@)
+	$(CLANG) $(HOST_TEST_FLAGS) $< src/input.c $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/meter: tests/meter.c src/meter.c src/meter.h
 	@mkdir -p $(dir $@)

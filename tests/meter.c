@@ -147,7 +147,40 @@ static void test_format_extremes(void) {
     assert(!strcmp(out, "-1.2345"));
 }
 
+// One chirp per newly connected diode, never over the continuity beeper.
+static void test_chirp(void) {
+    meter_chirp_t st = {0};
+    uint8_t on;
+    unsigned tones = 0, restores = 0, sounding_ms = 0;
+    for (unsigned t = 0; t < 1000; t += 20) {
+        uint16_t c = meter_chirp_step(&st, METER_DIODE_SILICON, 0, 20, &on);
+        if (c == METER_CHIRP_RESTORE) ++restores;
+        else if (c) { ++tones; assert(c == meter_diode_tone_hz(METER_DIODE_SILICON)); assert(t + 20 >= METER_CHIRP_STABLE_MS); }
+        if (on) sounding_ms += 20;
+    }
+    assert(tones == 1 && restores == 1 && sounding_ms >= METER_CHIRP_MS && sounding_ms <= METER_CHIRP_MS + 20);
+
+    // a different diode is announced again; the open probes are silent
+    for (unsigned t = 0; t < 400; t += 20) (void)meter_chirp_step(&st, METER_DIODE_NONE, 0, 20, &on);
+    tones = 0;
+    for (unsigned t = 0; t < 400; t += 20) if (meter_chirp_step(&st, METER_DIODE_LED, 0, 20, &on) == meter_diode_tone_hz(METER_DIODE_LED)) ++tones;
+    assert(tones == 1);
+
+    // while the continuity beeper sounds, no chirp
+    meter_chirp_t quiet = {0};
+    for (unsigned t = 0; t < 400; t += 20) {
+        assert(meter_chirp_step(&quiet, METER_DIODE_SHORT, 1, 20, &on) == 0 && !on);
+    }
+    // a flickering class never settles, so never chirps
+    meter_chirp_t flicker = {0};
+    for (unsigned t = 0; t < 400; t += 20) {
+        uint8_t cls = (t / 20) % 2 ? METER_DIODE_SILICON : METER_DIODE_SCHOTTKY;
+        assert(meter_chirp_step(&flicker, cls, 0, 20, &on) == 0);
+    }
+}
+
 int main(void) {
+    test_chirp();
     test_format_extremes();
     test_format_and_convert();
     test_range_lock();

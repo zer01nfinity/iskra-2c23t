@@ -18,10 +18,7 @@ static uint16_t live_beep_phase_ms;
 static uint16_t ui_beep_ms;
 static uint8_t diode_beep_ready;
 static uint8_t diode_beep_was_enabled;
-static uint8_t diode_class_last;
-static uint8_t diode_class_announced;
-static uint16_t diode_class_stable_ms;
-static uint16_t diode_chirp_ms;
+static meter_chirp_t diode_chirp;
 
 enum {
     DIODE_BEEP_HOLD_MS = 30,
@@ -34,8 +31,6 @@ enum {
     STARTUP_BEEP_MS = 55,
     SHUTDOWN_BEEP_MS = 70,
     STARTUP_INPUT_SETTLE_MS = 200,
-    DIODE_CLASS_STABLE_MS = 160,
-    DIODE_CHIRP_MS = 110,
     DEFAULT_TONE_HZ = 1000,
 };
 
@@ -66,9 +61,8 @@ static void dmm_beep_service(uint8_t elapsed_ms) {
         board_dmm_beep_irq_arm(0);
         (void)board_dmm_beep_edge_seen();
     } else if (!diode_mode) {
-        if (diode_chirp_ms || diode_class_last) {
-            diode_chirp_ms = 0;
-            diode_class_last = METER_DIODE_NONE;
+        if (diode_chirp.chirp_ms || diode_chirp.cls) {
+            diode_chirp = (meter_chirp_t){0};
             board_buzzer_set_tone(DEFAULT_TONE_HZ);
         }
         diode_beep_ready = 0;
@@ -122,30 +116,15 @@ static void dmm_beep_service(uint8_t elapsed_ms) {
         // middle, LED low. Continuity keeps the normal tone.
         {
             uint8_t cls = (dmm_value_is_numeric() && dmm_reading_is_real())
-                              ? meter_diode_class_hyst(diode_class_last, dmm_value_fixed_units(), dmm_unit_text())
+                              ? meter_diode_class_hyst(diode_chirp.cls, dmm_value_fixed_units(), dmm_unit_text())
                               : METER_DIODE_NONE;
-            uint16_t tone = meter_diode_tone_hz(cls);
-            if (cls != diode_class_last) {
-                diode_class_last = cls;
-                diode_class_stable_ms = 0;
-                diode_class_announced = 0;
-            } else if (diode_class_stable_ms < DIODE_CLASS_STABLE_MS) {
-                diode_class_stable_ms = (uint16_t)(diode_class_stable_ms + elapsed_ms);
+            uint8_t chirping;
+            uint16_t tone = meter_chirp_step(&diode_chirp, cls, diode_beep_hold_ms != 0u, elapsed_ms, &chirping);
+            if (tone) {
+                board_buzzer_set_tone(tone == METER_CHIRP_RESTORE ? DEFAULT_TONE_HZ : tone);
             }
-            if (tone && !diode_class_announced && !diode_beep_hold_ms &&
-                diode_class_stable_ms >= DIODE_CLASS_STABLE_MS) {
-                diode_class_announced = 1;
-                diode_chirp_ms = DIODE_CHIRP_MS;
-                board_buzzer_set_tone(tone);
-            }
-            if (diode_chirp_ms) {
+            if (chirping) {
                 buzzer_on = 1;
-                if (diode_chirp_ms > elapsed_ms) {
-                    diode_chirp_ms = (uint16_t)(diode_chirp_ms - elapsed_ms);
-                } else {
-                    diode_chirp_ms = 0;
-                    board_buzzer_set_tone(DEFAULT_TONE_HZ);
-                }
             }
         }
     } else if (live_mode) {

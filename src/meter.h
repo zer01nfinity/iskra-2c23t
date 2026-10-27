@@ -91,3 +91,22 @@ enum { METER_DIODE_HYST_MV = 30 };
 uint8_t meter_diode_class_hyst(uint8_t previous, int32_t fixed, const char *unit);
 // Buzzer pitch for a diode class (Hz), 0 = silent.
 uint16_t meter_diode_tone_hz(uint8_t diode_class);
+
+// "Pitched chirp once per newly connected diode": a class that stays stable
+// for METER_CHIRP_STABLE_MS is announced by a METER_CHIRP_MS tone, once, and
+// never over the continuity beeper.
+enum {
+    METER_CHIRP_STABLE_MS = 160,
+    METER_CHIRP_MS = 110,
+    METER_CHIRP_RESTORE = 0xFFFFu,   // meter_chirp_step: back to the default tone
+};
+typedef struct {
+    uint8_t cls;            // class seen last step (feed it to meter_diode_class_hyst)
+    uint8_t announced;
+    uint16_t stable_ms;
+    uint16_t chirp_ms;      // remaining chirp time
+} meter_chirp_t;
+// Returns the tone to switch the buzzer to (Hz), METER_CHIRP_RESTORE, or 0 for
+// no change; *sounding is 1 while the chirp plays.
+uint16_t meter_chirp_step(meter_chirp_t *st, uint8_t cls, uint8_t continuity_beep, uint16_t elapsed_ms,
+                          uint8_t *sounding);

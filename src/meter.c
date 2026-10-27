@@ -382,3 +382,32 @@ uint16_t meter_diode_tone_hz(uint8_t diode_class) {
     }
     return 0;
 }
+
+uint16_t meter_chirp_step(meter_chirp_t *st, uint8_t cls, uint8_t continuity_beep, uint16_t elapsed_ms,
+                          uint8_t *sounding) {
+    uint16_t tone = meter_diode_tone_hz(cls);
+    uint16_t change = 0;
+
+    if (cls != st->cls) {
+        st->cls = cls;
+        st->stable_ms = 0;
+        st->announced = 0;
+    } else if (st->stable_ms < METER_CHIRP_STABLE_MS) {
+        st->stable_ms = (uint16_t)(st->stable_ms + elapsed_ms);
+    }
+    if (tone && !st->announced && !continuity_beep && st->stable_ms >= METER_CHIRP_STABLE_MS) {
+        st->announced = 1;
+        st->chirp_ms = METER_CHIRP_MS;
+        change = tone;
+    }
+    *sounding = st->chirp_ms ? 1u : 0u;
+    if (st->chirp_ms) {
+        if (st->chirp_ms > elapsed_ms) {
+            st->chirp_ms = (uint16_t)(st->chirp_ms - elapsed_ms);
+        } else {
+            st->chirp_ms = 0;
+            change = METER_CHIRP_RESTORE;
+        }
+    }
+    return change;
+}
