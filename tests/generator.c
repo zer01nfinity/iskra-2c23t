@@ -1,4 +1,4 @@
-#include "../src/ui.c"
+#include "ui_unity.h"
 #include "../src/fpga.h"
 
 #include <assert.h>

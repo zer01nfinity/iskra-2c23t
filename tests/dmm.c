@@ -10,7 +10,7 @@
 #undef dmm_current_mode
 #undef volatile
 #undef __asm__
-#include "../src/ui.c"
+#include "ui_unity.h"
 
 static void make_frame(const char digits[4], unsigned dots, uint8_t prefix,
                        uint8_t flags_b, uint8_t flags_c, uint8_t frame[9]) {

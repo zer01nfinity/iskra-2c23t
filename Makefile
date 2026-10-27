@@ -54,7 +54,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -77,6 +77,7 @@ else
 HOST_TEST_LINK := -Wl,--gc-sections -lm
 endif
 UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c
+UI_SOURCES := $(wildcard src/ui.c src/ui_*.c) src/ui_internal.h tests/ui_unity.h
 HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4 \
                   $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4 \
                   $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4 \
@@ -120,7 +121,7 @@ $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DAPP_BASE_ADDR=$(if $(filter %-hw4,$@),0x08007000u,0x08008000u) $< $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4: tests/generator.c src/ui.c src/siggen.c src/siggen.h src/fft.c src/settings.h src/fpga.h
+$(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4: tests/generator.c $(UI_SOURCES) src/siggen.c src/siggen.h src/fft.c src/settings.h src/fpga.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $< src/siggen.c src/fft.c $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
 
@@ -128,15 +129,15 @@ $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4: tests/f
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) $< $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4: tests/dmm.c src/dmm.c src/dmm.h src/ui.c src/settings.h src/hw.h Makefile
+$(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4: tests/dmm.c src/dmm.c src/dmm.h $(UI_SOURCES) src/settings.h src/hw.h Makefile
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DEXPECTED_FW_VERSION='"$(VERSION)"' $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/%-old: tests/%.c src/ui.c src/settings.h src/fft.h
+$(BUILD_ROOT)/tests/%-old: tests/%.c $(UI_SOURCES) src/settings.h src/fft.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=0 $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
 
-$(BUILD_ROOT)/tests/%-hw4: tests/%.c src/ui.c src/settings.h src/fft.h
+$(BUILD_ROOT)/tests/%-hw4: tests/%.c $(UI_SOURCES) src/settings.h src/fft.h
 	@mkdir -p $(dir $@)
 	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=1 $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
 
@@ -181,13 +182,19 @@ $(BUILD)/linker.ld: linker.ld
 		$< > $@
 
 # Size-optimised (-Oz) translation units: UI drawing, text, settings and file
-# helpers whose speed does not matter. Drivers, the scope engine (ui.c) and
+# helpers whose speed does not matter. Drivers, the scope engine (ui_scope.c,
+# ui_scope_draw.c, ui_math.c), the UI core and
 # timing-sensitive code stay at -Os.
-SIZE_OPT_UNITS := ui_screens theme i18n meter remote settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack
+SIZE_OPT_UNITS := ui_screens theme i18n meter remote settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
+                  ui_persist ui_keys ui_views ui_export ui_remote ui_scope_ctl
 
-$(BUILD)/%.o: src/%.c
+# -MMD -MP: rebuild objects when a header they include changes; Makefile:
+# flags (e.g. SIZE_OPT_UNITS) apply on the next build.
+$(BUILD)/%.o: src/%.c Makefile
 	@mkdir -p $(BUILD)
-	$(CLANG) $(CFLAGS) $(if $(filter $*,$(SIZE_OPT_UNITS)),-Oz) -c $< -o $@
+	$(CLANG) $(CFLAGS) $(if $(filter $*,$(SIZE_OPT_UNITS)),-Oz) -MMD -MP -c $< -o $@
+
+-include $(OBJS:.o=.d)
 
 $(BUILD)/$(PROJECT).elf: $(OBJS) $(BUILD)/linker.ld $(LLD_DIR)/ld.lld
 	$(CLANG) $(LDFLAGS) $(OBJS) -o $@

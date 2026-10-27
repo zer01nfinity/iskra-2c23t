@@ -1,4 +1,4 @@
-#include "../src/ui.c"
+#include "ui_unity.h"
 
 #include <assert.h>
 #include <math.h>

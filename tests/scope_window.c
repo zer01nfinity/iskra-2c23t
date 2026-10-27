@@ -1,5 +1,5 @@
 // Host regression test: include the UI implementation to exercise its static helpers.
-#include "../src/ui.c"
+#include "ui_unity.h"
 
 #include <assert.h>
 #include <math.h>
