@@ -104,6 +104,8 @@ const views = new Views({
 function publish() {
   desktop.publish({
     connected: session.state === 'on',
+    demo: !!session.demo,
+    lang: i18n.lang,
     idn: session.idn,
     system: lastSystem,
     screen: session.screen,

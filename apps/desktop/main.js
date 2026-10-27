@@ -4,7 +4,7 @@
 // chooser, and provides native save dialogs, the always-on-top mini window,
 // the local HTTP API (main/api.js), the SCPI socket (main/scpi.js), the MQTT
 // publisher (main/mqtt.js) and the hand-over to the flasher (main/firmware.js).
-const { app, BrowserWindow, ipcMain, dialog, session, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, session, screen, Tray, nativeImage } = require('electron');
 const childProcess = require('child_process');
 const crypto = require('crypto');
 const fs = require('fs');
@@ -13,6 +13,7 @@ const { createApiServer } = require('./main/api');
 const { createScpiServer } = require('./main/scpi');
 const { MqttPublisher } = require('./main/mqtt');
 const { inspectImage, launchFlash } = require('./main/firmware');
+const { createTray, allowedTrayCommand } = require('./main/tray');
 
 const OPENSCOPE_VID = 0x2e3c;
 const OPENSCOPE_PID = 0x5720;
@@ -20,6 +21,8 @@ const RENDERER = path.join(__dirname, 'renderer', 'index.html');
 const RENDERER_URL = require('url').pathToFileURL(RENDERER).href;
 const MINI = path.join(__dirname, 'renderer', 'mini.html');
 const MINI_URL = require('url').pathToFileURL(MINI).href;
+const TRAY_PANEL = path.join(__dirname, 'renderer', 'tray.html');
+const TRAY_PANEL_URL = require('url').pathToFileURL(TRAY_PANEL).href;
 const REPO_ROOT = path.resolve(__dirname, '..', '..');
 const MAX_SAVE_BYTES = 256 * 1024 * 1024;
 
@@ -33,6 +36,7 @@ const view = argValue('view');
 const scopeMode = argValue('scope');   // --scope=fft|bode|xy|power|decode: start in that scope mode
 const chartMode = argValue('chart');   // --chart=hist|allan: the multimeter chart
 const demo = process.argv.includes('--demo');
+const traySnapshotPath = argValue('tray-snapshot') ? path.resolve(argValue('tray-snapshot')) : null;
 
 function isOpenScopePort(port) {
   const vid = parseInt(port.vendorId || '0', 10);
@@ -42,10 +46,13 @@ function isOpenScopePort(port) {
 
 const fromOurPage = (url) => typeof url === 'string' && url.split('?')[0] === RENDERER_URL;
 const fromMini = (url) => typeof url === 'string' && url.split('?')[0] === MINI_URL;
+const fromTrayPanel = (url) => typeof url === 'string' && url.split('?')[0] === TRAY_PANEL_URL;
 
 let mainWindow = null;
 let miniWindow = null;
-let lastState = { connected: false, reading: null, idn: null, system: null, screen: '' };
+let tray = null;
+let quitting = false;   // closing the main window only hides it while the menu-bar widget runs
+let lastState = { connected: false, reading: null, idn: null, system: null, screen: '', lang: 'uk', demo: false };
 let pickedFirmware = null;   // only an image the user picked in the dialog can be flashed
 const pendingApi = new Map();
 
@@ -145,18 +152,26 @@ function createWindow() {
     backgroundColor: '#090b0f',
     title: 'OpenScope Desktop',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    show: !snapshotPath,
+    show: !snapshotPath && !traySnapshotPath,
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
       webviewTag: false,
+      backgroundThrottling: false,   // keeps polling the meter while hidden behind the widget
     },
   });
 
   lockDown(win, fromOurPage);
   mainWindow = win;
+  win.on('close', (event) => {
+    // The window owns the serial session: with the widget running, hide it instead.
+    if (tray && !quitting && !snapshotPath) {
+      event.preventDefault();
+      win.hide();
+    }
+  });
   win.on('closed', () => {
     mainWindow = null;
     miniWindow?.close();
@@ -217,8 +232,11 @@ ipcMain.on('publish', (event, state) => {
     idn: state.idn || null,
     system: state.system || null,
     screen: String(state.screen || ''),
+    lang: state.lang === 'en' ? 'en' : 'uk',
+    demo: !!state.demo,
   };
   miniWindow?.webContents.send('state', lastState);
+  tray?.update(lastState);
   if (lastState.reading && lastState.reading !== prev) {
     api.broadcast(lastState.reading);
     const { raw, ...reading } = lastState.reading;
@@ -292,6 +310,39 @@ ipcMain.on('api-command-result', (event, { id, reply, error }) => {
   else p.resolve(reply);
 });
 
+// ---- menu-bar widget ----
+function showMain() {
+  if (!mainWindow) {
+    createWindow();
+    return;
+  }
+  mainWindow.show();
+  mainWindow.focus();
+  app.focus({ steal: true });
+}
+
+ipcMain.handle('tray-command', async (event, command) => {
+  if (!fromTrayPanel(event.senderFrame?.url) || !tray?.isPanel(event.sender)) throw new Error('refused');
+  const text = String(command || '').trim();
+  if (!allowedTrayCommand(text)) throw new Error('command not allowed from the widget');
+  return runCommand(text);
+});
+ipcMain.on('tray-action', (event, action) => {
+  if (!fromTrayPanel(event.senderFrame?.url) || !tray?.isPanel(event.sender)) return;
+  if (action === 'show') {
+    tray.hidePanel();
+    showMain();
+  } else if (action === 'mini') {
+    tray.hidePanel();
+    toggleMini();
+  } else if (action === 'quit') {
+    quitting = true;
+    app.quit();
+  } else if (action === 'hide') {
+    tray.hidePanel();
+  }
+});
+
 // ---- firmware update ----
 ipcMain.handle('firmware-pick', async (event) => {
   if (!fromOurPage(event.senderFrame?.url)) throw new Error('refused');
@@ -319,13 +370,33 @@ ipcMain.handle('firmware-flash', (event) => {
 app.whenReady().then(() => {
   secureSession(session.defaultSession);
   createWindow();
-  app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
-  });
+  if (!snapshotPath && !process.argv.includes('--no-tray')) {
+    tray = createTray({
+      Tray,
+      BrowserWindow,
+      nativeImage,
+      screen,
+      panelPath: TRAY_PANEL,
+      preloadPath: path.join(__dirname, 'preload-tray.js'),
+      lockDown: (win) => lockDown(win, fromTrayPanel),
+      getState: () => lastState,
+    });
+    tray.update(lastState);
+    if (traySnapshotPath) {
+      setTimeout(async () => {
+        fs.writeFileSync(traySnapshotPath, await tray.capture());
+        quitting = true;
+        app.quit();
+      }, Number(process.env.SNAPSHOT_DELAY || 6000));
+    }
+  }
+  app.on('activate', () => showMain());
 });
 
 app.on('window-all-closed', () => app.quit());
 app.on('before-quit', () => {
+  quitting = true;
+  tray?.destroy();
   api.stop();
   scpi.stop();
   mqtt.stop();

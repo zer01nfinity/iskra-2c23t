@@ -94,3 +94,36 @@ test('firmware images are checked before flashing', () => {
   assert.equal(shellQuote("it's"), `'it'\\''s'`);
   assert.match(flashScript('/repo', "/tmp/a b'.bin"), /flash_macos\.py --wait 600 '\/tmp\/a b'\\''\.bin'/);
 });
+
+test('menu-bar widget: title, allowed commands, panel position', () => {
+  const { trayTitle, allowedTrayCommand, panelPosition, iconBitmap } = require('../main/tray.js');
+  assert.equal(trayTitle({ connected: false }), ' —');
+  const reading = (value, unit, flags = {}) => ({ connected: true, screen: 'DMM', reading: { value, unit, flags } });
+  assert.equal(trayTitle(reading('12.345', 'V')), ' 12.35 V');
+  assert.equal(trayTitle(reading('4.683', 'KOHM')), ' 4.683 kΩ');
+  assert.equal(trayTitle(reading('0.0123', 'V')), ' 0.0123 V');
+  assert.equal(trayTitle(reading('-1.2346', 'MV', { hold: true })), ' -1.235 mV H');
+  assert.equal(trayTitle(reading('OPEN', '')), ' OPEN');
+  assert.equal(trayTitle({ connected: true, screen: 'SCOPE', reading: null }), ' OSC');
+  assert.equal(trayTitle({ connected: true, screen: 'DMM', reading: null }), ' ···');
+
+  for (const ok of ['SCREEN GEN', 'MEAS:MODE DCV', 'MEAS:HOLD ON', 'GEN:FREQ 2.5k', 'GEN:FREQ 1000', 'GEN:OUT OFF',
+    'GEN:WAVE SQUARE', 'SCOPE:RUN', 'LOG:START', 'LOG:START 10', 'LOG?', 'GEN?', 'SCOPE:RUN?']) {
+    assert.ok(allowedTrayCommand(ok), ok);
+  }
+  for (const bad of ['BOOTLOADER CONFIRM', 'KEY OK', 'ARB:LOAD 4', 'GEN:FREQ 1e9', 'SCREEN DMM\nBOOTLOADER CONFIRM',
+    'MEAS:MODE BOGUS', 'GEN:AMP 33', '', null, 'LOG:START 99999']) {
+    assert.ok(!allowedTrayCommand(bad), String(bad));
+  }
+
+  const area = { x: 0, y: 25, width: 1440, height: 875 };
+  assert.deepEqual(panelPosition({ x: 1000, y: 0, width: 80, height: 24 }, area, { width: 340, height: 520 }),
+    { x: 870, y: 28 });
+  // icon at the right edge: the panel stays on screen
+  assert.equal(panelPosition({ x: 1420, y: 0, width: 20, height: 24 }, area, { width: 340, height: 520 }).x, 1092);
+  // taskbar at the bottom (Windows): the panel opens upwards
+  assert.equal(panelPosition({ x: 600, y: 860, width: 24, height: 40 }, { x: 0, y: 0, width: 1920, height: 900 },
+    { width: 340, height: 520 }).y, 336);
+  const icon = iconBitmap(2);
+  assert.equal(icon.buf.length, 32 * 32 * 4);
+});

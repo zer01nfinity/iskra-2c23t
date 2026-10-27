@@ -17,6 +17,7 @@ multimeter extras: deviation from REL in %, component sorting with a tolerance (
 REL on: `PASS` / `LOW` / `HIGH` and a beep), nearest E24/E96 value with colour bands, an
 intermittent-continuity break counter; arbitrary waveforms uploaded over USB (`ARB:LOAD`…,
 `tools/openscope.py arb file.csv`); bootloader hand-over now gates the clocks and detaches USB.
+**Desktop app 0.5:** menu-bar widget (current reading next to the icon, panel with connection, battery and quick controls), `npm run install:mac` builds and installs `/Applications/OpenScope Desktop.app`.
 **Desktop app 0.4:** protocol decoders (UART, I²C, SPI), V-I curve tracer (XY), power and energy
 from CH1×CH2, reference waveforms, LTspice PWL / CSV → ARB upload, servo tester, battery discharge
 test (mAh/Wh), histogram / drift / Allan deviation, SCPI over TCP (port 5025, PyVISA) and an MQTT

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>OpenScope</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="tray.css">
+</head>
+<body class="tray">
+  <header>
+    <span class="brand"><span class="mark">◆</span> OPENSCOPE</span>
+    <span id="conn" class="tconn"><i></i><span id="connText">—</span></span>
+  </header>
+  <div id="device" class="device">—</div>
+
+  <section class="reading">
+    <div class="rtop"><span id="mode" class="mode">—</span><span id="flags" class="flags"></span></div>
+    <div class="rrow"><span id="value" class="value">----</span><span id="unit" class="unit"></span></div>
+    <div id="aux" class="aux"></div>
+  </section>
+
+  <section>
+    <h3 data-t="screen"></h3>
+    <div class="seg" id="screens">
+      <button data-screen="DMM" data-t="dmm"></button>
+      <button data-screen="SCOPE" data-t="scope"></button>
+      <button data-screen="GEN" data-t="gen"></button>
+    </div>
+  </section>
+
+  <section id="dmmBox">
+    <h3 data-t="meter"></h3>
+    <div class="grid" id="modes"></div>
+    <div class="row">
+      <button class="tg" data-flag="HOLD">HOLD</button>
+      <button class="tg" data-flag="REL">REL</button>
+      <button class="tg" data-flag="LOCK" data-t="lock"></button>
+      <button id="statsReset" data-t="reset"></button>
+    </div>
+  </section>
+
+  <section>
+    <h3><span data-t="generator"></span> <span id="genInfo" class="hint"></span></h3>
+    <div class="row">
+      <button id="genOut" class="tg" data-t="output"></button>
+      <select id="genWave">
+        <option value="SINE">SINE</option><option value="SQUARE">SQUARE</option><option value="TRI">TRI</option>
+        <option value="SAW">SAW</option><option value="NOISE">NOISE</option><option value="DC">DC</option>
+      </select>
+      <input id="genFreq" placeholder="1k" spellcheck="false">
+      <button id="genApply">OK</button>
+    </div>
+  </section>
+
+  <section>
+    <h3 data-t="quick"></h3>
+    <div class="row">
+      <button id="scopeRun" class="tg">RUN</button>
+      <button id="logBtn" class="tg" data-t="log"></button>
+      <span id="logInfo" class="hint"></span>
+    </div>
+  </section>
+
+  <div id="msg" class="msg"></div>
+  <footer>
+    <button data-action="show" data-t="open"></button>
+    <button data-action="mini" data-t="mini"></button>
+    <button data-action="quit" data-t="quit"></button>
+  </footer>
+  <script type="module" src="src/tray.js"></script>
+</body>
+</html>
