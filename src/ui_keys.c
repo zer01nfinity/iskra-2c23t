@@ -1,37 +1,25 @@
 // Key handling: global keys, menus, settings and per-screen dispatch.
 #include "ui_internal.h"
 
-static void primary_action(void) {
-    if (ui.mode == UI_MODE_DMM) {
-        dmm_step_group(DMM_MODE_DCV, 3, 1);
-    } else if (ui.mode == UI_MODE_SCOPE) {
-        scope_open_move_mode();
-    } else {
-        gen_cycle_wave(1);
-        gen_apply();
-    }
-}
+// Per-screen key handlers (strategy table). The global keys (long presses,
+// MENU, menus and overlays) are handled in ui_handle_keys before these.
+typedef struct {
+    void (*softkey)(uint8_t index);          // F1..F4 as 0..3
+    void (*ok)(void);
+    void (*auto_key)(void);
+    void (*save)(void);
+    void (*channel)(uint8_t ch);             // CH1 / CH2
+    void (*adjust)(int8_t dir, uint8_t repeat);   // arrows on the selected value
+} ui_screen_keys_t;
 
-static void adjust_current(int8_t dir, uint8_t repeat) {
-    if (ui.mode == UI_MODE_DMM) {
-        uint8_t first = dmm_group_first(ui.dmm_mode);
-        dmm_step_group(first, dmm_group_count(first), dir);
-    } else if (ui.mode == UI_MODE_SCOPE) {
-        (void)repeat;
-        scope_adjust_selected_param(dir);
-    } else {
-        (void)gen_adjust_current_value(dir, repeat);
-    }
-}
+static const ui_screen_keys_t screen_keys[UI_MODE_COUNT] = {
+    [UI_MODE_DMM] = {dmm_on_softkey, dmm_on_ok, dmm_on_auto, dmm_on_save, dmm_on_channel, dmm_on_adjust},
+    [UI_MODE_SCOPE] = {scope_on_softkey, scope_on_ok, scope_on_auto, scope_on_save, scope_on_channel, scope_on_adjust},
+    [UI_MODE_GEN] = {gen_on_softkey, gen_on_ok, gen_on_auto, gen_on_save, gen_on_channel, gen_on_adjust},
+};
 
-static void secondary_action(void) {
-    if (ui.mode == UI_MODE_SCOPE) {
-        scope_select_or_advance_param(SCOPE_PARAM_TIME);
-    } else if (ui.mode == UI_MODE_DMM) {
-        dmm_step_group(DMM_MODE_DIODE, 2, 1);
-    } else {
-        gen_step_param(1);
-    }
+static const ui_screen_keys_t *screen(void) {
+    return &screen_keys[ui.mode < UI_MODE_COUNT ? ui.mode : UI_MODE_DMM];
 }
 
 static void settings_cycle_startup(int8_t dir) {
@@ -135,7 +123,7 @@ static void ui_handle_vertical_key(int8_t screen_dir, uint8_t repeat) {
                ui.scope_param == SCOPE_PARAM_TRIG_LEVEL) {
         scope_adjust_trigger_level_key((int8_t)-screen_dir, repeat);
     } else {
-        adjust_current((int8_t)-screen_dir, repeat);
+        screen()->adjust((int8_t)-screen_dir, repeat);
     }
     ui_render_local_change();
 }
@@ -411,152 +399,22 @@ void ui_handle_keys(uint32_t events) {
         ui_handle_horizontal_key(-1);
         return;
     }
-    if (events & KEY_MOVE) {
-        softkeys_flash();
-        if (ui.mode == UI_MODE_GEN) {
-            gen_select_param(GEN_PARAM_WAVE);
-            ui_render_gen_params();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_cursor_menu) {
-            scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_MODE);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_measure_menu) {
-            scope_select_measure_menu_item(SCOPE_MEASURE_MENU_CH1);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_move_mode) {
-            scope_move_key_in_menu();
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && !ui.scope_channel_menu && !ui.scope_trigger_menu &&
-                   !ui.scope_cursor_menu) {
-            scope_open_move_mode();
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_channel_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_ENABLE);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_trigger_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_TRIG_SOURCE);
-            ui_render_local_change();
-        } else {
-            primary_action();
-            ui_render_local_change();
+    {
+        static const uint32_t softkeys[4] = {KEY_MOVE, KEY_F2, KEY_F3, KEY_F4};
+        for (uint8_t i = 0; i < 4u; ++i) {
+            if (events & softkeys[i]) {
+                softkeys_flash();
+                screen()->softkey(i);
+                return;
+            }
         }
-        return;
-    }
-    if (events & KEY_F2) {
-        softkeys_flash();
-        if (ui.mode == UI_MODE_GEN) {
-            gen_select_or_advance_param(GEN_PARAM_FREQ);
-            ui_render_gen_params();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_measure_menu) {
-            scope_select_measure_menu_item(SCOPE_MEASURE_MENU_VALUE);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_move_mode) {
-            ui.scope_move_sel = SCOPE_MOVE_SEL_Y;
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_channel_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_PROBE);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_trigger_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_TRIG_EDGE);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_cursor_menu) {
-            scope_close_cursor_menu();
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE) {
-            scope_open_cursor_menu();
-            ui_render_local_change();
-        } else {
-            secondary_action();
-            ui_render_local_change();
-        }
-        return;
     }
     if (events & KEY_AUTO) {
-        if (ui.mode == UI_MODE_DMM) {
-            ui.dmm_mode = DMM_MODE_AUTO;
-            ui.auto_range = 1;
-            dmm_hold_active = 0;
-            dmm_rel_active = 0;
-            dmm_range_unlock();
-            dmm_stats_reset();
-            dmm_set_mode(DMM_MODE_AUTO);
-            ui_settings.dmm_mode = DMM_MODE_AUTO;
-            settings_note(&ui_settings);
-        } else if (ui.mode == UI_MODE_SCOPE) {
-            if (ui.scope_param == SCOPE_PARAM_ZERO) {
-                scope_auto_zero_begin((uint8_t)(ui.active_ch == 2u ? 0x02u : 0x01u));
-            } else if (ui.scope_trigger_menu) {
-                uint8_t idx = scope_trigger_source_index();
-                if (scope_frame_valid) {
-                    ui.scope_trigger_level = scope_channel_mid_raw(idx);
-                }
-            } else if (ui.scope_channel_menu) {
-                scope_auto_channel_request((uint8_t)(ui.active_ch == 2u ? 0x02u : 0x01u));
-            } else {
-                uint8_t mask = (uint8_t)((scope_ch_enabled[0] ? 0x01u : 0u) |
-                                         (scope_ch_enabled[1] ? 0x02u : 0u));
-                if (!mask) {
-                    mask = (uint8_t)(ui.active_ch == 2u ? 0x02u : 0x01u);
-                }
-                scope_auto_setup_request(mask);
-            }
-        } else {
-            gen_select_or_advance_param(GEN_PARAM_DUTY);
-        }
-        if (ui.mode == UI_MODE_GEN) {
-            ui_render_gen_params();
-        } else {
-            ui_render_local_change();
-        }
-        return;
-    }
-    if (events & KEY_F3) {
-        softkeys_flash();
-        if (ui.mode == UI_MODE_DMM) {
-            dmm_step_group(DMM_MODE_LIVE, 2, 1);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_GEN) {
-            gen_select_or_advance_param(GEN_PARAM_DUTY);
-            ui_render_gen_params();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_move_mode) {
-            ui.scope_move_sel = SCOPE_MOVE_SEL_X;
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_cursor_menu) {
-            scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_FIRST);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_measure_menu) {
-            scope_select_measure_menu_item(SCOPE_MEASURE_MENU_CH2);
-            ui_render_local_change();
-        } else if (ui.scope_channel_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_COUPLING);
-            ui_render_local_change();
-        } else if (ui.scope_trigger_menu) {
-            scope_close_trigger_menu();
-            ui_render_local_change();
-        } else {
-            scope_open_trigger_menu(SCOPE_PARAM_TRIG_TYPE);
-            ui_render_local_change();
-        }
+        screen()->auto_key();
         return;
     }
     if (events & KEY_OK) {
-        if (ui.mode == UI_MODE_DMM) {
-            dmm_toggle_hold();
-            ui_render_local_change();
-        } else if (scope_play_menu_value()) {
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_move_mode) {
-            scope_select_or_reset_move_zero();
-            ui_render_local_change();
-        } else {
-            ui.running ^= 1u;
-            if (ui.mode == UI_MODE_GEN) {
-                gen_running = ui.running ? 1u : 0u;
-                gen_apply();
-            } else if (ui.running) {
-                scope_hw_arm();
-            }
-            ui_render_mode_content();
-        }
+        screen()->ok();
         return;
     }
     if (events & KEY_UP) {
@@ -567,68 +425,11 @@ void ui_handle_keys(uint32_t events) {
         ui_handle_vertical_key(1, (events & KEY_REPEAT) ? 1u : 0u);
         return;
     }
-    if (events & KEY_CH1) {
-        if (ui.mode == UI_MODE_SCOPE) {
-            scope_channel_key(1);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_DMM) {
-            dmm_toggle_range_lock();
-            ui_render_local_change();
-        }
-        return;
-    }
-    if (events & KEY_CH2) {
-        if (ui.mode == UI_MODE_SCOPE) {
-            scope_channel_key(2);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_DMM) {
-            dmm_stats_reset();
-            ui_render_local_change();
-        }
-        return;
-    }
-    if (events & KEY_F4) {
-        softkeys_flash();
-        if (ui.mode == UI_MODE_DMM) {
-            dmm_step_group(DMM_MODE_AC_HI_CURR, 4, 1);
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_GEN) {
-            gen_select_or_advance_param(GEN_PARAM_AMP);
-            ui_render_gen_params();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_move_mode) {
-            scope_select_or_reset_move_zero();
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_measure_menu) {
-            scope_close_measure_menu();
-            ui_render_local_change();
-        } else if (ui.mode == UI_MODE_SCOPE && ui.scope_cursor_menu) {
-            scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_SECOND);
-            ui_render_local_change();
-        } else if (ui.scope_channel_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_GAIN);
-            ui_render_local_change();
-        } else if (ui.scope_trigger_menu) {
-            scope_select_or_advance_param(SCOPE_PARAM_TRIG_LEVEL);
-            ui_render_local_change();
-        } else {
-            scope_open_measure_menu();
-            ui_render_local_change();
-        }
+    if (events & (KEY_CH1 | KEY_CH2)) {
+        screen()->channel((events & KEY_CH1) ? 1u : 2u);
         return;
     }
     if (events & KEY_SAVE) {
-        if (ui.mode == UI_MODE_DMM) {
-            dmm_toggle_relative();
-            ui_render_local_change();
-        } else {
-            if (ui.mode == UI_MODE_SCOPE) {
-                ui.scope_afterglow ^= 1u;
-                if (!ui.scope_afterglow) {
-                    scope_after_valid[0] = 0;
-                    scope_after_valid[1] = 0;
-                }
-            }
-            ui_render_local_change();
-        }
+        screen()->save();
     }
 }

@@ -769,3 +769,23 @@ uint8_t scope_csv_prepare(void);
 uint32_t scope_csv_size(void);
 uint8_t scope_csv_render(uint32_t offset, uint8_t *dst, uint16_t len);
 void capture_screenshot_now(void);
+
+// ---- per-screen key handlers (strategy table in ui_keys.c) ----
+void dmm_on_softkey(uint8_t index);
+void dmm_on_ok(void);
+void dmm_on_auto(void);
+void dmm_on_save(void);
+void dmm_on_channel(uint8_t ch);
+void dmm_on_adjust(int8_t dir, uint8_t repeat);
+void gen_on_softkey(uint8_t index);
+void gen_on_ok(void);
+void gen_on_auto(void);
+void gen_on_save(void);
+void gen_on_channel(uint8_t ch);
+void gen_on_adjust(int8_t dir, uint8_t repeat);
+void scope_on_softkey(uint8_t index);
+void scope_on_ok(void);
+void scope_on_auto(void);
+void scope_on_save(void);
+void scope_on_channel(uint8_t ch);
+void scope_on_adjust(int8_t dir, uint8_t repeat);

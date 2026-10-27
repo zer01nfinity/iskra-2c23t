@@ -1093,3 +1093,133 @@ void scope_channel_key(uint8_t channel) {
     ui.scope_param = SCOPE_PARAM_ENABLE;
     softkeys_flash_for(SCOPE_CHANNEL_MENU_MS);
 }
+
+// ---------------------------------------------------------------------------
+// Keys on the oscilloscope screen (dispatched by ui_keys.c). The soft keys
+// act on whichever menu is open; with none open they open one.
+// ---------------------------------------------------------------------------
+
+static void scope_on_f1(void) {
+    if (ui.scope_cursor_menu) {
+        scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_MODE);
+    } else if (ui.scope_measure_menu) {
+        scope_select_measure_menu_item(SCOPE_MEASURE_MENU_CH1);
+    } else if (ui.scope_move_mode) {
+        scope_move_key_in_menu();
+    } else if (ui.scope_channel_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_ENABLE);
+    } else if (ui.scope_trigger_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_TRIG_SOURCE);
+    } else {
+        scope_open_move_mode();
+    }
+}
+
+static void scope_on_f2(void) {
+    if (ui.scope_measure_menu) {
+        scope_select_measure_menu_item(SCOPE_MEASURE_MENU_VALUE);
+    } else if (ui.scope_move_mode) {
+        ui.scope_move_sel = SCOPE_MOVE_SEL_Y;
+    } else if (ui.scope_channel_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_PROBE);
+    } else if (ui.scope_trigger_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_TRIG_EDGE);
+    } else if (ui.scope_cursor_menu) {
+        scope_close_cursor_menu();
+    } else {
+        scope_open_cursor_menu();
+    }
+}
+
+static void scope_on_f3(void) {
+    if (ui.scope_move_mode) {
+        ui.scope_move_sel = SCOPE_MOVE_SEL_X;
+    } else if (ui.scope_cursor_menu) {
+        scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_FIRST);
+    } else if (ui.scope_measure_menu) {
+        scope_select_measure_menu_item(SCOPE_MEASURE_MENU_CH2);
+    } else if (ui.scope_channel_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_COUPLING);
+    } else if (ui.scope_trigger_menu) {
+        scope_close_trigger_menu();
+    } else {
+        scope_open_trigger_menu(SCOPE_PARAM_TRIG_TYPE);
+    }
+}
+
+static void scope_on_f4(void) {
+    if (ui.scope_move_mode) {
+        scope_select_or_reset_move_zero();
+    } else if (ui.scope_measure_menu) {
+        scope_close_measure_menu();
+    } else if (ui.scope_cursor_menu) {
+        scope_select_cursor_menu_item(SCOPE_CURSOR_MENU_SECOND);
+    } else if (ui.scope_channel_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_GAIN);
+    } else if (ui.scope_trigger_menu) {
+        scope_select_or_advance_param(SCOPE_PARAM_TRIG_LEVEL);
+    } else {
+        scope_open_measure_menu();
+    }
+}
+
+void scope_on_softkey(uint8_t index) {
+    static void (*const keys[4])(void) = {scope_on_f1, scope_on_f2, scope_on_f3, scope_on_f4};
+    keys[index & 3u]();
+    ui_render_local_change();
+}
+
+// OK plays the selected menu value, else starts / stops the capture.
+void scope_on_ok(void) {
+    if (scope_play_menu_value()) {
+        ui_render_local_change();
+    } else if (ui.scope_move_mode) {
+        scope_select_or_reset_move_zero();
+        ui_render_local_change();
+    } else {
+        ui.running ^= 1u;
+        if (ui.running) {
+            scope_hw_arm();
+        }
+        ui_render_mode_content();
+    }
+}
+
+// AUTO: zero on the zero parameter, trigger level to mid-signal in the
+// trigger menu, channel auto-range in the channel menu, else auto-setup.
+void scope_on_auto(void) {
+    uint8_t active = (uint8_t)(ui.active_ch == 2u ? 0x02u : 0x01u);
+    if (ui.scope_param == SCOPE_PARAM_ZERO) {
+        scope_auto_zero_begin(active);
+    } else if (ui.scope_trigger_menu) {
+        if (scope_frame_valid) {
+            ui.scope_trigger_level = scope_channel_mid_raw(scope_trigger_source_index());
+        }
+    } else if (ui.scope_channel_menu) {
+        scope_auto_channel_request(active);
+    } else {
+        uint8_t mask = (uint8_t)((scope_ch_enabled[0] ? 0x01u : 0u) | (scope_ch_enabled[1] ? 0x02u : 0u));
+        scope_auto_setup_request(mask ? mask : active);
+    }
+    ui_render_local_change();
+}
+
+// SAVE toggles the afterglow (persistence) display.
+void scope_on_save(void) {
+    ui.scope_afterglow ^= 1u;
+    if (!ui.scope_afterglow) {
+        scope_after_valid[0] = 0;
+        scope_after_valid[1] = 0;
+    }
+    ui_render_local_change();
+}
+
+void scope_on_channel(uint8_t ch) {
+    scope_channel_key(ch);
+    ui_render_local_change();
+}
+
+void scope_on_adjust(int8_t dir, uint8_t repeat) {
+    (void)repeat;
+    scope_adjust_selected_param(dir);
+}

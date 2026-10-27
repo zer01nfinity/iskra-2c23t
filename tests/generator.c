@@ -319,6 +319,50 @@ static void test_direct_mode_keys_leave_menus(void) {
     assert(!gen_sweep_menu_active && ui.mode != UI_MODE_GEN);
 }
 
+// The per-screen strategy table routes each key to the right handler.
+static void test_screen_key_routing(void) {
+    setup();
+    // generator: F2 selects the frequency, OK switches the output
+    ui.gen_param = GEN_PARAM_WAVE;
+    ui_handle_keys(KEY_F2);
+    assert(ui.gen_param == GEN_PARAM_FREQ);
+    uint8_t running = gen_running;
+    ui_handle_keys(KEY_OK);
+    assert(gen_running == !running && ui.running == gen_running);
+    ui_handle_keys(KEY_F4);
+    assert(ui.gen_param == GEN_PARAM_AMP);
+
+    // oscilloscope: F2 opens then closes the cursor menu, SAVE toggles afterglow
+    ui_switch_mode(UI_MODE_SCOPE);
+    ui.overlay = UI_OVERLAY_NONE;
+    scope_clear_menus();
+    ui_handle_keys(KEY_F2);
+    assert(ui.scope_cursor_menu);
+    ui_handle_keys(KEY_F2);
+    assert(!ui.scope_cursor_menu);
+    uint8_t glow = ui.scope_afterglow;
+    ui_handle_keys(KEY_SAVE);
+    assert(ui.scope_afterglow == !glow);
+    ui_handle_keys(KEY_F4);
+    assert(ui.scope_measure_menu);
+    ui_handle_keys(KEY_F4);
+    assert(!ui.scope_measure_menu);
+
+    // multimeter: F1 walks DC V -> AC V -> ohms, CH2 restarts statistics
+    ui_switch_mode(UI_MODE_DMM);
+    ui.overlay = UI_OVERLAY_NONE;
+    ui.dmm_mode = DMM_MODE_DCV;
+    ui_handle_keys(KEY_MOVE);
+    assert(ui.dmm_mode == DMM_MODE_ACV);
+    ui_handle_keys(KEY_MOVE);
+    assert(ui.dmm_mode == DMM_MODE_RES);
+    ui_handle_keys(KEY_F4);
+    assert(ui.dmm_mode == DMM_MODE_AC_HI_CURR);
+    ui_handle_keys(KEY_AUTO);
+    assert(ui.dmm_mode == DMM_MODE_AUTO && ui.auto_range);
+    ui_switch_mode(UI_MODE_GEN);
+}
+
 static void test_waveform_bounds(void) {
     static const uint8_t duties[] = {1, 10, 49, 50, 99, 100};
     uint8_t arb[] = {0, 255, 0, 64};
@@ -439,6 +483,7 @@ int main(void) {
     test_bode_ownership();
     test_bode_never_stalls();
     test_direct_mode_keys_leave_menus();
+    test_screen_key_routing();
     test_waveform_bounds();
     test_settings_export();
     test_persistence();

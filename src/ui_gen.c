@@ -902,3 +902,43 @@ void gen_sweep_menu_close(void) {
     ui_edit_digit_active = 0;
     gen_sweep_row_selected = 0;
 }
+
+// ---------------------------------------------------------------------------
+// Keys on the generator screen (dispatched by ui_keys.c)
+// ---------------------------------------------------------------------------
+
+// F1 waveform, F2 frequency, F3 duty, F4 amplitude.
+void gen_on_softkey(uint8_t index) {
+    static const uint8_t params[4] = {GEN_PARAM_WAVE, GEN_PARAM_FREQ, GEN_PARAM_DUTY, GEN_PARAM_AMP};
+    if (index == 0u) {
+        gen_select_param(GEN_PARAM_WAVE);
+    } else {
+        gen_select_or_advance_param(params[index & 3u]);
+    }
+    ui_render_gen_params();
+}
+
+// OK switches the output.
+void gen_on_ok(void) {
+    ui.running ^= 1u;
+    gen_running = ui.running ? 1u : 0u;
+    gen_apply();
+    ui_render_mode_content();
+}
+
+void gen_on_auto(void) {
+    gen_select_or_advance_param(GEN_PARAM_DUTY);
+    ui_render_gen_params();
+}
+
+void gen_on_save(void) {
+    ui_render_local_change();
+}
+
+void gen_on_channel(uint8_t ch) {
+    (void)ch;
+}
+
+void gen_on_adjust(int8_t dir, uint8_t repeat) {
+    (void)gen_adjust_current_value(dir, repeat);
+}

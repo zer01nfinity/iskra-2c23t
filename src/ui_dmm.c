@@ -582,3 +582,59 @@ uint8_t ui_text_is_number(const char *s) {
     }
     return (uint8_t)(digits && !*s);
 }
+
+// ---------------------------------------------------------------------------
+// Keys on the multimeter screen (dispatched by ui_keys.c)
+// ---------------------------------------------------------------------------
+
+// F1..F4 step through a group of related functions each.
+void dmm_on_softkey(uint8_t index) {
+    static const uint8_t groups[4][2] = {
+        {DMM_MODE_DCV, 3},          // DC V, AC V, ohms
+        {DMM_MODE_DIODE, 2},        // diode / continuity, capacitance
+        {DMM_MODE_LIVE, 2},         // live wire, temperature
+        {DMM_MODE_AC_HI_CURR, 4},   // the four current ranges
+    };
+    dmm_step_group(groups[index & 3u][0], groups[index & 3u][1], 1);
+    ui_render_local_change();
+}
+
+void dmm_on_ok(void) {
+    dmm_toggle_hold();
+    ui_render_local_change();
+}
+
+void dmm_on_auto(void) {
+    ui.dmm_mode = DMM_MODE_AUTO;
+    ui.auto_range = 1;
+    dmm_hold_active = 0;
+    dmm_rel_active = 0;
+    dmm_range_unlock();
+    dmm_stats_reset();
+    dmm_set_mode(DMM_MODE_AUTO);
+    ui_settings.dmm_mode = DMM_MODE_AUTO;
+    settings_note(&ui_settings);
+    ui_render_local_change();
+}
+
+void dmm_on_save(void) {
+    dmm_toggle_relative();
+    ui_render_local_change();
+}
+
+// CH1 locks the range, CH2 restarts the statistics.
+void dmm_on_channel(uint8_t ch) {
+    if (ch == 1u) {
+        dmm_toggle_range_lock();
+    } else {
+        dmm_stats_reset();
+    }
+    ui_render_local_change();
+}
+
+// Arrows step within the current function group.
+void dmm_on_adjust(int8_t dir, uint8_t repeat) {
+    uint8_t first = dmm_group_first(ui.dmm_mode);
+    (void)repeat;
+    dmm_step_group(first, dmm_group_count(first), dir);
+}
