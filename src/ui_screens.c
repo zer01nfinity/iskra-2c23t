@@ -1,5 +1,7 @@
 #include "ui_screens.h"
 
+#include "text.h"
+
 #include "fw_update.h"
 #include "i18n.h"
 #include "meter.h"
@@ -22,34 +24,8 @@ enum {
 // small helpers
 // ---------------------------------------------------------------------------
 
-static uint8_t str_len(const char *s) {
-    uint8_t n = 0;
-    while (s && s[n]) {
-        ++n;
-    }
-    return n;
-}
 
-static void str_copy(char *dst, const char *src, uint8_t max) {
-    uint8_t i = 0;
-    if (!max) {
-        return;
-    }
-    while (src && src[i] && i < (uint8_t)(max - 1u)) {
-        dst[i] = src[i];
-        ++i;
-    }
-    dst[i] = 0;
-}
 
-static void str_append(char *dst, const char *src, uint8_t max) {
-    uint8_t n = str_len(dst);
-    uint8_t i = 0;
-    while (src && src[i] && n < (uint8_t)(max - 1u)) {
-        dst[n++] = src[i++];
-    }
-    dst[n] = 0;
-}
 
 static uint8_t text_is_numeric(const char *s) {
     uint8_t digits = 0;
@@ -70,12 +46,12 @@ static uint8_t text_is_numeric(const char *s) {
 // Split `text` at the space closest to its middle so both halves fit `w`.
 static void wrap_two_lines(const char *text, const font_t *font, uint16_t w, char *l1, char *l2, uint8_t max) {
     uint8_t best = 0;
-    uint8_t len = str_len(text);
+    uint8_t len = text_len(text);
     uint8_t mid = (uint8_t)(len / 2u);
     uint8_t best_dist = 255;
 
     if (lcd_utf8_width(font, text) <= w) {
-        str_copy(l1, text, max);
+        text_copy(l1, text, max);
         l2[0] = 0;
         return;
     }
@@ -101,7 +77,7 @@ static void wrap_two_lines(const char *text, const font_t *font, uint16_t w, cha
         }
         cut = (uint8_t)(p - text);
         if (!*p || cut == 0 || cut >= max - 2u) {
-            str_copy(l1, text, max);
+            text_copy(l1, text, max);
             l2[0] = 0;
             return;
         }
@@ -110,7 +86,7 @@ static void wrap_two_lines(const char *text, const font_t *font, uint16_t w, cha
         }
         l1[cut] = '-';
         l1[cut + 1u] = 0;
-        str_copy(l2, text + cut, max);
+        text_copy(l2, text + cut, max);
         return;
     }
     {
@@ -120,7 +96,7 @@ static void wrap_two_lines(const char *text, const font_t *font, uint16_t w, cha
         }
         l1[n] = 0;
     }
-    str_copy(l2, text + best + 1u, max);
+    text_copy(l2, text + best + 1u, max);
 }
 
 uint16_t scr_mode_accent(uint8_t mode) {
@@ -271,39 +247,39 @@ static const char *pretty_unit(const char *unit, char *buf, uint8_t max) {
         return "";
     }
     if ((unit[0] == 'K' || unit[0] == 'k') && unit[1] == 'O') {
-        str_copy(buf, "kΩ", max);
+        text_copy(buf, "kΩ", max);
         return buf;
     }
     if ((unit[0] == 'M') && unit[1] == 'O') {
-        str_copy(buf, "MΩ", max);
+        text_copy(buf, "MΩ", max);
         return buf;
     }
     if (unit[0] == 'O' && unit[1] == 'H') {
-        str_copy(buf, "Ω", max);
+        text_copy(buf, "Ω", max);
         return buf;
     }
     if ((unit[0] == 'U' || unit[0] == 'u') && unit[1] == 'F') {
-        str_copy(buf, "µF", max);
+        text_copy(buf, "µF", max);
         return buf;
     }
     if ((unit[0] == 'N' || unit[0] == 'n') && unit[1] == 'F') {
-        str_copy(buf, "nF", max);
+        text_copy(buf, "nF", max);
         return buf;
     }
     if (unit[0] == 'M' && unit[1] == 'F') {
-        str_copy(buf, "mF", max);
+        text_copy(buf, "mF", max);
         return buf;
     }
     if (unit[0] == 'D' && unit[1] == 'E') {
-        str_copy(buf, "°C", max);
+        text_copy(buf, "°C", max);
         return buf;
     }
     if (unit[0] == 'M' && unit[1] == 'A' && !unit[2]) {
-        str_copy(buf, "mA", max);
+        text_copy(buf, "mA", max);
         return buf;
     }
     if (unit[0] == 'M' && unit[1] == 'V' && !unit[2]) {
-        str_copy(buf, "mV", max);
+        text_copy(buf, "mV", max);
         return buf;
     }
     return unit;
@@ -425,10 +401,10 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
         }
         if (v->rel) {
             char ref[24];
-            str_copy(ref, tr(STR_REL), sizeof(ref));
+            text_copy(ref, tr(STR_REL), sizeof(ref));
             if (v->rel_ref && v->rel_ref[0]) {
-                str_append(ref, " ", sizeof(ref));
-                str_append(ref, v->rel_ref, sizeof(ref));
+                text_append(ref, " ", sizeof(ref));
+                text_append(ref, v->rel_ref, sizeof(ref));
             }
             sx = (uint16_t)(sx + th_tag(sx, sy, ref, TH_CYAN, TH_PANEL) + 4u);
         }
@@ -458,10 +434,10 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
     // secondary information line: dB readouts, diode class, key hints
     if (v->db_valid) {
         char line[32];
-        str_copy(line, "dBV ", sizeof(line));
-        str_append(line, v->dbv, sizeof(line));
-        str_append(line, "   dBu ", sizeof(line));
-        str_append(line, v->dbu, sizeof(line));
+        text_copy(line, "dBV ", sizeof(line));
+        text_append(line, v->dbv, sizeof(line));
+        text_append(line, "   dBu ", sizeof(line));
+        text_append(line, v->dbu, sizeof(line));
         lcd_utf8_transparent(x, info_y, TH_FONT_BODY, line, TH_CYAN);
     } else if (v->diode_class && v->diode_class < (uint8_t)(sizeof(diode_names) / sizeof(diode_names[0]))) {
         lcd_utf8_transparent(x, (uint16_t)(info_y + 2u), TH_FONT_LABEL, tr(diode_names[v->diode_class]),
@@ -485,19 +461,19 @@ void scr_dmm_panel(const scr_dmm_view_t *v) {
                 n[2u + i] = tmp[k - 1u - i];
             }
             n[2u + k] = 0;
-            str_copy(hint, n, sizeof(hint));
+            text_copy(hint, n, sizeof(hint));
             if (v->stat_unit && v->stat_unit[0]) {
                 char ub[8];
-                str_append(hint, " ", sizeof(hint));
-                str_append(hint, pretty_unit(v->stat_unit, ub, sizeof(ub)), sizeof(hint));
+                text_append(hint, " ", sizeof(hint));
+                text_append(hint, pretty_unit(v->stat_unit, ub, sizeof(ub)), sizeof(hint));
             }
-            str_append(hint, "  ", sizeof(hint));
+            text_append(hint, "  ", sizeof(hint));
         }
         if (v->range_lockable || v->range_locked) {
-            str_append(hint, tr(STR_KEY_RANGE), sizeof(hint));
-            str_append(hint, "  ", sizeof(hint));
+            text_append(hint, tr(STR_KEY_RANGE), sizeof(hint));
+            text_append(hint, "  ", sizeof(hint));
         }
-        str_append(hint, tr(STR_KEY_RESET), sizeof(hint));
+        text_append(hint, tr(STR_KEY_RESET), sizeof(hint));
         lcd_utf8_align((uint16_t)(right - 200u), (uint16_t)(info_y + 18u), 200, TH_FONT_LABEL, hint, TH_DIM,
                        TH_PANEL, LCD_ALIGN_RIGHT, 0);
     }
@@ -600,16 +576,16 @@ static void gen_draw_output(const scr_gen_view_t *v, uint16_t x, uint16_t y, uin
     // frequency summary
     freq[0] = 0;
     if (v->wave == SIGGEN_WAVE_ARBITRARY) {
-        str_copy(freq, v->arb_name ? v->arb_name : tr(STR_GEN_NO_FILE), sizeof(freq));
+        text_copy(freq, v->arb_name ? v->arb_name : tr(STR_GEN_NO_FILE), sizeof(freq));
     } else {
         // strip leading zeros of the 4-digit field
         uint8_t i = 0;
         while (i < 3u && v->freq_digits[i] == '0') {
             ++i;
         }
-        str_copy(freq, &v->freq_digits[i], sizeof(freq));
-        str_append(freq, " ", sizeof(freq));
-        str_append(freq, freq_units[v->freq_unit < 3u ? v->freq_unit : 0u], sizeof(freq));
+        text_copy(freq, &v->freq_digits[i], sizeof(freq));
+        text_append(freq, " ", sizeof(freq));
+        text_append(freq, freq_units[v->freq_unit < 3u ? v->freq_unit : 0u], sizeof(freq));
     }
     lcd_hline_dotted((uint16_t)(x + 6u), (uint16_t)(y + 58u), (uint16_t)(w - 12u), TH_LINE_SOFT, 2);
     lcd_utf8_align((uint16_t)(x + 2u), (uint16_t)(y + 64u), (uint16_t)(w - 4u), TH_FONT_BODY, freq, TH_TEXT,
@@ -710,9 +686,9 @@ void scr_gen_params(const scr_gen_view_t *v) {
     // DUTY (or point count for arbitrary)
     if (arb) {
         char pts[12];
-        str_copy(pts, v->arb_points ? v->arb_points : "0", sizeof(pts));
-        str_append(pts, " ", sizeof(pts));
-        str_append(pts, tr(STR_GEN_POINTS), sizeof(pts));
+        text_copy(pts, v->arb_points ? v->arb_points : "0", sizeof(pts));
+        text_append(pts, " ", sizeof(pts));
+        text_append(pts, tr(STR_GEN_POINTS), sizeof(pts));
         th_chip((uint16_t)(x0 + step * 2u), y, TH_CHIP_W, TH_CHIP_H, tr(STR_GEN_DUTY), pts, TH_ACCENT_GEN,
                 v->param == 2u ? TH_CHIP_ACTIVE : TH_CHIP_NORMAL);
     } else {
@@ -1048,10 +1024,10 @@ void scr_settings(const scr_settings_view_t *v) {
                            TH_FONT_BOLD, value, value_color, bg, LCD_ALIGN_RIGHT, 0);
         } else if (row == SET_ROWS - 1u) {
             char ver[32];
-            str_copy(ver, value, sizeof(ver));
+            text_copy(ver, value, sizeof(ver));
             if (v->hw_target) {
-                str_append(ver, "  ", sizeof(ver));
-                str_append(ver, v->hw_target, sizeof(ver));
+                text_append(ver, "  ", sizeof(ver));
+                text_append(ver, v->hw_target, sizeof(ver));
             }
             lcd_utf8_align(SET_VALUE_X - 30u, (uint16_t)(y + 6u), (uint16_t)(SET_VALUE_W + 30u), TH_FONT_LABEL, ver,
                            value_color, bg, LCD_ALIGN_RIGHT, 0);
@@ -1072,23 +1048,6 @@ void scr_settings(const scr_settings_view_t *v) {
 // overlays
 // ---------------------------------------------------------------------------
 
-static void fmt_u32(char *out, uint32_t value) {
-    char tmp[11];
-    uint8_t n = 0;
-    if (!value) {
-        out[0] = '0';
-        out[1] = 0;
-        return;
-    }
-    while (value) {
-        tmp[n++] = (char)('0' + value % 10u);
-        value /= 10u;
-    }
-    for (uint8_t i = 0; i < n; ++i) {
-        out[i] = tmp[n - 1u - i];
-    }
-    out[n] = 0;
-}
 
 void scr_fw_overlay(const scr_fw_view_t *v) {
     uint16_t x = 40;
@@ -1120,8 +1079,8 @@ void scr_fw_overlay(const scr_fw_view_t *v) {
     th_dialog(x, y, w, h, tr(STR_FW_UPDATE), accent);
     lcd_utf8_align(x, (uint16_t)(y + 30u), w, TH_FONT_BOLD, status, error ? TH_RED : TH_TEXT, TH_PANEL,
                    LCD_ALIGN_CENTER, 0);
-    fmt_u32(line, v->kbytes);
-    str_append(line, " KB", sizeof(line));
+    text_u32(line, v->kbytes);
+    text_append(line, " KB", sizeof(line));
     lcd_utf8_align(x, (uint16_t)(y + 56u), w, TH_FONT_BODY, line, TH_MUTED, TH_PANEL, LCD_ALIGN_CENTER, 0);
     if (!error) {
         // activity bar

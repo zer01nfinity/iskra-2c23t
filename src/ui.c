@@ -25,42 +25,8 @@ uint8_t ui_edit_digit_index = 0; // 0 to 3 (which of the 4 digits is active)
 uint8_t ui_edit_digit_active = 0; // 1 if we clicked into a digit editor field 
 settings_state_t ui_settings;
 
-void ui_text_copy(char *dst, const char *src, uint8_t max_len) {
-    uint8_t i = 0;
 
-    if (!max_len) {
-        return;
-    }
-    while (i < (uint8_t)(max_len - 1u) && src[i]) {
-        dst[i] = src[i];
-        ++i;
-    }
-    dst[i] = 0;
-}
 
-void ui_text_append(char *dst, const char *src, uint8_t max_len) {
-    uint8_t pos = 0;
-
-    if (!max_len) {
-        return;
-    }
-    while (pos < (uint8_t)(max_len - 1u) && dst[pos]) {
-        ++pos;
-    }
-    while (pos < (uint8_t)(max_len - 1u) && *src) {
-        dst[pos++] = *src++;
-    }
-    dst[pos] = 0;
-}
-
-uint8_t ui_text_equal(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a++ != *b++) {
-            return 0;
-        }
-    }
-    return *a == *b;
-}
 
 static ui_render_job_t current_render_job;
 

@@ -1367,27 +1367,7 @@ uint32_t scope_vdiv_mv(void) {
     return scope_vdiv_mv_for_channel(ui.active_ch == 2u ? 1u : 0u);
 }
 
-void scope_text_copy(char *dst, const char *src, uint8_t max_len) {
-    uint8_t i = 0;
 
-    if (!max_len) {
-        return;
-    }
-    while (i < (uint8_t)(max_len - 1u) && src[i]) {
-        dst[i] = src[i];
-        ++i;
-    }
-    dst[i] = 0;
-}
-
-uint8_t scope_text_len(const char *text) {
-    uint8_t len = 0;
-
-    while (text[len]) {
-        ++len;
-    }
-    return len;
-}
 
 int32_t scope_raw_delta_mv(uint8_t idx, uint8_t raw) {
     int32_t delta = (int32_t)raw - 128;

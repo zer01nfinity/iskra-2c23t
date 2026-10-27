@@ -24,6 +24,7 @@
 #include "meter.h"
 #include "theme.h"
 #include "ui_screens.h"
+#include "text.h"
 #include <stdint.h>
 
 
@@ -442,9 +443,6 @@ extern uint8_t beep_preview_requested;
 extern uint8_t ui_edit_digit_index;
 extern uint8_t ui_edit_digit_active;
 extern settings_state_t ui_settings;
-void ui_text_copy(char *dst, const char *src, uint8_t max_len);
-void ui_text_append(char *dst, const char *src, uint8_t max_len);
-uint8_t ui_text_equal(const char *a, const char *b);
 void ui_draw_mode_content_scene(void);
 void ui_render(void);
 void ui_render_mode_content(void);
@@ -484,7 +482,6 @@ void dmm_toggle_hold(void);
 void dmm_toggle_relative(void);
 void dmm_step_group(uint8_t first, uint8_t count, int8_t dir);
 void dmm_step_all_modes(int8_t dir);
-uint8_t ui_text_is_number(const char *s);
 
 // ---- ui_gen.c ----
 extern uint8_t gen_freq_edit_pos;
@@ -626,8 +623,6 @@ uint32_t scope_timebase_unit_ns_value(void);
 uint32_t scope_sample_period_ns(void);
 uint32_t scope_vdiv_mv_for_channel(uint8_t idx);
 uint32_t scope_vdiv_mv(void);
-void scope_text_copy(char *dst, const char *src, uint8_t max_len);
-uint8_t scope_text_len(const char *text);
 int32_t scope_raw_delta_mv(uint8_t idx, uint8_t raw);
 void scope_measure_value_for(char out[12], uint8_t idx, uint8_t measure);
 uint8_t scope_measure_enabled_count(uint8_t ch);
@@ -698,7 +693,6 @@ void draw_scope_measure_param_row(uint16_t x, uint16_t y);
 void draw_scope_cursor_param_row(uint16_t x, uint16_t y);
 void draw_scope_move_param_row(uint16_t x, uint16_t y);
 void scope_trace_invalidate(void);
-void scope_format_u32(char *out, uint32_t value);
 void scope_format_measure_voltage(char out[12], int32_t mv);
 void draw_scope_calibration_overlay(void);
 void scope_format_frequency_reading(char out[12], uint32_t hz);

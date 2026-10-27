@@ -43,7 +43,7 @@ static void csv_header_append(const char *text) {
 
 static void csv_header_append_u32(uint32_t value) {
     char buf[11];
-    scope_format_u32(buf, value);
+    text_u32(buf, value);
     csv_header_append(buf);
 }
 

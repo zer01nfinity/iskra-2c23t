@@ -54,7 +54,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c src/text.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -76,7 +76,7 @@ HOST_TEST_LINK := -Wl,-dead_strip
 else
 HOST_TEST_LINK := -Wl,--gc-sections -lm
 endif
-UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c
+UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c src/text.c
 UI_SOURCES := $(wildcard src/ui.c src/ui_*.c) src/ui_internal.h tests/ui_unity.h
 HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4 \
                   $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4 \
@@ -190,7 +190,7 @@ $(BUILD)/linker.ld: linker.ld
 # helpers whose speed does not matter. Drivers, the scope engine (ui_scope.c,
 # ui_scope_draw.c, ui_math.c), the UI core and
 # timing-sensitive code stay at -Os.
-SIZE_OPT_UNITS := ui_screens theme i18n meter remote settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
+SIZE_OPT_UNITS := ui_screens theme i18n meter remote text settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
                   ui_persist ui_keys ui_views ui_export ui_remote ui_scope_ctl
 
 # -MMD -MP: rebuild objects when a header they include changes; Makefile:

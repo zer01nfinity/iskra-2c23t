@@ -59,7 +59,7 @@ static void draw_scope_scale_status(uint16_t y, uint16_t bg) {
         ch1[1] = 'H';
         ch1[2] = '1';
         ch1[3] = ' ';
-        scope_text_copy(&ch1[4], scope_vdiv_chip_label_for_channel(0), 6);
+        text_copy(&ch1[4], scope_vdiv_chip_label_for_channel(0), 6);
         lcd_text(0, y, ch1, C_CH1, bg, 2);
     }
     lcd_text_center(96, y, 72, scope_timebase_label(), C_TEXT, bg, 2);
@@ -70,7 +70,7 @@ static void draw_scope_scale_status(uint16_t y, uint16_t bg) {
         ch2[1] = 'H';
         ch2[2] = '2';
         ch2[3] = ' ';
-        scope_text_copy(&ch2[4], scope_vdiv_chip_label_for_channel(1), 6);
+        text_copy(&ch2[4], scope_vdiv_chip_label_for_channel(1), 6);
         lcd_text(224, y, ch2, C_CH2, bg, 2);
     }
 }
@@ -311,12 +311,12 @@ static const char *scope_h_pos_label(void) {
     if (unit_ns < 100u) {
         uint32_t ns = (mag * 60u * unit_ns + SCOPE_H_POS_LIMIT / 2u) / SCOPE_H_POS_LIMIT;
         if (ns < 1000u) {
-            scope_format_u32(number, ns);
+            text_u32(number, ns);
             out = scope_append_text(label, out, sizeof(label), number);
             out = scope_append_text(label, out, sizeof(label), "NS");
         } else {
             uint32_t us_x10 = (ns + 50u) / 100u;
-            scope_format_u32(number, us_x10 / 10u);
+            text_u32(number, us_x10 / 10u);
             out = scope_append_text(label, out, sizeof(label), number);
             out = scope_append_text(label, out, sizeof(label), ".");
             if (out < (uint8_t)(sizeof(label) - 1u)) {
@@ -328,7 +328,7 @@ static const char *scope_h_pos_label(void) {
     } else if (unit_ns < 100000u) {
         uint32_t us_x10 = (mag * 6u * unit_ns + SCOPE_H_POS_LIMIT * 5u) /
             (SCOPE_H_POS_LIMIT * 10u);
-        scope_format_u32(number, us_x10 / 10u);
+        text_u32(number, us_x10 / 10u);
         out = scope_append_text(label, out, sizeof(label), number);
         out = scope_append_text(label, out, sizeof(label), ".");
         if (out < (uint8_t)(sizeof(label) - 1u)) {
@@ -339,7 +339,7 @@ static const char *scope_h_pos_label(void) {
     } else if (unit_ns < 100000000u) {
         uint32_t ms_x10 = (mag * 6u * (unit_ns / 1000u) + SCOPE_H_POS_LIMIT * 5u) /
             (SCOPE_H_POS_LIMIT * 10u);
-        scope_format_u32(number, ms_x10 / 10u);
+        text_u32(number, ms_x10 / 10u);
         out = scope_append_text(label, out, sizeof(label), number);
         out = scope_append_text(label, out, sizeof(label), ".");
         if (out < (uint8_t)(sizeof(label) - 1u)) {
@@ -350,7 +350,7 @@ static const char *scope_h_pos_label(void) {
     } else {
         uint32_t s_x10 = (mag * 6u * (unit_ns / 1000000u) + SCOPE_H_POS_LIMIT * 5u) /
             (SCOPE_H_POS_LIMIT * 10u);
-        scope_format_u32(number, s_x10 / 10u);
+        text_u32(number, s_x10 / 10u);
         out = scope_append_text(label, out, sizeof(label), number);
         out = scope_append_text(label, out, sizeof(label), ".");
         if (out < (uint8_t)(sizeof(label) - 1u)) {
@@ -395,13 +395,13 @@ static void scope_format_cursor_time_pos(char out[12], int16_t value, uint8_t ti
     if (unit_ns < 100u) {
         uint32_t ns = (uint32_t)mag * SCOPE_X_DIVS * 10u * unit_ns / 255u;
         if (ns < 1000u) {
-            scope_format_u32(number, ns);
+            text_u32(number, ns);
             n = scope_append_text(out, n, 12, number);
             n = scope_append_text(out, n, 12, "N");
         } else {
             uint32_t us_x10 = (ns + 50u) / 100u;
             if (us_x10 < 1000u) {
-                scope_format_u32(number, us_x10 / 10u);
+                text_u32(number, us_x10 / 10u);
                 n = scope_append_text(out, n, 12, number);
                 n = scope_append_text(out, n, 12, ".");
                 if (n < 11u) {
@@ -409,7 +409,7 @@ static void scope_format_cursor_time_pos(char out[12], int16_t value, uint8_t ti
                     out[n] = 0;
                 }
             } else {
-                scope_format_u32(number, us_x10 / 10u);
+                text_u32(number, us_x10 / 10u);
                 n = scope_append_text(out, n, 12, number);
             }
             n = scope_append_text(out, n, 12, "U");
@@ -417,13 +417,13 @@ static void scope_format_cursor_time_pos(char out[12], int16_t value, uint8_t ti
     } else if (unit_ns < 100000u) {
         uint32_t us_x10 = ((uint32_t)mag * SCOPE_X_DIVS * unit_ns + 1275u) / 2550u;
         if (us_x10 >= 1000u) {
-            scope_format_u32(number, us_x10 / 10u);
+            text_u32(number, us_x10 / 10u);
             n = scope_append_text(out, n, 12, number);
             n = scope_append_text(out, n, 12, "U");
             (void)n;
             return;
         }
-        scope_format_u32(number, us_x10 / 10u);
+        text_u32(number, us_x10 / 10u);
         n = scope_append_text(out, n, 12, number);
         n = scope_append_text(out, n, 12, ".");
         if (n < 11u) {
@@ -434,13 +434,13 @@ static void scope_format_cursor_time_pos(char out[12], int16_t value, uint8_t ti
     } else if (unit_ns < 10000000u) {
         uint32_t ms_x10 = ((uint32_t)mag * SCOPE_X_DIVS * (unit_ns / 1000u) + 1275u) / 2550u;
         if (ms_x10 >= 1000u) {
-            scope_format_u32(number, ms_x10 / 10u);
+            text_u32(number, ms_x10 / 10u);
             n = scope_append_text(out, n, 12, number);
             n = scope_append_text(out, n, 12, "M");
             (void)n;
             return;
         }
-        scope_format_u32(number, ms_x10 / 10u);
+        text_u32(number, ms_x10 / 10u);
         n = scope_append_text(out, n, 12, number);
         n = scope_append_text(out, n, 12, ".");
         if (n < 11u) {
@@ -451,13 +451,13 @@ static void scope_format_cursor_time_pos(char out[12], int16_t value, uint8_t ti
     } else {
         uint32_t s_x10 = ((uint32_t)mag * SCOPE_X_DIVS * (unit_ns / 10000000u) + 127u) / 255u;
         if (s_x10 >= 1000u) {
-            scope_format_u32(number, s_x10 / 10u);
+            text_u32(number, s_x10 / 10u);
             n = scope_append_text(out, n, 12, number);
             n = scope_append_text(out, n, 12, "S");
             (void)n;
             return;
         }
-        scope_format_u32(number, s_x10 / 10u);
+        text_u32(number, s_x10 / 10u);
         n = scope_append_text(out, n, 12, number);
         n = scope_append_text(out, n, 12, ".");
         if (n < 11u) {
@@ -507,7 +507,7 @@ static void scope_format_signed_float(char out[12], float value, const char *suf
         out[pos++] = '+';
     }
     scaled = (uint32_t)(value * 10.0f + 0.5f);
-    scope_format_u32(number, scaled / 10u);
+    text_u32(number, scaled / 10u);
     pos = scope_append_text(out, pos, 12, number);
     if (pos < 11u) {
         out[pos++] = '.';
@@ -565,7 +565,7 @@ static const char *scope_cursor_pos_label(uint8_t idx) {
             char number[11];
             uint8_t n = 0;
             label[idx][n++] = mv < 0 ? '-' : '+';
-            scope_format_u32(number, (uint32_t)((abs_mv + 500) / 1000));
+            text_u32(number, (uint32_t)((abs_mv + 500) / 1000));
             n = scope_append_text(label[idx], n, sizeof(label[idx]), number);
             n = scope_append_text(label[idx], n, sizeof(label[idx]), "V");
             (void)n;
@@ -737,25 +737,6 @@ void scope_trace_invalidate(void) {
     scope_trace_cache[1].valid = 0;
 }
 
-void scope_format_u32(char *out, uint32_t value) {
-    char tmp[11];
-    uint8_t i = 0;
-    uint8_t j = 0;
-
-    if (!value) {
-        out[0] = '0';
-        out[1] = 0;
-        return;
-    }
-    while (value && i < sizeof(tmp)) {
-        tmp[i++] = (char)('0' + value % 10u);
-        value /= 10u;
-    }
-    while (i) {
-        out[j++] = tmp[--i];
-    }
-    out[j] = 0;
-}
 
 static void scope_format_delta_time(char out[14]) {
     uint8_t x0 = scope_cursor_x[0];
@@ -771,18 +752,18 @@ static void scope_format_delta_time(char out[14]) {
     if (unit_ns < 100u) {
         uint32_t ns = (uint32_t)dx * SCOPE_X_DIVS * 10u * unit_ns / 255u;
         if (ns < 1000u) {
-            scope_format_u32(number, ns);
-            scope_text_copy(&out[3], number, 7);
-            n = (uint8_t)(3u + scope_text_len(number));
+            text_u32(number, ns);
+            text_copy(&out[3], number, 7);
+            n = (uint8_t)(3u + text_len(number));
             out[n++] = 'N';
             out[n++] = 'S';
             out[n] = 0;
             return;
         }
         uint32_t us_x10 = (ns + 50u) / 100u;
-        scope_format_u32(number, us_x10 / 10u);
-        scope_text_copy(&out[3], number, 7);
-        n = (uint8_t)(3u + scope_text_len(number));
+        text_u32(number, us_x10 / 10u);
+        text_copy(&out[3], number, 7);
+        n = (uint8_t)(3u + text_len(number));
         out[n++] = '.';
         out[n++] = (char)('0' + us_x10 % 10u);
         out[n++] = 'U';
@@ -790,9 +771,9 @@ static void scope_format_delta_time(char out[14]) {
         out[n] = 0;
     } else if (unit_ns < 100000u) {
         uint32_t us_x10 = ((uint32_t)dx * SCOPE_X_DIVS * unit_ns + 1275u) / 2550u;
-        scope_format_u32(number, us_x10 / 10u);
-        scope_text_copy(&out[3], number, 7);
-        n = (uint8_t)(3u + scope_text_len(number));
+        text_u32(number, us_x10 / 10u);
+        text_copy(&out[3], number, 7);
+        n = (uint8_t)(3u + text_len(number));
         out[n++] = '.';
         out[n++] = (char)('0' + us_x10 % 10u);
         out[n++] = 'U';
@@ -800,9 +781,9 @@ static void scope_format_delta_time(char out[14]) {
         out[n] = 0;
     } else if (unit_ns < 10000000u) {
         uint32_t ms_x10 = ((uint32_t)dx * SCOPE_X_DIVS * (unit_ns / 1000u) + 1275u) / 2550u;
-        scope_format_u32(number, ms_x10 / 10u);
-        scope_text_copy(&out[3], number, 7);
-        n = (uint8_t)(3u + scope_text_len(number));
+        text_u32(number, ms_x10 / 10u);
+        text_copy(&out[3], number, 7);
+        n = (uint8_t)(3u + text_len(number));
         out[n++] = '.';
         out[n++] = (char)('0' + ms_x10 % 10u);
         out[n++] = 'M';
@@ -810,9 +791,9 @@ static void scope_format_delta_time(char out[14]) {
         out[n] = 0;
     } else {
         uint32_t s_x10 = ((uint32_t)dx * SCOPE_X_DIVS * (unit_ns / 10000000u) + 127u) / 255u;
-        scope_format_u32(number, s_x10 / 10u);
-        scope_text_copy(&out[3], number, 7);
-        n = (uint8_t)(3u + scope_text_len(number));
+        text_u32(number, s_x10 / 10u);
+        text_copy(&out[3], number, 7);
+        n = (uint8_t)(3u + text_len(number));
         out[n++] = '.';
         out[n++] = (char)('0' + s_x10 % 10u);
         out[n++] = 'S';
@@ -832,17 +813,17 @@ static void scope_format_delta_level(char out[14]) {
     out[1] = 'V';
     out[2] = ' ';
     if (mv < 1000u) {
-        scope_format_u32(number, mv);
-        scope_text_copy(&out[3], number, 7);
-        n = (uint8_t)(3u + scope_text_len(number));
+        text_u32(number, mv);
+        text_copy(&out[3], number, 7);
+        n = (uint8_t)(3u + text_len(number));
         out[n++] = 'M';
         out[n++] = 'V';
         out[n] = 0;
     } else {
         uint32_t v_x10 = (mv + 50u) / 100u;
-        scope_format_u32(number, v_x10 / 10u);
-        scope_text_copy(&out[3], number, 7);
-        n = (uint8_t)(3u + scope_text_len(number));
+        text_u32(number, v_x10 / 10u);
+        text_copy(&out[3], number, 7);
+        n = (uint8_t)(3u + text_len(number));
         out[n++] = '.';
         out[n++] = (char)('0' + v_x10 % 10u);
         out[n++] = 'V';
@@ -855,16 +836,16 @@ static void scope_format_mv(char out[10], uint32_t mv, const char *suffix) {
     uint8_t n;
 
     if (mv < 1000u) {
-        scope_format_u32(number, mv);
-        scope_text_copy(out, number, 6);
-        n = scope_text_len(number);
+        text_u32(number, mv);
+        text_copy(out, number, 6);
+        n = text_len(number);
         out[n++] = 'M';
         out[n++] = 'V';
     } else {
         uint32_t v_x10 = (mv + 50u) / 100u;
-        scope_format_u32(number, v_x10 / 10u);
-        scope_text_copy(out, number, 6);
-        n = scope_text_len(number);
+        text_u32(number, v_x10 / 10u);
+        text_copy(out, number, 6);
+        n = text_len(number);
         out[n++] = '.';
         out[n++] = (char)('0' + v_x10 % 10u);
         out[n++] = 'V';
@@ -909,7 +890,7 @@ void scope_format_measure_voltage(char out[12], int32_t mv) {
         abs_mv = (uint32_t)mv;
         max_int_chars = 5;
     }
-    scope_format_u32(number, abs_mv / 1000u);
+    text_u32(number, abs_mv / 1000u);
     for (uint8_t i = 0; number[i] && i < max_int_chars; ++i) {
         out[pos++] = number[i];
     }
@@ -989,9 +970,9 @@ void scope_format_frequency_reading(char out[12], uint32_t hz) {
         value_x10 = (hz + 50000u) / 100000u;
         unit = "MHZ";
     }
-    scope_format_u32(number, value_x10 / 10u);
-    scope_text_copy(out, number, 8);
-    n = scope_text_len(number);
+    text_u32(number, value_x10 / 10u);
+    text_copy(out, number, 8);
+    n = text_len(number);
     out[n++] = '.';
     out[n++] = (char)('0' + value_x10 % 10u);
     while (*unit && n < 11u) {

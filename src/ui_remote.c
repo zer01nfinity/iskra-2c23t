@@ -51,7 +51,7 @@ void ui_remote_meter(ui_remote_meter_t *out) {
     out->range_locked = dmm_range.active;
     out->valid = (uint8_t)(ui.mode == UI_MODE_DMM && (live || dmm_hold_active));
     out->value = out->valid ? dmm_display_value() : "";
-    out->numeric = (uint8_t)(out->valid && ui_text_is_number(out->value));
+    out->numeric = (uint8_t)(out->valid && text_is_number(out->value));
     out->unit = out->numeric ? dmm_display_unit() : "";
     out->raw = live ? dmm_value_text_honest() : "";
     out->raw_unit = live && dmm_value_is_numeric() ? dmm_unit_text() : "";

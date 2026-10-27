@@ -1,5 +1,7 @@
 #include "dmm.h"
 
+#include "text.h"
+
 #include "board.h"
 #include "hw.h"
 
@@ -80,7 +82,6 @@ static char dmm_value_honest[10];
 static char dmm_unit[6] = "V";
 static char dmm_status[9] = "B0 RX00";
 
-static void text_copy(char *dst, const char *src, uint8_t max_len);
 static void format_unit(uint8_t flags_a, uint8_t flags_b, uint8_t flags_c, char out[6]);
 static void dmm_send_mode_command(uint8_t mode_index);
 
@@ -210,14 +211,6 @@ static uint8_t char_is_digit(char c) {
     return c >= '0' && c <= '9';
 }
 
-static uint8_t text_equal(const char *a, const char *b) {
-    while (*a && *b) {
-        if (*a++ != *b++) {
-            return 0;
-        }
-    }
-    return *a == *b;
-}
 
 static uint8_t parse_fixed_units(const char *text, int32_t *value) {
     uint8_t negative = 0;
@@ -280,17 +273,6 @@ static uint8_t parse_fixed_units(const char *text, int32_t *value) {
     return 1;
 }
 
-static void text_copy(char *dst, const char *src, uint8_t max_len) {
-    uint8_t i = 0;
-    if (!max_len) {
-        return;
-    }
-    while (i < (uint8_t)(max_len - 1u) && src[i]) {
-        dst[i] = src[i];
-        ++i;
-    }
-    dst[i] = 0;
-}
 
 static void default_unit_for_mode(uint8_t mode, char out[6]) {
     if (mode == 6u) {

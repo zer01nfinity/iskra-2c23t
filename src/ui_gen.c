@@ -441,7 +441,7 @@ void gen_build_view(scr_gen_view_t *v) {
     v->arb_points = 0;
     if (wave == SIGGEN_WAVE_ARBITRARY) {
         v->arb_name = arb_file_index < arb_file_count() ? arb_file_name(arb_file_index) : 0;
-        scope_format_u32(arb_pts, arb_sample_count);
+        text_u32(arb_pts, arb_sample_count);
         v->arb_points = arb_pts;
     }
     v->preview = gen_wave_preview_y;

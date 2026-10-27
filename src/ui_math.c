@@ -880,12 +880,12 @@ void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
         progress[2] = 'D';
         progress[3] = 'E';
         progress[4] = ' ';
-        scope_format_u32(&progress[5], (uint32_t)(bode_current_step + 1u));
-        ui_text_append(progress, "/", sizeof(progress));
+        text_u32(&progress[5], (uint32_t)(bode_current_step + 1u));
+        text_append(progress, "/", sizeof(progress));
         {
             char step_total[8];
-            scope_format_u32(step_total, (uint32_t)steps);
-            ui_text_append(progress, step_total, sizeof(progress));
+            text_u32(step_total, (uint32_t)steps);
+            text_append(progress, step_total, sizeof(progress));
         }
         lcd_text((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 12u), progress, RGB565(255, 255, 0), text_bg, 1);
         scope_format_frequency_reading(label, bode_step_freq_hz);

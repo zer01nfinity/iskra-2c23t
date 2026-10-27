@@ -78,7 +78,7 @@ static void format_signed_fixed(int32_t value, char out[12]) {
     whole = abs_value / DMM_VALUE_SCALE;
     frac = (uint16_t)(abs_value % DMM_VALUE_SCALE);
     if (whole > 9999u) {
-        ui_text_copy(out, value < 0 ? "-OVER" : "OVER", 10);
+        text_copy(out, value < 0 ? "-OVER" : "OVER", 10);
         return;
     }
 
@@ -145,7 +145,7 @@ void dmm_stats_update(void) {
 }
 
 static uint8_t dmm_live_open_display(void) {
-    return dmm_has_reading() && ui_text_equal(dmm_value_text(), "OPEN");
+    return dmm_has_reading() && text_equal(dmm_value_text(), "OPEN");
 }
 
 static uint8_t dmm_live_wire_detected(void) {
@@ -171,7 +171,7 @@ static const char *dmm_live_display_value(void) {
 
 static const char *dmm_live_display_unit(void) {
     if (ui.dmm_mode == DMM_MODE_AUTO) {
-        return dmm_has_reading() && !ui_text_equal(dmm_value_text(), "AUTO") ? dmm_unit_text() : "";
+        return dmm_has_reading() && !text_equal(dmm_value_text(), "AUTO") ? dmm_unit_text() : "";
     }
     if (dmm_live_open_display()) {
         return "";
@@ -194,7 +194,7 @@ static const char *dmm_rel_display_value(void) {
     if (!dmm_has_reading() || !dmm_value_is_numeric()) {
         return "-----";
     }
-    if (!ui_text_equal(unit, dmm_rel_unit)) {
+    if (!text_equal(unit, dmm_rel_unit)) {
         return "RANGE";
     }
 
@@ -231,7 +231,7 @@ __attribute__((noinline)) uint8_t dmm_voltage_warning_level(void) {
     uint32_t mv;
     uint32_t danger_mv;
 
-    if (!dmm_has_reading() || !dmm_value_is_numeric() || !ui_text_equal(dmm_unit_text(), "V")) {
+    if (!dmm_has_reading() || !dmm_value_is_numeric() || !text_equal(dmm_unit_text(), "V")) {
         return 0;
     }
     if (ui.dmm_mode != DMM_MODE_AUTO && ui.dmm_mode != DMM_MODE_DCV && ui.dmm_mode != DMM_MODE_ACV) {
@@ -289,10 +289,10 @@ static char dmm_rel_ref_text[20];
 
 static const char *dmm_value_for_view(void) {
     const char *v = dmm_display_value();
-    if (ui_text_equal(v, "OPEN")) {
+    if (text_equal(v, "OPEN")) {
         return tr(STR_OPEN);
     }
-    if (ui_text_equal(v, "LIVE")) {
+    if (text_equal(v, "LIVE")) {
         return tr(STR_LIVE);
     }
     return v;
@@ -309,10 +309,10 @@ void dmm_build_view(scr_dmm_view_t *v) {
     v->rel = dmm_rel_active;
     v->rel_ref = 0;
     if (dmm_rel_active) {
-        ui_text_copy(dmm_rel_ref_text, dmm_rel_ref_value, sizeof(dmm_rel_ref_text));
-        if (dmm_rel_unit[0] && !ui_text_equal(dmm_rel_ref_value, "-----") && !ui_text_equal(dmm_rel_ref_value, "RANGE")) {
-            ui_text_append(dmm_rel_ref_text, " ", sizeof(dmm_rel_ref_text));
-            ui_text_append(dmm_rel_ref_text, dmm_rel_unit, sizeof(dmm_rel_ref_text));
+        text_copy(dmm_rel_ref_text, dmm_rel_ref_value, sizeof(dmm_rel_ref_text));
+        if (dmm_rel_unit[0] && !text_equal(dmm_rel_ref_value, "-----") && !text_equal(dmm_rel_ref_value, "RANGE")) {
+            text_append(dmm_rel_ref_text, " ", sizeof(dmm_rel_ref_text));
+            text_append(dmm_rel_ref_text, dmm_rel_unit, sizeof(dmm_rel_ref_text));
         }
         v->rel_ref = dmm_rel_ref_text;
     }
@@ -400,8 +400,8 @@ void dmm_toggle_hold(void) {
         return;
     }
 
-    ui_text_copy(dmm_hold_value, dmm_live_display_value(), sizeof(dmm_hold_value));
-    ui_text_copy(dmm_hold_unit, dmm_live_display_unit(), sizeof(dmm_hold_unit));
+    text_copy(dmm_hold_value, dmm_live_display_value(), sizeof(dmm_hold_value));
+    text_copy(dmm_hold_unit, dmm_live_display_unit(), sizeof(dmm_hold_unit));
     dmm_hold_active = 1;
     dmm_stats_reset();
 }
@@ -419,8 +419,8 @@ void dmm_toggle_relative(void) {
     dmm_hold_active = 0;
     dmm_range_unlock();   // REL compares chip units; a locked range shows others
     dmm_rel_ref_fixed = dmm_value_fixed_units();
-    ui_text_copy(dmm_rel_ref_value, dmm_live_display_value(), sizeof(dmm_rel_ref_value));
-    ui_text_copy(dmm_rel_unit, dmm_live_display_unit(), sizeof(dmm_rel_unit));
+    text_copy(dmm_rel_ref_value, dmm_live_display_value(), sizeof(dmm_rel_ref_value));
+    text_copy(dmm_rel_unit, dmm_live_display_unit(), sizeof(dmm_rel_unit));
     format_signed_fixed(0, dmm_rel_value);
     dmm_rel_active = 1;
     dmm_stats_reset();
@@ -564,24 +564,6 @@ void dmm_step_all_modes(int8_t dir) {
     dmm_apply_selected_mode();
 }
 
-uint8_t ui_text_is_number(const char *s) {
-    uint8_t digits = 0;
-    if (*s == '-') {
-        ++s;
-    }
-    while (*s >= '0' && *s <= '9') {
-        ++s;
-        ++digits;
-    }
-    if (*s == '.') {
-        ++s;
-        while (*s >= '0' && *s <= '9') {
-            ++s;
-            ++digits;
-        }
-    }
-    return (uint8_t)(digits && !*s);
-}
 
 // ---------------------------------------------------------------------------
 // Keys on the multimeter screen (dispatched by ui_keys.c)
