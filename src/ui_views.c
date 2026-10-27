@@ -198,13 +198,13 @@ static void draw_all_active_status_icons(uint16_t start_x, uint16_t y, uint16_t 
         current_x -= 30u;
     }
 
-    if (scope_fft_src == 1u || scope_fft_src == 2u) {
+    if (scope_fft_is_spectrum()) {
         draw_header_icon(current_x, y, "FFT", C_GEN, bg);
         current_x -= 30u;
-    } else if (scope_fft_src == 3u) {
+    } else if (scope_fft_src == SCOPE_FFT_XY) {
         draw_header_icon(current_x, y, "X-Y", C_GEN, bg);
         current_x -= 30u;
-    } else if (scope_fft_src == 4u) {
+    } else if (scope_fft_src == SCOPE_FFT_BODE) {
         draw_header_icon(current_x, y, "BOD", C_GEN, bg);
         current_x -= 30u;
     }
@@ -279,8 +279,8 @@ scr_status_t ui_build_status(void) {
     s.sweep_active = (uint8_t)(gen_running && gen_sweep_mode != 0u);
     s.fm_active = (uint8_t)(gen_running && gen_fm_mode != 0u);
     s.math_active = scope_math_mode ? 1u : 0u;
-    s.fft_kind = (scope_fft_src == 1u || scope_fft_src == 2u) ? 1u
-                 : (scope_fft_src == 3u ? 2u : (scope_fft_src == 4u ? 3u : 0u));
+    s.fft_kind = scope_fft_is_spectrum() ? 1u
+                 : (scope_fft_src == SCOPE_FFT_XY ? 2u : (scope_fft_src == SCOPE_FFT_BODE ? 3u : 0u));
     return s;
 }
 

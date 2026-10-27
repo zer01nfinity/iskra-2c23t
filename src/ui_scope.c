@@ -270,7 +270,7 @@ void scope_sanitize_state(void) {
         scope_measure_param = SCOPE_MEASURE_VPP;
     }
     if (scope_hide_traces >= 4u ||
-        (scope_hide_traces == 3u && !scope_math_mode && !scope_fft_src)) {
+        (scope_hide_traces == 3u && !scope_math_mode && scope_fft_src == SCOPE_FFT_OFF)) {
         scope_hide_traces = 0u;
     }
     scope_measure_mask[0] &= scope_measure_valid_mask();

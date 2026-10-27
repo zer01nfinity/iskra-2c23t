@@ -206,7 +206,7 @@ void ui_switch_mode(ui_mode_t mode) {
     }
     if (old_mode == UI_MODE_SCOPE && mode != UI_MODE_SCOPE) {
         scope_hw_slow_stop();
-        if (scope_fft_src == 4u) {
+        if (scope_fft_src == SCOPE_FFT_BODE) {
             bode_shutdown(0);
         }
     }
@@ -237,7 +237,7 @@ void ui_switch_mode(ui_mode_t mode) {
         scope_auto_time_mask = 0;
         scope_auto_time_steps_left = 0;
         scope_apply_settings();
-        if (scope_fft_src == 4u) {
+        if (scope_fft_src == SCOPE_FFT_BODE) {
             bode_begin_sweep();
         }
     } else if (mode == UI_MODE_GEN) {

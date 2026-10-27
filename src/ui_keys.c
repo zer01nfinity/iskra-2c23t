@@ -307,7 +307,7 @@ void ui_handle_keys(uint32_t events) {
             bode_start_hz = ui_settings.bode_start_hz;
             bode_stop_hz = ui_settings.bode_stop_hz;
             bode_steps = bode_clamp_steps(ui_settings.bode_steps);
-            if (scope_fft_src == 3) {
+            if (scope_fft_src == SCOPE_FFT_XY) {
                 ui.scope_display = SCOPE_DISPLAY_XY; 
             } else {
                 ui.scope_display = SCOPE_DISPLAY_YT;

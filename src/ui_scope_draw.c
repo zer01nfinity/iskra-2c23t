@@ -14,12 +14,12 @@ static const char *const scope_param_labels[] = {
 const char *scope_cursor_chip_label(void) {
     uint8_t mode = scope_safe_cursor();
 
-    if (scope_fft_src == 4u && mode == SCOPE_CURSOR_BODE) {
+    if (scope_fft_src == SCOPE_FFT_BODE && mode == SCOPE_CURSOR_BODE) {
         if (bode_cursor_sub == 1u) return "DB";
         if (bode_cursor_sub == 2u) return "DEG";
         return "F";
     }
-    if ((scope_fft_src == 1u || scope_fft_src == 2u) && mode == SCOPE_CURSOR_TIME) {
+    if (scope_fft_is_spectrum() && mode == SCOPE_CURSOR_TIME) {
         return "F";
     }
     return scope_cursor_short[mode];
@@ -470,12 +470,12 @@ static void scope_format_cursor_time_pos(char out[12], int16_t value, uint8_t ti
 }
 
 static const char *scope_cursor_slot_label(uint8_t idx) {
-    if (scope_fft_src == 4u && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
+    if (scope_fft_src == SCOPE_FFT_BODE && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
         if (bode_cursor_sub == 0u) return idx ? "F2" : "F1";
         if (bode_cursor_sub == 1u) return idx ? "DB2" : "DB1";
         return idx ? "P2" : "P1";
     }
-    if (scope_fft_src == 4u) {
+    if (scope_fft_src == SCOPE_FFT_BODE) {
         if (ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
             return idx ? "DB2" : "DB1";
         }
@@ -483,7 +483,7 @@ static const char *scope_cursor_slot_label(uint8_t idx) {
             return idx ? "P2" : "P1";
         }
     }
-    if ((scope_fft_src == 1u || scope_fft_src == 2u) && ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
+    if (scope_fft_is_spectrum() && ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
         return idx ? "F2" : "F1";
     }
     if (ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
@@ -530,7 +530,7 @@ static const char *scope_cursor_pos_label(uint8_t idx) {
         label[idx][0] = '-';
         label[idx][1] = '-';
         label[idx][2] = 0;
-    } else if (scope_fft_src == 4u && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
+    } else if (scope_fft_src == SCOPE_FFT_BODE && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
         if (bode_cursor_sub == 0u) {
             uint8_t step = (uint8_t)((uint32_t)scope_cursor_x[idx] * (uint32_t)(steps - 1u) / 255u);
             scope_format_frequency_reading(label[idx], bode_step_freq_for(step, steps));
@@ -544,7 +544,7 @@ static const char *scope_cursor_pos_label(uint8_t idx) {
                 scope_format_signed_float(label[idx], val, "DEG");
             }
         }
-    } else if ((scope_fft_src == 1u || scope_fft_src == 2u) && ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
+    } else if (scope_fft_is_spectrum() && ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
         float effective_sample_ns = (float)scope_sample_period_ns();
         uint16_t vis = scope_visible_sample_count();
         if (vis > SCOPE_SAMPLE_COUNT) vis = SCOPE_SAMPLE_COUNT;
@@ -584,7 +584,7 @@ static const char *scope_cursor_delta_chip_label(void) {
         label[0] = '-';
         label[1] = '-';
         label[2] = 0;
-    } else if (scope_fft_src == 4u && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
+    } else if (scope_fft_src == SCOPE_FFT_BODE && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
         if (bode_cursor_sub == 0u) {
             uint8_t s0 = (uint8_t)((uint32_t)scope_cursor_x[0] * (uint32_t)(steps - 1u) / 255u);
             uint8_t s1 = (uint8_t)((uint32_t)scope_cursor_x[1] * (uint32_t)(steps - 1u) / 255u);
@@ -606,7 +606,7 @@ static const char *scope_cursor_delta_chip_label(void) {
             label[0] = 'D'; label[1] = 'P'; label[2] = ' ';
             scope_format_signed_float(&label[3], ddeg, "DEG");
         }
-    } else if ((scope_fft_src == 1u || scope_fft_src == 2u) && ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
+    } else if (scope_fft_is_spectrum() && ui.scope_cursor_mode == SCOPE_CURSOR_TIME) {
         float eff_ns = (float)scope_sample_period_ns();
         uint16_t vis = scope_visible_sample_count();
         if (vis > SCOPE_SAMPLE_COUNT) vis = SCOPE_SAMPLE_COUNT;
@@ -1318,7 +1318,7 @@ static void draw_scope_xy(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh, ui
 
 static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh, uint16_t bg) {
     (void)bg;
-    if (scope_fft_src == 4u && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
+    if (scope_fft_src == SCOPE_FFT_BODE && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
         uint16_t half_h = (uint16_t)(gh / 2u);
         uint8_t sub = bode_cursor_sub;
         for (uint8_t i = 0; i < 2u; ++i) {
@@ -1343,9 +1343,9 @@ static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t g
             uint16_t color = i == ui.scope_cursor_sel ? C_TEXT : C_MUTED;
             lcd_rect(x, (uint16_t)(gy + 1u), 1, (uint16_t)(gh - 2u), color);
             const char *cl;
-            if (scope_fft_src == 4u) {
+            if (scope_fft_src == SCOPE_FFT_BODE) {
                 cl = i ? "DB2" : "DB1";
-            } else if (scope_fft_src == 1u || scope_fft_src == 2u) {
+            } else if (scope_fft_is_spectrum()) {
                 cl = i ? "F2" : "F1";
             } else {
                 cl = i ? "T2" : "T1";
@@ -1356,7 +1356,7 @@ static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t g
         uint16_t half_h = (uint16_t)(gh / 2u);
         for (uint8_t i = 0; i < 2u; ++i) {
             uint16_t y;
-            if (scope_fft_src == 4u) {
+            if (scope_fft_src == SCOPE_FFT_BODE) {
                 uint16_t base = (i == 0u) ? gy : (uint16_t)(gy + half_h);
                 y = (uint16_t)(base + 1u + (uint32_t)scope_cursor_y[i] * (half_h - 3u) / 255u);
             } else {
@@ -1364,7 +1364,7 @@ static void draw_scope_cursors(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t g
             }
             uint16_t color = i == ui.scope_cursor_sel ? C_TEXT : C_MUTED;
             lcd_rect((uint16_t)(gx + 1u), y, (uint16_t)(gw - 2u), 1, color);
-            const char *cl = (scope_fft_src == 4u) ? (i ? "P2" : "P1") : (i ? "Y2" : "Y1");
+            const char *cl = (scope_fft_src == SCOPE_FFT_BODE) ? (i ? "P2" : "P1") : (i ? "Y2" : "Y1");
             lcd_text((uint16_t)(gx + 4u), (uint16_t)(y > 8u ? y - 7u : y), cl, color, bg, 1);
         }
     }
@@ -1552,7 +1552,7 @@ static void draw_scope_chrome_live(void) {
             }
             draw_scope_channel_markers(gx, gy, gh, ch1_center, ch2_center, grid_bg);
         }
-        if (scope_fft_src != 4u) {
+        if (scope_fft_src != SCOPE_FFT_BODE) {
             draw_scope_trigger_line(gx, gy, gw, gh, grid_bg);
         }
         draw_scope_cursors(gx, gy, gw, gh, grid_bg);
@@ -1598,7 +1598,7 @@ void draw_scope_immersive(void) {
     lcd_rect((uint16_t)(gx + ((uint32_t)gw * 6u) / SCOPE_X_DIVS), (uint16_t)(gy + 1u), 2, (uint16_t)(gh - 2u), RGB565(67, 85, 95));
     lcd_rect((uint16_t)(gx + 1u), (uint16_t)(gy + ((uint32_t)gh * 4u) / SCOPE_Y_DIVS), (uint16_t)(gw - 2u), 2, RGB565(67, 85, 95));
 
-    if (scope_frame_valid || !scope_hw_enabled() || scope_fft_src == 4u) {
+    if (scope_frame_valid || !scope_hw_enabled() || scope_fft_src == SCOPE_FFT_BODE) {
         if (ui.scope_display == SCOPE_DISPLAY_XY) {
             draw_scope_xy(gx, gy, gw, gh, C_SCOPE);
         } else {
@@ -1609,7 +1609,7 @@ void draw_scope_immersive(void) {
             if (scope_slow_roll_active()) {
                 draw_scope_slow_roll_trace(0, plot_x0, plot_w, ch1_center, 64, gy, gh, C_CH1);
                 draw_scope_slow_roll_trace(1, plot_x0, plot_w, ch2_center, 64, gy, gh, C_CH2);
-            } else if (scope_fft_src == 4u) {
+            } else if (scope_fft_src == SCOPE_FFT_BODE) {
                 ui_draw_bode(gx, gy, gw, gh);
             } else {
                 draw_scope_afterglow_trace(0, plot_x0, plot_w, C_CH1);
@@ -1617,7 +1617,7 @@ void draw_scope_immersive(void) {
                 draw_scope_trace(C_CH1, 0, plot_x0, ch1_center, 64, plot_w, gy, gh);
                 draw_scope_trace(C_CH2, 1, plot_x0, ch2_center, 64, plot_w, gy, gh);
             }
-            if (scope_fft_src != 4u) {
+            if (scope_fft_src != SCOPE_FFT_BODE) {
                 ui_draw_math_waveform(gx, gy, gw, gh);
                 ui_draw_fft_spectrum(gx, gy, gw, gh);
                 draw_scope_channel_markers(gx, gy, gh, ch1_center, ch2_center, grid_bg);

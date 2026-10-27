@@ -15,7 +15,7 @@ static void scope_cycle_display(int8_t dir) {
 }
 
 static void scope_cycle_cursor(void) {
-    if (scope_fft_src == 4u) {
+    if (scope_fft_src == SCOPE_FFT_BODE) {
         if (ui.scope_cursor_mode == SCOPE_CURSOR_OFF) {
             ui.scope_cursor_mode = SCOPE_CURSOR_BODE;
             bode_cursor_sub = 0;
@@ -26,7 +26,7 @@ static void scope_cycle_cursor(void) {
         } else {
             ui.scope_cursor_mode = SCOPE_CURSOR_OFF;
         }
-    } else if (scope_fft_src == 1u || scope_fft_src == 2u) {
+    } else if (scope_fft_is_spectrum()) {
         if (ui.scope_cursor_mode == SCOPE_CURSOR_OFF) {
             ui.scope_cursor_mode = SCOPE_CURSOR_TIME;
         } else {
@@ -221,7 +221,7 @@ void scope_step_timebase(int8_t dir) {
 
 static void scope_adjust_cursor_steps(int8_t dir, uint8_t step) {
     uint8_t *value;
-    if (scope_fft_src == 4u && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
+    if (scope_fft_src == SCOPE_FFT_BODE && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
         value = (bode_cursor_sub == 0u) ?
             &scope_cursor_x[ui.scope_cursor_sel] :
             &scope_cursor_y[ui.scope_cursor_sel];
@@ -240,7 +240,7 @@ static void scope_adjust_cursor_steps(int8_t dir, uint8_t step) {
     *value = (uint8_t)next;
     if (ui.scope_cursor_mode == SCOPE_CURSOR_LEVEL) {
         scope_cursor_store_level_from_raw(ui.scope_cursor_sel);
-    } else if (ui.scope_cursor_mode != SCOPE_CURSOR_BODE || scope_fft_src != 4u) {
+    } else if (ui.scope_cursor_mode != SCOPE_CURSOR_BODE || scope_fft_src != SCOPE_FFT_BODE) {
         scope_cursor_store_time_from_raw(ui.scope_cursor_sel);
     }
     scope_trace_invalidate();
@@ -257,7 +257,7 @@ void scope_adjust_cursor_menu_value(int8_t dir, uint8_t repeat) {
         scope_cycle_cursor();
         return;
     }
-    if (scope_fft_src == 4u && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
+    if (scope_fft_src == SCOPE_FFT_BODE && ui.scope_cursor_mode == SCOPE_CURSOR_BODE) {
         if (ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_FIRST) {
             ui.scope_cursor_sel = 0;
         } else if (ui.scope_cursor_menu_sel == SCOPE_CURSOR_MENU_SECOND) {

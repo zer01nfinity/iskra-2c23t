@@ -21,7 +21,7 @@ uint8_t ui_math_menu_visible = 0; // 0 = Hidden, 1 = Displayed on Screen
 uint8_t scope_math_selected = 0; // 0=MODE, 1=MATH OP, 2=FFT DISPLAY/XY, 3=WINDOW, 4=CLEAR HISTORY, 5=HIDE TRACES
 uint8_t scope_math_mode = 0; // 0 = OFF, 1 = ON
 uint8_t scope_math_op = 0; // 0 = A+B, 1 = A-B, 2 = B-A
-uint8_t scope_fft_src = 0; // 0 = OFF, 1 = CH1, 2 = CH2, 3 = XY MODE, 4 = BODE
+uint8_t scope_fft_src = SCOPE_FFT_OFF;   // what the MATH menu shows: scope_fft_src_t
 uint8_t scope_fft_window = 0;  // 0 = HANN, 1 = HAMMING, 2 = BLACKMAN, 3 = RECTANGLE
 uint8_t scope_fft_display = 0; // 0 = NORMAL, 1 = AVERAGING, 2 = MAX HOLD
 // Static array to preserve history across frames for display processing
@@ -43,7 +43,7 @@ static uint8_t bode_dwell_frames = 0;
 static uint8_t bode_retry_frames = 0;
 static uint32_t bode_step_freq_hz = 0;
 uint8_t bode_siggen_active = 0;
-uint8_t scope_fft_src_menu_saved = 0;
+uint8_t scope_fft_src_menu_saved = SCOPE_FFT_OFF;
 
 uint8_t bode_clamp_steps(uint32_t steps) {
     if (steps < SETTINGS_BODE_MIN_STEPS) return SETTINGS_BODE_MIN_STEPS;
@@ -55,7 +55,7 @@ static bode_saved_state_t bode_saved;
 static void math_menu_step_selected(int8_t dir) {
     uint8_t rows;
     
-    if (scope_fft_src == 4u) {
+    if (scope_fft_src == SCOPE_FFT_BODE) {
         rows = sizeof(bode_menu_order) / sizeof(bode_menu_order[0]);
     } else {
         rows = sizeof(math_menu_order) / sizeof(math_menu_order[0]);
@@ -94,7 +94,7 @@ void ui_draw_math_menu(void) {
     uint16_t color_bg;
     uint16_t color_fg;
 
-    if (scope_fft_src == 4u) {
+    if (scope_fft_src == SCOPE_FFT_BODE) {
         menu = bode_menu_order;
         rows = sizeof(bode_menu_order) / sizeof(bode_menu_order[0]);
     } else {
@@ -128,13 +128,13 @@ void ui_draw_math_menu(void) {
                 break;
 
             case MENU_ITEM_FFT_WINDOW:
-                if (scope_fft_src != 1 && scope_fft_src != 2) color_fg = RGB565(120, 120, 120);
+                if (!scope_fft_is_spectrum()) color_fg = RGB565(120, 120, 120);
                 lcd_text(box_x + 12, row_y + 3, "FFT WINDOW:", color_fg, color_bg, 1);
                 lcd_text(box_x + 110, row_y + 3, fft_window_text[scope_fft_window], color_fg, color_bg, 1);
                 break;
 
             case MENU_ITEM_FFT_DISPLAY:
-                if (scope_fft_src != 1 && scope_fft_src != 2) color_fg = RGB565(120, 120, 120);
+                if (!scope_fft_is_spectrum()) color_fg = RGB565(120, 120, 120);
                 lcd_text(box_x + 12, row_y + 3, "FFT DISPLAY:", color_fg, color_bg, 1);
                 lcd_text(box_x + 110, row_y + 3, fft_display_text[scope_fft_display], color_fg, color_bg, 1);
                 break;
@@ -271,7 +271,7 @@ void ui_draw_math_menu(void) {
 
 
 void ui_draw_fft_spectrum(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
-    if (scope_fft_src != 1u && scope_fft_src != 2u) {
+    if (!scope_fft_is_spectrum()) {
         return;
     }
     if (ui.scope_display != SCOPE_DISPLAY_YT || scope_slow_roll_active() || !scope_frame_valid) {
@@ -748,7 +748,7 @@ static void bode_finish(void) {
 
 // One captured frame of the sweep. Returns 1 when it redrew the screen.
 uint8_t bode_sweep_service(void) {
-    if (scope_fft_src != 4u || !bode_is_sweeping) {
+    if (scope_fft_src != SCOPE_FFT_BODE || !bode_is_sweeping) {
         return 0;
     }
     if (bode_current_step >= bode_steps) {
@@ -822,7 +822,7 @@ void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
     uint16_t x_end;
     uint8_t i;
 
-    if (scope_fft_src != 4u || ui.scope_display != SCOPE_DISPLAY_YT) {
+    if (scope_fft_src != SCOPE_FFT_BODE || ui.scope_display != SCOPE_DISPLAY_YT) {
         return;
     }
 
@@ -960,7 +960,7 @@ uint8_t ui_handle_keys_math_menu(uint32_t events) {
     }
 
     uint8_t current_item;
-    if (scope_fft_src == 4u) {
+    if (scope_fft_src == SCOPE_FFT_BODE) {
         current_item = bode_menu_order[scope_math_selected];
     } else {
         current_item = math_menu_order[scope_math_selected];
@@ -1028,11 +1028,11 @@ uint8_t ui_handle_keys_math_menu(uint32_t events) {
         switch (current_item) {
             case MENU_ITEM_PLOT:
                 if (step > 0) {
-                    if (scope_fft_src < 4) ++scope_fft_src; else scope_fft_src = 0;
+                    if (scope_fft_src < SCOPE_FFT_BODE) ++scope_fft_src; else scope_fft_src = SCOPE_FFT_OFF;
                 } else {
-                    if (scope_fft_src > 0) --scope_fft_src; else scope_fft_src = 4;
+                    if (scope_fft_src > SCOPE_FFT_OFF) --scope_fft_src; else scope_fft_src = SCOPE_FFT_BODE;
                 }
-                ui.scope_display = (scope_fft_src == 3) ? SCOPE_DISPLAY_XY : SCOPE_DISPLAY_YT;
+                ui.scope_display = (scope_fft_src == SCOPE_FFT_XY) ? SCOPE_DISPLAY_XY : SCOPE_DISPLAY_YT;
                 break;
 
             case MENU_ITEM_MATH_MODE:
@@ -1046,13 +1046,13 @@ uint8_t ui_handle_keys_math_menu(uint32_t events) {
                 break;
 
             case MENU_ITEM_FFT_WINDOW:
-                if (scope_fft_src == 1 || scope_fft_src == 2) {
+                if (scope_fft_is_spectrum()) {
                     scope_fft_window = (uint8_t)((scope_fft_window + step + 4) % 4);
                 }
                 break;
 
             case MENU_ITEM_FFT_DISPLAY:
-                if (scope_fft_src == 1 || scope_fft_src == 2) {
+                if (scope_fft_is_spectrum()) {
                     scope_fft_display = (uint8_t)((scope_fft_display + step + 3) % 3);
                     for (uint16_t i = 0; i < FFT_SIZE / 2u; ++i) {
                         fft_history[i] = 0.0f;
@@ -1092,7 +1092,7 @@ void math_menu_close(void) {
     ui_settings.bode_start_hz = bode_start_hz;
     ui_settings.bode_stop_hz = bode_stop_hz;
     ui_settings.bode_steps = bode_steps;
-    if (!(scope_fft_src == 4u && bode_is_sweeping)) {
+    if (!(scope_fft_src == SCOPE_FFT_BODE && bode_is_sweeping)) {
         scope_fft_src_apply_from(scope_fft_src_menu_saved, scope_fft_src);
     }
     scope_fft_src_menu_saved = scope_fft_src;

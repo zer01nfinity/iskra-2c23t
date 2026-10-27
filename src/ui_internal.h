@@ -783,3 +783,16 @@ void scope_on_auto(void);
 void scope_on_save(void);
 void scope_on_channel(uint8_t ch);
 void scope_on_adjust(int8_t dir, uint8_t repeat);
+
+// ---- MATH menu source (scope_fft_src) ----
+typedef enum {
+    SCOPE_FFT_OFF,
+    SCOPE_FFT_CH1,      // spectrum of CH1
+    SCOPE_FFT_CH2,      // spectrum of CH2
+    SCOPE_FFT_XY,       // XY display
+    SCOPE_FFT_BODE,     // Bode sweep
+} scope_fft_src_t;
+
+static inline uint8_t scope_fft_is_spectrum(void) {
+    return (uint8_t)(scope_fft_src == SCOPE_FFT_CH1 || scope_fft_src == SCOPE_FFT_CH2);
+}
