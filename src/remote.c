@@ -306,7 +306,7 @@ static void cmd_idn(const remote_cmd_t *c, char *arg) {
 static void cmd_help(const remote_cmd_t *c, char *arg) {
     (void)c;
     (void)arg;
-    put_line("*IDN?  HELP  SCREEN? | SCREEN DMM|SCOPE|GEN|MENU|SETTINGS");
+    put_line("*IDN?  HELP  SYS?  SCREEN? | SCREEN DMM|SCOPE|GEN|MENU|SETTINGS");
     put_line("MEAS?  MEAS:ALL?  MEAS:RAW?  MEAS:MODE? | MEAS:MODE AUTO|DCV|ACV|RES|DIODE|CAP|LIVE|TEMP|AC10A|DC10A|ACMA|DCMA");
     put_line("MEAS:STAT?  MEAS:STAT:RESET  MEAS:HOLD|MEAS:REL|MEAS:LOCK ON|OFF");
     put_line("GEN?  GEN:WAVE <name>  GEN:FREQ <hz|1k|2M>  GEN:DUTY <%>  GEN:AMP <volts>  GEN:OUT ON|OFF");
@@ -548,6 +548,27 @@ static void cmd_scope_run_query(const remote_cmd_t *c, char *arg) {
     put_line(ui_remote_scope_running() ? "1" : "0");
 }
 
+// SYS?  "LOAD=<%> PEAK=<%> RENDER=<ms> FRAME=<ms> BATT=<mV> PCT=<%> CHG=0|1"
+static void cmd_sys(const remote_cmd_t *c, char *arg) {
+    ui_remote_system_t st;
+    (void)c;
+    (void)arg;
+    ui_remote_system(&st);
+    put("LOAD=");
+    put_u32(st.load_pct);
+    put(" PEAK=");
+    put_u32(st.load_peak_pct);
+    put(" RENDER=");
+    put_tenths(st.render_ms_x10);
+    put(" FRAME=");
+    put_tenths(st.frame_ms_x10);
+    put(" BATT=");
+    put_u32(st.battery_mv);
+    put(" PCT=");
+    put_u32(st.battery_pct);
+    put(st.charging ? " CHG=1\n" : " CHG=0\n");
+}
+
 static void cmd_wave(const remote_cmd_t *c, char *arg) {
     uint32_t size;
     (void)c;
@@ -620,6 +641,7 @@ static const remote_cmd_t commands[] = {
     {"*IDN?", cmd_idn, 0},
     {"HELP", cmd_help, 0},
     {"?", cmd_help, 0},
+    {"SYS?", cmd_sys, 0},
     {"SCREEN?", cmd_screen_query, 0},
     {"SCREEN", cmd_screen, 0},
     {"MEAS?", cmd_meas, 0},

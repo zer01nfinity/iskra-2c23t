@@ -4,6 +4,7 @@
 # the desktop app and tools/openscope.py parse the same lines in their tests.
 *IDN?	OpenScope,F2C23T,HW4.0,v2026.10.1-u1
 SCREEN?	DMM
+SYS?	LOAD=37 PEAK=52 RENDER=12.3 FRAME=45.0 BATT=3950 PCT=80 CHG=0
 MEAS?	12.345 V ACV REL LOCK
 MEAS:RAW?	12.400 V
 MEAS:ALL?	12.345;V;ACV;RLD;1.000;1.500;2.000;V;42;DMM

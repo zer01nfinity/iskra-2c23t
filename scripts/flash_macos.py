@@ -297,17 +297,22 @@ def request_bootloader_over_serial():
     return False
 
 
-def wait_for_iap(timeout_s):
+def wait_for_iap(timeout_s, ask_over_serial):
+    """Waits for the bootloader volume. Until it shows up, a meter that is (or
+    gets) switched on with OpenScope is asked over USB serial to enter it."""
     t0 = time.time()
-    last = None
+    announced = False
+    asked = False
     while time.time() - t0 < timeout_s:
-        st = describe_status() if last is None else None
         iap = find_iap_disk()
         if iap:
             return iap
-        if last is None:
+        if ask_over_serial and not asked:
+            asked = request_bootloader_over_serial()
+        if not announced:
+            describe_status()
             print(f"  waiting up to {timeout_s}s for the '{IAP_LABEL}' volume…")
-        last = time.time()
+            announced = True
         time.sleep(2)
     return None
 
@@ -329,9 +334,7 @@ def flash(firmware: Path, dry_run: bool):
     if not dry_run and not shutil.which("mcopy"):
         die("mtools not found — install with: brew install mtools")
 
-    if not find_iap_disk() and USE_SERIAL:
-        request_bootloader_over_serial()
-    iap = wait_for_iap(WAIT_SECONDS)
+    iap = wait_for_iap(WAIT_SECONDS, USE_SERIAL)
     if not iap:
         die("bootloader volume never appeared. Hold MENU, press Power, keep USB connected.")
     dev, info = iap

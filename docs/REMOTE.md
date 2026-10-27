@@ -33,6 +33,7 @@ Clients in this repository:
 |---|---|
 | `*IDN?` | `OpenScope,F2C23T,<hw>,<version>` e.g. `OpenScope,F2C23T,HW4.0,v2026.10.1-u6` |
 | `HELP` | command summary, last line `OK` |
+| `SYS?` | `LOAD=37 PEAK=52 RENDER=12.3 FRAME=45.0 BATT=3950 PCT=80 CHG=0` — main-loop load %, last render and scope frame interval in ms, battery |
 | `SCREEN?` | `DMM`, `SCOPE`, `GEN`, `MENU` or `SETTINGS` |
 | `SCREEN <name>` | `OK` |
 | `MEAS?` | `<value>[ <unit>] <mode>[ HOLD][ REL][ LOCK]` or `NONE` |

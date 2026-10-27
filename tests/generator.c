@@ -1,4 +1,3 @@
-#define SCOPE_UI_SAFE_STUB 0
 #include "../src/ui.c"
 #include "../src/fpga.h"
 

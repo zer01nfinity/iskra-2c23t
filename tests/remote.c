@@ -85,6 +85,10 @@ uint8_t ui_remote_wave_read(uint32_t offset, uint8_t *dst, uint16_t len) {
     for (uint16_t i = 0; i < len; ++i) dst[i] = (uint8_t)('a' + (offset + i) % 26u);
     return 1;
 }
+void ui_remote_system(ui_remote_system_t *st) {
+    st->load_pct = 37; st->load_peak_pct = 52; st->render_ms_x10 = 123; st->frame_ms_x10 = 450;
+    st->battery_mv = 3950; st->battery_pct = 80; st->charging = 0;
+}
 const char *ui_remote_version(void) { return "v2026.10.1-u1"; }
 const char *ui_remote_hw(void) { return "HW4.0"; }
 void ui_handle_keys(uint32_t events) { last_key = events; }

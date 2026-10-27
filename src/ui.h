@@ -81,6 +81,16 @@ enum {
     UI_REMOTE_GEN_OUTPUT = 1u << 4,
 };
 
+typedef struct {
+    uint8_t load_pct;           // main-loop busy time, smoothed
+    uint8_t load_peak_pct;
+    uint16_t render_ms_x10;     // last screen render
+    uint16_t frame_ms_x10;      // interval between captured scope frames (0 off the scope)
+    uint16_t battery_mv;
+    uint8_t battery_pct;
+    uint8_t charging;
+} ui_remote_system_t;
+
 void ui_remote_activity(void);                    // a command arrived: keeps the meter awake
 uint8_t ui_remote_screen(void);
 void ui_remote_set_screen(uint8_t screen);        // ui_remote_screen_t
@@ -97,5 +107,6 @@ uint8_t ui_remote_scope_running(void);
 // Waveform CSV of the last captured frame (oscilloscope screen only).
 uint8_t ui_remote_wave_begin(uint32_t *size);
 uint8_t ui_remote_wave_read(uint32_t offset, uint8_t *dst, uint16_t len);
+void ui_remote_system(ui_remote_system_t *out);
 const char *ui_remote_version(void);
 const char *ui_remote_hw(void);
