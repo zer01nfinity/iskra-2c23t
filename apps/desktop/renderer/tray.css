@@ -3,7 +3,7 @@ body.tray { padding: 10px 12px; box-sizing: border-box; overflow-y: auto; font-s
 .tray header { display: flex; align-items: center; justify-content: space-between; }
 .tray .brand { font-weight: 700; letter-spacing: 0.14em; font-size: 11px; }
 .tray .mark { color: var(--accent); }
-.tray .tconn { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+.tray .tconn { white-space: nowrap; display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
 .tray .tconn i { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); display: inline-block; }
 .tray .tconn.on i { background: var(--green); box-shadow: 0 0 6px var(--green); }
 .tray .tconn.on { color: var(--green); }

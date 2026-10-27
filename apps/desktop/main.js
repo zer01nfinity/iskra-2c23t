@@ -14,9 +14,8 @@ const { createScpiServer } = require('./main/scpi');
 const { MqttPublisher } = require('./main/mqtt');
 const { inspectImage, launchFlash } = require('./main/firmware');
 const { createTray, allowedTrayCommand } = require('./main/tray');
+const { isOpenScopePort } = require('./main/usb');
 
-const OPENSCOPE_VID = 0x2e3c;
-const OPENSCOPE_PID = 0x5720;
 const RENDERER = path.join(__dirname, 'renderer', 'index.html');
 const RENDERER_URL = require('url').pathToFileURL(RENDERER).href;
 const MINI = path.join(__dirname, 'renderer', 'mini.html');
@@ -38,11 +37,6 @@ const chartMode = argValue('chart');   // --chart=hist|allan: the multimeter cha
 const demo = process.argv.includes('--demo');
 const traySnapshotPath = argValue('tray-snapshot') ? path.resolve(argValue('tray-snapshot')) : null;
 
-function isOpenScopePort(port) {
-  const vid = parseInt(port.vendorId || '0', 10);
-  const pid = parseInt(port.productId || '0', 10);
-  return vid === OPENSCOPE_VID && pid === OPENSCOPE_PID;
-}
 
 const fromOurPage = (url) => typeof url === 'string' && url.split('?')[0] === RENDERER_URL;
 const fromMini = (url) => typeof url === 'string' && url.split('?')[0] === MINI_URL;

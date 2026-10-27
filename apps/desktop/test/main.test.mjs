@@ -127,3 +127,14 @@ test('menu-bar widget: title, allowed commands, panel position', () => {
   const icon = iconBitmap(2);
   assert.equal(icon.buf.length, 32 * 32 * 4);
 });
+
+test('USB ids in both spellings Electron uses', () => {
+  const { isOpenScopePort } = require('../main/usb.js');
+  // select-serial-port port list
+  assert.ok(isOpenScopePort({ portId: '1', vendorId: '11836', productId: '22304' }));
+  // setDevicePermissionHandler details.device (what getPorts() depends on)
+  assert.ok(isOpenScopePort({ name: 'Runtime Storage', vendor_id: 11836, product_id: 22304, serial_number: 'OS0210' }));
+  assert.ok(!isOpenScopePort({ vendor_id: 9025, product_id: 67 }));   // an Arduino
+  assert.ok(!isOpenScopePort({ vendorId: '11836', productId: '1' }));
+  assert.ok(!isOpenScopePort(null));
+});
