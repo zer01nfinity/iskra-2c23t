@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>OpenScope</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    html, body { background: var(--bg); }
+    body { display: flex; flex-direction: column; height: 100vh; padding: 8px 12px; border-left: 3px solid var(--amber); -webkit-app-region: drag; user-select: none; box-sizing: border-box; }
+    .top { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; letter-spacing: 0.12em; }
+    .top .mode { color: var(--amber); font-weight: 700; }
+    .top button { margin-left: auto; -webkit-app-region: no-drag; background: none; border: none; color: var(--dim); font-size: 14px; cursor: pointer; }
+    .row { flex: 1; display: flex; align-items: baseline; justify-content: flex-end; gap: 8px; }
+    #value { font-size: min(18vw, 64px); font-weight: 700; font-variant-numeric: tabular-nums; }
+    #value.danger { color: var(--red); } #value.warn { color: var(--yellow); } #value.held { color: var(--muted); } #value.ok { color: var(--green); }
+    #unit { font-size: min(8vw, 26px); color: var(--amber); font-weight: 700; }
+    #aux { color: var(--cyan); font-size: 11px; min-height: 14px; }
+  </style>
+</head>
+<body>
+  <div class="top"><span class="mode" id="mode">—</span><span id="flags"></span><button id="close" title="close">✕</button></div>
+  <div class="row"><span id="value">----</span><span id="unit"></span></div>
+  <div id="aux"></div>
+  <script type="module" src="src/mini.js"></script>
+</body>
+</html>

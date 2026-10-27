@@ -28,6 +28,8 @@ export function capabilities(idn) {
     measAll: atLeast(b, [2026, 10, 1, 3]),
     bootloader: atLeast(b, [2026, 10, 1, 4]) && idn?.hw === 'HW4.0',
     rawAndSys: atLeast(b, [2026, 10, 1, 6]),
+    // MEAS:STREAM, SCREENSHOT:RLE?, BODE?, LOG:*
+    u8: atLeast(b, [2026, 10, 1, 8]),
   };
 }
 
@@ -119,4 +121,45 @@ export function parseSys(line) {
     batteryPct: +kv.PCT,
     charging: kv.CHG === '1',
   };
+}
+
+// LOG?  REC=1 INT=1 N=123 FILES=0
+export function parseLog(line) {
+  const kv = parseKeyValues(line);
+  if (!kv || kv.REC === undefined) return null;
+  return { active: kv.REC === '1', intervalS: +kv.INT, samples: +kv.N, files: +kv.FILES };
+}
+
+const csvRows = (text) => text.split(/\r?\n/).filter((l) => l && !l.startsWith('#'));
+
+// WAVE? CSV: "# sample_ns=20 ch1_mV_div=500 ..." then index,time_us,ch1_mV,ch2_mV
+export function parseWave(text) {
+  const meta = {};
+  for (const m of text.matchAll(/(\w+)=(-?\d+)/g)) meta[m[1]] = +m[2];
+  const rows = csvRows(text);
+  if (!rows.length || !/^index,/.test(rows[0])) return null;
+  const n = rows.length - 1;
+  const ch1 = new Float64Array(n);
+  const ch2 = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const f = rows[i + 1].split(',');
+    ch1[i] = +f[2];
+    ch2[i] = +f[3];
+  }
+  return {
+    sampleNs: meta.sample_ns || 1,
+    vdivMv: [meta.ch1_mV_div || 0, meta.ch2_mV_div || 0],
+    ch1,
+    ch2,
+  };
+}
+
+// BODE? CSV: freq_hz,gain_db,phase_deg
+export function parseBode(text) {
+  const rows = csvRows(text);
+  if (!rows.length || !/^freq_hz,/.test(rows[0])) return null;
+  return rows.slice(1).map((r) => {
+    const [f, g, p] = r.split(',').map((x) => +x.trim());
+    return { hz: f, db: g, deg: p };
+  });
 }

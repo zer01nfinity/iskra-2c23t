@@ -9,17 +9,34 @@ import { Recorder, fileStamp, toCsv } from './logger.js';
 import { createI18n } from './i18n.js';
 import { $, translateStatic } from './ui/dom.js';
 import { toast } from './ui/toast.js';
-import { renderConnection, renderScreenTabs } from './ui/connection.js';
+import { renderConnection } from './ui/connection.js';
 import { RateMeter, renderReadout } from './ui/readout.js';
 import { buildModeGrid, highlightMode } from './ui/modes.js';
 import { renderStats, renderToggles } from './ui/controls.js';
 import { renderLog } from './ui/logPanel.js';
-import { renderSystem, showScreenshot } from './ui/device.js';
 import { ChartView } from './ui/chartView.js';
+import { Views } from './ui/views.js';
+import { AlarmsPanel } from './ui/alarmsPanel.js';
+import { ScopeView } from './ui/scopeView.js';
+import { GenView } from './ui/genView.js';
+import { PanelView } from './ui/panelView.js';
+import { TestsView } from './ui/testsView.js';
+import { SystemView } from './ui/systemView.js';
 
 const params = new URLSearchParams(location.search);
-const i18n = createI18n({ storage: window.localStorage, preferred: params.get('lang') });
+const storage = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})();
+const i18n = createI18n({ storage, preferred: params.get('lang') });
 const t = (key) => i18n.t(key);
+const desktop = window.desktop || {
+  saveFile: async () => null, publish: () => {}, toggleMini: async () => false, apiConfigure: async () => ({ running: false }),
+  onApiCommand: () => {}, pickFirmware: async () => null, flashFirmware: async () => null,
+};
 
 const session = new Session({
   serial: navigator.serial || null,
@@ -31,30 +48,9 @@ const rate = new RateMeter();
 const chart = new ChartView($('chart'), trend);
 
 let last = null;          // last reading of this session
+let lastSample = null;
 let lastSystem = null;
-let toPng = null;         // renders the shown screenshot as PNG
-
-// ---------------------------------------------------------------- render
-
-function renderAll() {
-  renderConnection({ state: session.state, idn: session.idn, demo: session.demo }, t);
-  renderScreenTabs(session.screen);
-  const desc = last ? describeReading(last) : null;
-  renderReadout(desc, last, rate.rate, t);
-  highlightMode(last?.mode);
-  renderToggles(last?.flags);
-  renderStats(last?.stats);
-  renderLog(recorder, t);
-  renderSystem(lastSystem, t);
-}
-
-function applyLang() {
-  document.documentElement.lang = i18n.lang;
-  translateStatic(document, t);
-  $('langBtn').textContent = i18n.lang === 'uk' ? 'EN' : 'UA';
-  buildModeGrid(t, (mode) => send(cmd.setMode(mode)));
-  renderAll();
-}
+let startViewSent = false;   // --view=...: move the meter there once connected
 
 async function send(text) {
   try {
@@ -67,12 +63,81 @@ async function send(text) {
 
 async function save(name, data, filters) {
   try {
-    const path = await window.desktop.saveFile(name, data, filters);
-    return path;
+    return await desktop.saveFile(name, data, filters);
   } catch (e) {
     toast(`${t('saveFailed')}: ${e.message}`, { error: true });
     return null;
   }
+}
+
+const shared = { session, t, toast, save, storage };
+const alarms = new AlarmsPanel({ t, toast, storage });
+const scope = new ScopeView(shared);
+const gen = new GenView(shared);
+const panel = new PanelView(shared);
+const tests = new TestsView(shared);
+const system = new SystemView({ ...shared, desktop, onBeforeFlash: () => session.disconnect() });
+
+const views = new Views({
+  setScreen: (screen) => send(cmd.setScreen(screen)),
+  onShow: (view) => {
+    scope.show(view === 'SCOPE');
+    panel.show(view === 'PANEL');
+    system.show(view === 'SYSTEM');
+    if (view === 'GEN') gen.refresh();
+    if (view === 'DMM') chart.request();
+  },
+});
+
+// ---------------------------------------------------------------- render
+
+function publish() {
+  desktop.publish({
+    connected: session.state === 'on',
+    idn: session.idn,
+    system: lastSystem,
+    screen: session.screen,
+    reading: last ? {
+      t: lastSample?.t ?? Date.now(),
+      value: last.value,
+      unit: last.unit,
+      mode: last.mode,
+      flags: last.flags,
+      dmm: last.dmm,
+      v: lastSample?.v ?? null,
+      base: lastSample?.base ?? '',
+      alarm: alarms.alarm.config.enabled ? alarms.alarm.state : '',
+      raw: last,
+    } : null,
+  });
+}
+
+function renderDmm() {
+  const desc = last ? describeReading(last) : null;
+  renderReadout(desc, last, rate.rate, t);
+  highlightMode(last?.mode);
+  renderToggles(last?.flags);
+  renderStats(last?.stats);
+  renderLog(recorder, t);
+}
+
+function renderAll() {
+  renderConnection({ state: session.state, idn: session.idn, demo: session.demo }, t);
+  renderDmm();
+  tests.renderButtons();
+  system.render();
+}
+
+function applyLang() {
+  document.documentElement.lang = i18n.lang;
+  translateStatic(document, t);
+  $('langBtn').textContent = i18n.lang === 'uk' ? 'EN' : 'UA';
+  buildModeGrid(t, (mode) => send(cmd.setMode(mode)));
+  scope.renderTable();
+  gen.renderOut();
+  alarms.render();
+  system.renderApi();
+  renderAll();
 }
 
 // ---------------------------------------------------------------- session events
@@ -81,39 +146,59 @@ session
   .on('state', (state) => {
     if (state !== 'on') {
       last = null;          // never show a stale value or alert
+      lastSample = null;
       lastSystem = null;
       rate.reset();
+      scope.setLive(false);
+      panel.setLive(false);
+    } else {
+      if (params.get('view') && !startViewSent) {
+        startViewSent = true;
+        views.select(params.get('view'));
+      }
+      if (views.current === 'GEN') gen.refresh();
+      if (views.current === 'PANEL') panel.show(true);
     }
     renderAll();
+    publish();
   })
   .on('lost', () => toast(t('lost'), { error: true }))
   .on('error', (e) => toast(`${t('err')}: ${e.message}`, { error: true }))
-  .on('screen', () => renderAll())
+  .on('screen', (screen) => {
+    views.deviceChanged(screen);
+    publish();
+  })
   .on('system', (sys) => {
     lastSystem = sys;
-    renderSystem(sys, t);
+    system.setSystem(sys);
   })
   .on('reading', (r, now) => {
     last = r;
     rate.tick(now);
     const sample = sampleOf(r, now);
+    lastSample = sample;
     if (sample) {
       trend.push(sample.t, sample.v, sample.base);
       recorder.add(sample);
     }
-    renderAll();
-    chart.request();
+    alarms.update(sample);
+    tests.onReading(r);
+    if (views.current === 'DMM') {
+      renderDmm();
+      chart.request();
+    }
+    publish();
   });
 
-// ---------------------------------------------------------------- controls
+// API commands from local programs (enabled in the System tab).
+desktop.onApiCommand((command) => session.send(command));
+
+// ---------------------------------------------------------------- multimeter controls
 
 document.querySelectorAll('.toggle').forEach((b) => {
   b.addEventListener('click', () => send(cmd.flag(b.dataset.flag, !b.classList.contains('on'))));
 });
 $('statsReset').addEventListener('click', () => send(cmd.statsReset()));
-document.querySelectorAll('#screenTabs button').forEach((b) => {
-  b.addEventListener('click', () => send(cmd.setScreen(b.dataset.screen)));
-});
 $('alert').addEventListener('click', () => {
   if (last && !last.dmm) send(cmd.setScreen('DMM'));
 });
@@ -131,10 +216,24 @@ $('connBtn').addEventListener('click', () => {
   if (session.state === 'on') session.disconnect();
   else session.connect({ interactive: true });
 });
+$('miniBtn').addEventListener('click', () => desktop.toggleMini());
 
 $('recBtn').addEventListener('click', () => {
   recorder.toggle(Date.now());
   renderLog(recorder, t);
+});
+$('markBtn').addEventListener('click', () => {
+  const note = $('markText').value.trim() || `#${recorder.marks + 1}`;
+  if (!recorder.mark(note)) {
+    toast(t('notRecording'), { error: true });
+    return;
+  }
+  trend.mark(Date.now(), note);
+  $('markText').value = '';
+  toast(`${t('markAdded')}: ${note}`);
+});
+$('markText').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') $('markBtn').click();
 });
 $('clearBtn').addEventListener('click', () => {
   recorder.clear(Date.now());
@@ -149,25 +248,6 @@ $('exportBtn').addEventListener('click', async () => {
   }
   const path = await save(`openscope-${fileStamp()}.csv`, toCsv(recorder.rows, recorder.start), [{ name: 'CSV', extensions: ['csv'] }]);
   if (path) toast(`${t('exported')}: ${path}`);
-});
-
-$('shotBtn').addEventListener('click', async () => {
-  $('shotBtn').disabled = true;
-  try {
-    toPng = showScreenshot(await session.screenshot());
-    toast(t('shotHint'));
-  } catch (e) {
-    toast(`${t('err')}: ${e.message}`, { error: true });
-  } finally {
-    $('shotBtn').disabled = session.state !== 'on';
-  }
-});
-$('shot').addEventListener('click', async () => {
-  if (!toPng) return;
-  const png = await toPng().catch(() => null);
-  if (!png) return;
-  const path = await save(`openscope-${fileStamp()}.png`, png, [{ name: 'PNG', extensions: ['png'] }]);
-  if (path) toast(`${t('shotSaved')}: ${path}`);
 });
 
 $('bootBtn').addEventListener('click', async () => {
@@ -189,8 +269,9 @@ $('bootBtn').addEventListener('click', async () => {
 // Reconnect when the meter is plugged in (or switched on) again.
 navigator.serial?.addEventListener('connect', () => setTimeout(() => session.connect(), 600));
 setInterval(() => {
-  if (session.state === 'on') chart.request();
+  if (session.state === 'on' && views.current === 'DMM') chart.request();
 }, 1000);
 
+views.show(params.get('view') || 'DMM');
 applyLang();
 session.connect();

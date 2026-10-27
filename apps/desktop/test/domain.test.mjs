@@ -93,6 +93,18 @@ test('CSV: BOM, quoting, relative flag', () => {
   assert.ok(csv.includes(',4.700,kΩ,4700.000,Ω,RES,0'));
   assert.ok(csv.includes(',"1,000",V,'));
   assert.equal(rec.durationS(), 2);
+  // markers go into the note column of the next sample
+  assert.ok(rec.mark('power on'));
+  assert.ok(rec.mark('load 2 A'));
+  rec.add({ t: 3000, v: 2, base: 'V', raw: '2.000', unit: 'V', mode: 'DCV', rel: false });
+  rec.add({ t: 4000, v: 2, base: 'V', raw: '2.000', unit: 'V', mode: 'DCV', rel: false });
+  const marked = toCsv(rec.rows, rec.start).split('\n');
+  assert.ok(marked[0].endsWith(',note'));
+  assert.ok(marked[3].endsWith(',DCV,0,power on; load 2 A'));
+  assert.ok(marked[4].endsWith(',DCV,0,'));
+  assert.equal(rec.marks, 2);
+  rec.toggle(5000);
+  assert.equal(rec.mark('ignored'), false);   // not recording
 });
 
 test('both languages have the same strings', () => {

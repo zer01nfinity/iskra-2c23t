@@ -2,7 +2,7 @@
 <html lang="uk">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; media-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>OpenScope Desktop</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -13,21 +13,26 @@
       <span class="brand-name">OPENSCOPE</span>
       <span class="brand-sub" data-i18n="subtitle">F2C23T · ПУЛЬТ</span>
     </div>
-    <nav class="screen-tabs" id="screenTabs">
-      <button data-screen="DMM" data-i18n="tabDmm">МУЛЬТИМЕТР</button>
-      <button data-screen="SCOPE" data-i18n="tabScope">ОСЦИЛОГРАФ</button>
-      <button data-screen="GEN" data-i18n="tabGen">ГЕНЕРАТОР</button>
+    <nav class="screen-tabs" id="viewTabs">
+      <button data-view="DMM" data-screen="DMM" data-i18n="tabDmm">МУЛЬТИМЕТР</button>
+      <button data-view="SCOPE" data-screen="SCOPE" data-i18n="tabScope">ОСЦИЛОГРАФ</button>
+      <button data-view="GEN" data-screen="GEN" data-i18n="tabGen">ГЕНЕРАТОР</button>
+      <button data-view="PANEL" data-i18n="tabPanel">ПАНЕЛЬ</button>
+      <button data-view="TESTS" data-i18n="tabTests">ТЕСТИ</button>
+      <button data-view="SYSTEM" data-i18n="tabSystem">СИСТЕМА</button>
     </nav>
     <div class="titlebar-right">
       <button class="conn" id="connBtn" title="">
         <span class="led" id="connLed"></span>
         <span id="connText" data-i18n="disconnected">НЕМАЄ ПРИСТРОЮ</span>
       </button>
+      <button class="lang" id="miniBtn" data-i18n-title="miniHint">▣</button>
       <button class="lang" id="langBtn">EN</button>
     </div>
   </header>
 
-  <main class="layout">
+  <!-- ============================ multimeter ============================ -->
+  <main class="layout view" data-view="DMM">
     <section class="col-main">
       <article class="panel readout" id="readoutPanel">
         <span class="ticks"></span>
@@ -43,6 +48,7 @@
         </div>
         <div class="readout-foot">
           <div class="aux" id="aux"></div>
+          <div class="alarm-state" id="alarmState" hidden></div>
           <div class="rate"><span id="rate">0.0</span> <span data-i18n="perSecond">вим./с</span></div>
         </div>
       </article>
@@ -99,28 +105,275 @@
 
       <article class="panel">
         <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="alarms">ПОРОГИ</span>
+          <label class="switch"><input type="checkbox" id="alarmOn"><span data-i18n="on">УВІМК</span></label>
+        </div>
+        <div class="form-grid">
+          <label><span data-i18n="alarmLow">НИЖЧЕ</span><input id="alarmLow" placeholder="4.9" spellcheck="false"></label>
+          <label><span data-i18n="alarmHigh">ВИЩЕ</span><input id="alarmHigh" placeholder="5.1" spellcheck="false"></label>
+          <label><span data-i18n="alarmUnit">ОДИНИЦЯ</span>
+            <select id="alarmBase"><option value="">—</option><option>V</option><option>A</option><option>Ω</option><option>F</option><option>°C</option></select>
+          </label>
+          <label class="check"><input type="checkbox" id="alarmSound" checked><span data-i18n="sound">ЗВУК</span></label>
+          <label class="check"><input type="checkbox" id="alarmNotify" checked><span data-i18n="notify">СПОВІЩЕННЯ</span></label>
+        </div>
+      </article>
+
+      <article class="panel">
+        <span class="ticks"></span>
         <div class="panel-head"><span class="label" data-i18n="logging">ЗАПИС</span></div>
         <div class="log-row">
           <button class="rec" id="recBtn"><span class="rec-dot"></span><span id="recText" data-i18n="record">ЗАПИСАТИ</span></button>
           <div class="log-info"><span id="logCount">0</span> <span data-i18n="samples">точок</span> · <span id="logTime">00:00</span></div>
+        </div>
+        <div class="mark-row">
+          <input id="markText" data-i18n-placeholder="markPlaceholder" spellcheck="false">
+          <button id="markBtn" data-i18n="mark">МІТКА</button>
         </div>
         <div class="btn-row">
           <button id="exportBtn" data-i18n="exportCsv">ЕКСПОРТ CSV</button>
           <button id="clearBtn" data-i18n="clear">ОЧИСТИТИ</button>
         </div>
       </article>
+    </aside>
+  </main>
 
+  <!-- ============================ oscilloscope ============================ -->
+  <main class="layout view" data-view="SCOPE" hidden>
+    <section class="col-main">
+      <article class="panel scope-panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <div class="seg" id="scopeModeSeg">
+            <button data-smode="wave" class="on" data-i18n="waveform">СИГНАЛ</button>
+            <button data-smode="fft" data-i18n="spectrum">СПЕКТР</button>
+            <button data-smode="bode" data-i18n="bode">BODE</button>
+          </div>
+          <label class="check ch1"><input type="checkbox" id="showCh1" checked>CH1</label>
+          <label class="check ch2"><input type="checkbox" id="showCh2" checked>CH2</label>
+          <span class="chart-legend" id="scopeInfo"></span>
+          <div class="btn-row tight">
+            <button id="scopeRunBtn" data-i18n="run">RUN</button>
+            <button id="scopeLiveBtn" class="toggle-btn" data-i18n="live">НАЖИВО</button>
+            <button id="scopeGrabBtn" data-i18n="capture">ЗАХОПИТИ</button>
+          </div>
+        </div>
+        <div class="chart-wrap"><canvas id="scopeCanvas"></canvas><div class="chart-tip" id="scopeTip" hidden></div></div>
+      </article>
+    </section>
+    <aside class="col-side">
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="measurements">ВИМІРЮВАННЯ</span></div>
+        <table class="meas" id="measTable">
+          <thead><tr><th></th><th class="ch1">CH1</th><th class="ch2">CH2</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </article>
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="mask">МАСКА ГОДЕН / БРАК</span>
+          <span class="mask-badge" id="maskBadge"></span>
+        </div>
+        <div class="form-grid">
+          <label><span data-i18n="channel">КАНАЛ</span><select id="maskCh"><option value="0">CH1</option><option value="1">CH2</option></select></label>
+          <label><span data-i18n="tolerance">ДОПУСК, мВ</span><input id="maskTol" value="100" spellcheck="false"></label>
+        </div>
+        <div class="mask-counts"><span data-i18n="pass">ГОДЕН</span> <b id="maskPass">0</b> · <span data-i18n="fail">БРАК</span> <b id="maskFail">0</b></div>
+        <div class="btn-row">
+          <button id="maskLearnBtn" data-i18n="maskLearn">ВЧИТИ ЗРАЗОК</button>
+          <button id="maskResetBtn" data-i18n="reset">СКИНУТИ</button>
+        </div>
+      </article>
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="export">ЕКСПОРТ</span></div>
+        <div class="btn-row wrap">
+          <button id="waveCsvBtn">CSV</button>
+          <button id="pwl1Btn">PWL CH1</button>
+          <button id="pwl2Btn">PWL CH2</button>
+          <button id="scopePngBtn">PNG</button>
+          <button id="bodeCsvBtn">BODE CSV</button>
+        </div>
+        <p class="hint" data-i18n="pwlHint">PWL — джерело для LTspice / ngspice: V1 … PWL file=capture.pwl</p>
+      </article>
+    </aside>
+  </main>
+
+  <!-- ============================ generator ============================ -->
+  <main class="layout view" data-view="GEN" hidden>
+    <section class="col-main">
+      <article class="panel gen-panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="waveformShape">ФОРМА</span>
+          <span class="chart-legend" id="genState"></span>
+        </div>
+        <div class="wave-grid" id="waveGrid"></div>
+        <div class="gen-fields">
+          <label class="big-field"><span data-i18n="frequency">ЧАСТОТА</span>
+            <div class="field-row"><input id="genFreq" spellcheck="false"><select id="genFreqUnit"><option value="1">Hz</option><option value="1000">kHz</option><option value="1000000">MHz</option></select></div>
+          </label>
+          <label class="big-field"><span data-i18n="amplitude">АМПЛІТУДА, Vpp</span>
+            <div class="field-row"><input id="genAmp" type="range" min="0.1" max="3.3" step="0.1"><output id="genAmpOut">3.3</output></div>
+          </label>
+          <label class="big-field"><span data-i18n="duty">ЗАПОВНЕННЯ, %</span>
+            <div class="field-row"><input id="genDuty" type="range" min="1" max="100" step="1"><output id="genDutyOut">50</output></div>
+          </label>
+        </div>
+        <div class="gen-actions">
+          <button id="genApplyBtn" class="primary" data-i18n="apply">ЗАСТОСУВАТИ</button>
+          <button id="genOutBtn" class="out-btn"><span class="led"></span><span id="genOutText" data-i18n="outputOff">ВИХІД ВИМК</span></button>
+        </div>
+        <div class="presets" id="genPresets"></div>
+      </article>
+    </section>
+    <aside class="col-side">
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="genHelp">ПІДКАЗКА</span></div>
+        <p class="hint" data-i18n="genHelpText">Зміни застосовуються після «Застосувати». Вихід генератора — роз’єм GEN на приладі; амплітуда від піку до піку до 3.3 В.</p>
+      </article>
+    </aside>
+  </main>
+
+  <!-- ============================ front panel ============================ -->
+  <main class="layout view" data-view="PANEL" hidden>
+    <section class="col-main panel-view">
+      <article class="panel device-face">
+        <span class="ticks"></span>
+        <div class="face">
+          <div class="face-screen">
+            <canvas id="mirror" width="320" height="240"></canvas>
+            <div class="face-softkeys">
+              <button data-key="F1">F1</button><button data-key="F2">F2</button>
+              <button data-key="F3">F3</button><button data-key="F4">F4</button>
+            </div>
+          </div>
+          <div class="face-keys">
+            <div class="key-row"><button data-key="MENU">MENU</button><button data-key="AUTO">AUTO</button></div>
+            <div class="dpad">
+              <button data-key="UP" class="k-up">▲</button>
+              <button data-key="LEFT" class="k-left">◀</button>
+              <button data-key="OK" class="k-ok">OK</button>
+              <button data-key="RIGHT" class="k-right">▶</button>
+              <button data-key="DOWN" class="k-down">▼</button>
+            </div>
+            <div class="key-row"><button data-key="CH1" class="ch1">CH1</button><button data-key="CH2" class="ch2">CH2</button></div>
+            <div class="key-row"><button data-key="SAVE">SAVE</button></div>
+          </div>
+        </div>
+        <div class="panel-foot">
+          <button id="mirrorLiveBtn" class="toggle-btn" data-i18n="live">НАЖИВО</button>
+          <button id="mirrorShotBtn" data-i18n="screenshot">ЗНІМОК ЕКРАНА</button>
+          <button id="mirrorSaveBtn" data-i18n="savePng">ЗБЕРЕГТИ PNG</button>
+          <span class="hint" data-i18n="panelHint">Утримуйте кнопку для довгого натискання. Клавіатура: стрілки, Enter = OK, Esc = MENU, 1–4 = F1–F4.</span>
+          <span class="chart-legend" id="mirrorInfo"></span>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <!-- ============================ tests ============================ -->
+  <main class="layout view" data-view="TESTS" hidden>
+    <section class="col-main">
+      <article class="panel tests-panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="script">СЦЕНАРІЙ</span>
+          <span class="chart-legend" id="testSummary"></span>
+          <div class="btn-row tight">
+            <button id="testRunBtn" class="primary" data-i18n="runTest">ЗАПУСТИТИ</button>
+            <button id="testStopBtn" data-i18n="stop">ЗУПИНИТИ</button>
+            <button id="testSaveBtn" data-i18n="saveScript">ЗБЕРЕГТИ</button>
+            <button id="testReportBtn" data-i18n="report">ЗВІТ CSV</button>
+          </div>
+        </div>
+        <div class="tests-body">
+          <textarea id="testScript" spellcheck="false"></textarea>
+          <div class="results-wrap"><table class="results" id="testResults"><thead><tr><th>#</th><th data-i18n="step">КРОК</th><th data-i18n="result">РЕЗУЛЬТАТ</th><th data-i18n="detail">ДЕТАЛІ</th></tr></thead><tbody></tbody></table></div>
+        </div>
+      </article>
+    </section>
+    <aside class="col-side">
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="syntax">СИНТАКСИС</span></div>
+        <pre class="syntax">mode DCV | ACV | RES | …
+screen DMM | SCOPE | GEN
+wait 500ms | 2s
+expect 4.9..5.1 V
+expect 10k ±1% Ω within 3s
+expect OPEN
+gen wave SINE | freq 1k
+gen amp 2.5 | duty 50 | out on
+key F1 [long]
+send &lt;command&gt;
+note "текст"
+# коментар</pre>
+      </article>
+    </aside>
+  </main>
+
+  <!-- ============================ system ============================ -->
+  <main class="layout view sys-layout" data-view="SYSTEM" hidden>
+    <section class="col-wide">
       <article class="panel">
         <span class="ticks"></span>
         <div class="panel-head"><span class="label" data-i18n="device">ПРИЛАД</span><span class="idn" id="idn"></span></div>
+        <div class="kv" id="sysTable"></div>
         <div class="btn-row">
-          <button id="shotBtn" data-i18n="screenshot">ЗНІМОК ЕКРАНА</button>
           <button id="bootBtn" class="danger" data-i18n="bootloader">ЗАВАНТАЖУВАЧ</button>
         </div>
-        <div class="sys" id="sys"></div>
-        <img class="shot" id="shot" alt="" hidden>
       </article>
-    </aside>
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="deviceLog">ЖУРНАЛ НА ПРИЛАДІ</span><span class="idn" id="devLogState"></span></div>
+        <p class="hint" data-i18n="deviceLogHint">Прилад сам записує показання у файли LOG_nn.CSV на свій диск — працює і без комп’ютера (на приладі: утримати CH1).</p>
+        <div class="form-grid">
+          <label><span data-i18n="interval">ІНТЕРВАЛ, с</span><input id="devLogInt" value="1" spellcheck="false"></label>
+        </div>
+        <div class="btn-row">
+          <button id="devLogStart" data-i18n="record">ЗАПИСАТИ</button>
+          <button id="devLogStop" data-i18n="stopSave">ЗУПИНИТИ І ЗБЕРЕГТИ</button>
+        </div>
+      </article>
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="firmware">ОНОВЛЕННЯ ПРОШИВКИ</span></div>
+        <p class="hint" data-i18n="firmwareHint">Виберіть образ .bin. Апка відпустить порт і відкриє Terminal з scripts/flash_macos.py: він переведе прилад у bootloader і запише образ (підтвердіть Touch ID або паролем).</p>
+        <div class="kv" id="fwInfo"></div>
+        <div class="btn-row">
+          <button id="fwPickBtn" data-i18n="fwPick">ВИБРАТИ ОБРАЗ…</button>
+          <button id="fwFlashBtn" class="danger" data-i18n="fwFlash" disabled>ПРОШИТИ</button>
+        </div>
+      </article>
+    </section>
+    <section class="col-wide">
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head">
+          <span class="label" data-i18n="api">ЛОКАЛЬНИЙ API</span>
+          <label class="switch"><input type="checkbox" id="apiOn"><span data-i18n="on">УВІМК</span></label>
+        </div>
+        <p class="hint" data-i18n="apiHint">HTTP на 127.0.0.1 для Grafana, Home Assistant, Node-RED і скриптів. Інші комп’ютери в мережі доступу не мають.</p>
+        <div class="form-grid">
+          <label><span data-i18n="port">ПОРТ</span><input id="apiPort" value="8765" spellcheck="false"></label>
+          <label class="check"><input type="checkbox" id="apiControl"><span data-i18n="apiControl">ДОЗВОЛИТИ КЕРУВАННЯ</span></label>
+        </div>
+        <div class="kv" id="apiInfo"></div>
+        <pre class="syntax" id="apiExamples"></pre>
+      </article>
+      <article class="panel">
+        <span class="ticks"></span>
+        <div class="panel-head"><span class="label" data-i18n="window">ВІКНО</span></div>
+        <div class="btn-row">
+          <button id="miniBtn2" data-i18n="miniWindow">МІНІ-ВІКНО ПОВЕРХ УСІХ</button>
+        </div>
+      </article>
+    </section>
   </main>
 
   <div class="toast" id="toast" hidden></div>

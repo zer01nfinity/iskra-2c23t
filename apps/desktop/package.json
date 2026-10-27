@@ -1,8 +1,8 @@
 {
   "name": "openscope-desktop",
   "productName": "OpenScope Desktop",
-  "version": "0.2.0",
-  "description": "Desktop companion for the FNIRSI 2C23T running OpenScope: live multimeter, trend, logging, generator and screen capture over USB.",
+  "version": "0.3.0",
+  "description": "Desktop companion for the FNIRSI 2C23T running OpenScope: multimeter with trend, alarms and logging, oscilloscope with FFT, Bode and pass/fail mask, generator, virtual front panel, test scripts, local HTTP API and firmware updates.",
   "main": "main.js",
   "private": true,
   "license": "MIT",

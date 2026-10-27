@@ -98,9 +98,11 @@ test('the demo device works end to end', async () => {
   assert.equal(await s.connect(), true);
   assert.equal(s.idn.hw, 'HW4.0');
   await s.send('MEAS:MODE ACV');
-  await sleep(120);
-  const bmp = await s.screenshot();
-  assert.equal(bmp.length, 54 + 320 * 240 * 3);
+  await sleep(450);
+  const img = await s.screenshot();
+  assert.equal(img.width, 320);
+  assert.equal(img.rgba.length, 320 * 240 * 4);
+  assert.ok(s.streaming);   // u8 demo: readings are pushed
   await s.disconnect();
   const r = readings.at(-1);
   assert.equal(r.mode, 'ACV');

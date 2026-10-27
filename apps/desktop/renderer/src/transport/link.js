@@ -27,6 +27,7 @@ export class Link {
     this.needsResync = false;
     this.lastRx = 0;
     this.onclose = null;
+    this.onstream = null;   // MEAS:STREAM readings: lines starting with "="
   }
 
   async open() {
@@ -69,6 +70,13 @@ export class Link {
   }
 
   pump() {
+    // Stream lines arrive only between replies, so they are always at the
+    // front of the buffer, also while a block is awaited.
+    while (this.decoder.length && this.decoder.view()[0] === 0x3d) {
+      const line = this.decoder.takeLine();
+      if (line === undefined) return;
+      this.onstream?.(line.slice(1));
+    }
     const w = this.waiter;
     if (!w) {
       return;

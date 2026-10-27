@@ -8,12 +8,19 @@ export class TrendBuffer {
     this.head = 0;   // index of the oldest sample
     this.size = 0;
     this.base = '';
+    this.marks = [];   // {t, text}: log markers drawn on the chart
   }
 
   clear(base = '') {
     this.head = 0;
     this.size = 0;
     this.base = base;
+    this.marks = [];
+  }
+
+  mark(t, text) {
+    this.marks.push({ t, text });
+    if (this.marks.length > 500) this.marks.shift();
   }
 
   // Starts a new series when the unit family changes (V -> Ω).

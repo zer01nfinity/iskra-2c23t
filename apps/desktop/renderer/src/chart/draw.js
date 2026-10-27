@@ -90,6 +90,22 @@ export function drawChart(g, model) {
   g.arc(X(tail.t), Y(tail.last), 3, 0, Math.PI * 2);
   g.fill();
 
+  // log markers
+  g.font = '10px "PT Mono", monospace';
+  for (const m of trend.marks || []) {
+    if (m.t < t0 || m.t > t1) continue;
+    const x = Math.round(X(m.t)) + 0.5;
+    g.strokeStyle = theme.mark || theme.cursor;
+    g.setLineDash([3, 3]);
+    g.beginPath();
+    g.moveTo(x, PAD.t);
+    g.lineTo(x, PAD.t + ph);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = theme.mark || theme.cursor;
+    g.fillText(m.text.slice(0, 24), x + 3, PAD.t + 11);
+  }
+
   // hover
   let tip = null;
   if (model.hoverX !== null && model.hoverX >= PAD.l && model.hoverX <= w - PAD.r) {

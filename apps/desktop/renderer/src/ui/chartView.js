@@ -17,6 +17,7 @@ function readTheme() {
     fill0: 'rgba(255,176,0,0.18)',
     fill1: 'rgba(255,176,0,0)',
     cursor: c('--muted'),
+    mark: c('--cyan'),
     dot: c('--text'),
   };
 }

@@ -29,4 +29,22 @@ export const cmd = {
   wave: () => 'WAVE?',
   key: (name, long) => (long ? `KEY ${name} LONG` : `KEY ${name}`),
   bootloader: () => 'BOOTLOADER CONFIRM',
+  stream: (on) => `MEAS:STREAM ${onOff(on)}`,
+  screenshotRle: () => 'SCREENSHOT:RLE?',
+  bode: () => 'BODE?',
+  log: () => 'LOG?',
+  logStart: (seconds) => `LOG:START ${Math.max(1, Math.round(seconds))}`,
+  logStop: () => 'LOG:STOP',
+  genWave: (name) => `GEN:WAVE ${name}`,
+  genFreq: (hz) => `GEN:FREQ ${Math.round(hz)}`,
+  genDuty: (pct) => `GEN:DUTY ${Math.round(pct)}`,
+  genAmp: (volts) => `GEN:AMP ${(+volts).toFixed(1)}`,
+  genOut: (on) => `GEN:OUT ${onOff(on)}`,
+  scopeRun: (run) => (run ? 'SCOPE:RUN' : 'SCOPE:STOP'),
 };
+
+export const WAVES = ['SINE', 'SQUARE', 'SAW', 'HALF', 'FULL', 'STEPUP', 'STEPDN', 'EXPUP', 'EXPDN', 'DC', 'MULTI',
+  'SINK', 'LORENTZ', 'TRI', 'NOISE', 'ARB'];
+export const KEYS = ['MENU', 'OK', 'UP', 'DOWN', 'LEFT', 'RIGHT', 'F1', 'F2', 'F3', 'F4', 'AUTO', 'SAVE', 'CH1', 'CH2'];
+// Keys with a long-press function (src/remote.c).
+export const LONG_KEYS = new Set(['F1', 'F2', 'F3', 'F4', 'AUTO', 'SAVE', 'CH1']);

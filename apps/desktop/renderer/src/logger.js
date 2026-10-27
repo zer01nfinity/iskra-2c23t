@@ -6,6 +6,8 @@ export class Recorder {
     this.rows = [];
     this.start = 0;
     this.active = false;
+    this.pendingNote = '';
+    this.marks = 0;
   }
 
   toggle(now) {
@@ -16,12 +18,23 @@ export class Recorder {
   add(sample) {
     if (!this.active || !sample) return;
     if (this.rows.length >= this.limit) this.rows.shift();
-    this.rows.push(sample);
+    this.rows.push(this.pendingNote ? { ...sample, note: this.pendingNote } : sample);
+    this.pendingNote = '';
+  }
+
+  // A marker: the text goes into the "note" column of the next sample.
+  mark(text) {
+    if (!this.active) return false;
+    this.pendingNote = this.pendingNote ? `${this.pendingNote}; ${text}` : text;
+    this.marks = (this.marks || 0) + 1;
+    return true;
   }
 
   clear(now) {
     this.rows = [];
     this.start = now;
+    this.pendingNote = '';
+    this.marks = 0;
   }
 
   get count() {
@@ -40,10 +53,10 @@ const field = (x) => {
 
 // UTF-8 with a BOM so spreadsheet apps show "Ω", "µ" and "°C" correctly.
 export function toCsv(rows, start) {
-  const lines = ['time,elapsed_s,value,unit,value_si,unit_si,mode,relative'];
+  const lines = ['time,elapsed_s,value,unit,value_si,unit_si,mode,relative,note'];
   for (const r of rows) {
     lines.push(
-      [new Date(r.t).toISOString(), ((r.t - start) / 1000).toFixed(3), r.raw, r.unit, r.v.toPrecision(7), r.base, r.mode, r.rel ? 1 : 0]
+      [new Date(r.t).toISOString(), ((r.t - start) / 1000).toFixed(3), r.raw, r.unit, r.v.toPrecision(7), r.base, r.mode, r.rel ? 1 : 0, r.note || '']
         .map(field)
         .join(','),
     );

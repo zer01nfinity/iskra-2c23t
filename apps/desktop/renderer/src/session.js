@@ -1,11 +1,15 @@
 // Connection state machine and polling: off -> connecting -> on -> off.
 // One connection attempt at a time; readings and state changes are emitted
-// as events for the views.
+// as events for the views. Firmware u8+ pushes readings (MEAS:STREAM); older
+// firmware is polled with MEAS:ALL?.
 
 import { Link } from './transport/link.js';
 import { OPENSCOPE_PID, OPENSCOPE_VID, pickPort } from './transport/ports.js';
 import { cmd } from './protocol/commands.js';
-import { capabilities, isError, parseIdn, parseMeas, parseMeasAll, parseStats, parseSys } from './protocol/replies.js';
+import {
+  capabilities, isError, parseBode, parseGen, parseIdn, parseLog, parseMeas, parseMeasAll, parseStats, parseSys, parseWave,
+} from './protocol/replies.js';
+import { decodeBmp, decodeRle565 } from './protocol/image.js';
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -23,6 +27,7 @@ export class Session {
     this.screen = '';
     this.handlers = {};
     this.connecting = null;
+    this.streaming = false;
   }
 
   on(event, fn) {
@@ -85,6 +90,18 @@ export class Session {
     }
     this.link = link;
     link.onclose = () => this.dropped(link, true);
+    this.streaming = false;
+    if (this.caps.u8) {
+      link.onstream = (line) => {
+        const r = parseMeasAll(line);
+        if (r && this.link === link) this.emit('reading', r, Date.now());
+      };
+      try {
+        this.streaming = !isError(await link.cmd(cmd.stream(true)));
+      } catch {
+        this.streaming = false;   // fall back to polling
+      }
+    }
     this.setState('on');
     this.pollLoop(link);
     return true;
@@ -111,6 +128,12 @@ export class Session {
     while (this.link === link && !link.closed) {
       const started = Date.now();
       try {
+        if (this.streaming) {
+          await this.pollStreaming(link, i);
+          i += 1;
+          await sleep(Math.max(0, 500 - (Date.now() - started)));
+          continue;
+        }
         if (i % 8 === 0) {
           const s = await link.cmd(cmd.screen());
           if (!isError(s) && s !== this.screen) {
@@ -133,6 +156,24 @@ export class Session {
     }
   }
 
+  // With the stream on, readings arrive by themselves; the screen (and, off
+  // the multimeter, the "not on DMM" state) and SYS? are still polled.
+  async pollStreaming(link, i) {
+    const s = await link.cmd(cmd.screen());
+    if (!isError(s) && s !== this.screen) {
+      this.screen = s;
+      this.emit('screen', s);
+    }
+    if (this.screen !== 'DMM') {
+      const r = parseMeasAll(await link.cmd(cmd.measAll()));
+      if (r) this.emit('reading', r, Date.now());
+    }
+    if (i % 20 === 0) {
+      const sys = parseSys(await link.cmd(cmd.sys()));
+      if (sys) this.emit('system', sys);
+    }
+  }
+
   // Firmware before u3: MEAS? + MEAS:STAT?.
   async readLegacy(link) {
     const m = parseMeas(await link.cmd(cmd.meas()));
@@ -150,11 +191,37 @@ export class Session {
     return reply;
   }
 
-  async screenshot() {
+  async block(text) {
     if (!this.link) throw new Error('not connected');
-    const bmp = await this.link.cmd(cmd.screenshot(), { binary: true });
-    if (bmp.length < 54 || bmp[0] !== 0x42 || bmp[1] !== 0x4d) throw new Error('not a BMP image');
-    return bmp;
+    return this.link.cmd(text, { binary: true });
+  }
+
+  // The device screen as {width, height, rgba}; compressed transfer on u8+.
+  async screenshot() {
+    if (this.caps.u8) return decodeRle565(await this.block(cmd.screenshotRle()));
+    return decodeBmp(await this.block(cmd.screenshot()));
+  }
+
+  async wave() {
+    const data = await this.block(cmd.wave());
+    const w = parseWave(new TextDecoder().decode(data));
+    if (!w) throw new Error('bad waveform data');
+    return { ...w, csv: data };
+  }
+
+  async bode() {
+    const data = await this.block(cmd.bode());
+    return { points: parseBode(new TextDecoder().decode(data)) || [], csv: data };
+  }
+
+  async gen() {
+    return parseGen(await this.send(cmd.gen()));
+  }
+
+  async deviceLog(action, seconds = 1) {
+    if (action === 'start') await this.send(cmd.logStart(seconds));
+    if (action === 'stop') await this.send(cmd.logStop());
+    return parseLog(await this.send(cmd.log()));
   }
 
   async enterBootloader() {
