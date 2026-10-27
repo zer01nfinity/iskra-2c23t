@@ -8,6 +8,17 @@ This firmware is still under active development. Use it at your own risk.
 
 ## This fork: engineering UI, Ukrainian language, macOS flashing
 
+**User manual (Ukrainian, PDF):** [docs/OpenScope-F2C23T-manual-uk.pdf](docs/OpenScope-F2C23T-manual-uk.pdf)
+(source `docs/manual/manual.html`, rebuilt with `make manual`).
+
+**New in u8:** multimeter data logger on the meter (hold CH1 → `LOG_nn.CSV`, 1–3600 s),
+pushed readings (`MEAS:STREAM`), compressed screenshots (`SCREENSHOT:RLE?`, 5–15× smaller),
+Bode results as CSV (`BODE?`, `BOD_nn.CSV`), low-battery warning, MATH/Bode menu in Ukrainian.
+**Desktop app 0.3:** oscilloscope tab (live capture, measurements, FFT, Bode, pass/fail mask,
+CSV / SPICE PWL / PNG export), generator panel, virtual front panel, test scripts, threshold
+alarms, log markers, always-on-top mini window, local HTTP API (Prometheus, SSE, Home Assistant)
+and firmware updates from the app.
+
 Branch `engineering-ui`, based on upstream v2026.10.1. Everything except the oscilloscope
 screen is reworked:
 
@@ -41,10 +52,10 @@ with host tests lives in `meter.c`, `input.c` (keys), `text.c`, `cdc_ring.h`, `r
 and `boot_entry.c`. Names shared by the UI and the protocol come from X-macro lists
 (`dmm_modes.h`, `siggen.h`, `ui.h`).
 
-Tooling: `make check` runs everything — `make test` (21 firmware host test runs),
+Tooling: `make check` runs everything — `make test` (23 firmware host test runs),
 `make test-tools` (Python host tools) and `make test-desktop` (app, `node:test`).
 `python3 tools/size_report.py build/hw4.0/f2c23t_hello.map` shows flash/RAM per object,
-`make -C tools/preview` renders every redesigned screen to PNG, `python3 tools/gen_font.py`
+`make -C tools/preview` renders every redesigned screen to PNG (`shots`: the complete UI incl. the oscilloscope, for the manual), `python3 tools/gen_font.py`
 builds the fonts, `python3 tools/openscope.py` talks to the meter from a terminal, and
 `python3 scripts/flash_macos.py <image>` flashes through the stock bootloader from macOS
 (asks a running meter to enter it; sudo / Touch ID for the raw write). Known-good images for

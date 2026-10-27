@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>OpenScope для FNIRSI 2C23T — посібник користувача</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  :root { --ink: #1b1f24; --muted: #5b6672; --line: #d5dbe1; --accent: #d98a00; --cyan: #0b8fa3; --red: #c62828; --bg: #f5f7f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 21pt; margin: 8mm 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h1.page { break-before: page; margin-top: 0; }
+  h1 .n { color: var(--accent); margin-right: 3mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; color: #333; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  code, kbd, pre { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; }
+  code { background: var(--bg); padding: 0 1.2mm; border-radius: 1mm; }
+  kbd { display: inline-block; border: 1px solid #9aa4ae; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.4mm; background: #fff; font-size: 8.4pt; }
+  pre { background: var(--bg); border-left: 3px solid var(--accent); padding: 2.5mm 3mm; margin: 0 0 3.5mm; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--bg); font-weight: 700; }
+  tr { break-inside: avoid; }
+  td:first-child { white-space: nowrap; }
+  .note, .warn, .tip { border-radius: 1.5mm; padding: 2.5mm 3.5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .note { background: #eef6fb; border-left: 4px solid var(--cyan); }
+  .tip { background: #f1f8ef; border-left: 4px solid #3b9b3b; }
+  .warn { background: #fdf0ef; border-left: 4px solid var(--red); }
+  .warn b:first-child, .note b:first-child, .tip b:first-child { display: block; margin-bottom: 1mm; }
+  figure { margin: 0 0 4mm; text-align: center; break-inside: avoid; }
+  figure img { border: 1px solid #222; border-radius: 1mm; }
+  figure.dev img { width: 78mm; image-rendering: pixelated; }
+  figure.app img { width: 100%; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.2mm; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .pair figure.dev img { width: 100%; }
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 4mm 6mm; }
+  .cover .brand { font-size: 11pt; letter-spacing: 0.3em; color: var(--accent); font-weight: 700; }
+  .cover h0 { display: block; font-size: 34pt; font-weight: 800; line-height: 1.1; margin: 6mm 0 4mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); }
+  .cover .shots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .cover .shots img { width: 100%; border: 1px solid #222; border-radius: 1mm; image-rendering: pixelated; }
+  .cover .meta { font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3mm; display: flex; justify-content: space-between; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10pt; }
+  .toc div { break-inside: avoid; margin: 0 0 1.6mm; }
+  .toc b { color: var(--accent); display: inline-block; width: 7mm; }
+  .keys td:first-child { width: 30mm; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ======================================================== cover -->
+<section class="cover">
+  <div>
+    <div class="brand">◆ OPENSCOPE</div>
+    <h0>FNIRSI 2C23T<br>посібник користувача</h0>
+    <div class="sub">Прошивка OpenScope v2026.10.1-u8 · гілка engineering-ui<br>мультиметр · осцилограф · генератор · USB-керування · OpenScope Desktop 0.3</div>
+  </div>
+  <div class="shots">
+    <img src="../img/dmm_rec_uk.png" alt="">
+    <img src="../img/scope_uk.png" alt="">
+    <img src="../img/bode_uk.png" alt="">
+  </div>
+  <div class="meta"><span>Для апаратних версій HW4.0 (0x08007000) та старіших (0x08008000)</span><span>Жовтень 2026</span></div>
+</section>
+
+<!-- ======================================================== contents -->
+<h1 class="page">Зміст</h1>
+<div class="toc">
+  <div><b>1</b>Про прошивку</div>
+  <div><b>2</b>Безпека</div>
+  <div><b>3</b>Встановлення та оновлення</div>
+  <div><b>4</b>Кнопки й навігація</div>
+  <div><b>5</b>Мультиметр</div>
+  <div><b>6</b>Журнал вимірів на приладі</div>
+  <div><b>7</b>Осцилограф</div>
+  <div><b>8</b>Math, FFT, XY і Bode</div>
+  <div><b>9</b>Генератор сигналів</div>
+  <div><b>10</b>Налаштування</div>
+  <div><b>11</b>Файли на диску приладу</div>
+  <div><b>12</b>Керування по USB</div>
+  <div><b>13</b>Утиліта openscope.py</div>
+  <div><b>14</b>Програма OpenScope Desktop</div>
+  <div><b>15</b>Тест-сценарії</div>
+  <div><b>16</b>Локальний API</div>
+  <div><b>17</b>Усунення несправностей</div>
+  <div><b>18</b>Технічні дані</div>
+</div>
+
+<!-- ======================================================== 1 -->
+<h1 class="page"><span class="n">1</span>Про прошивку</h1>
+<p>OpenScope — відкрита прошивка для кишенькового приладу FNIRSI 2C23T (мультиметр, двоканальний осцилограф і генератор сигналів). Ця збірка (гілка <code>engineering-ui</code>) додає до неї інженерний інтерфейс з українською мовою, USB-керування з комп’ютера і застосунок OpenScope Desktop.</p>
+<h2>Що нового у версії u8</h2>
+<ul>
+  <li><b>Журнал вимірів на приладі</b>: мультиметр сам записує показання у файли <code>LOG_nn.CSV</code> (інтервал 1–3600 с) — без комп’ютера.</li>
+  <li><b>Потокові вимірювання</b> <code>MEAS:STREAM</code>: прилад сам надсилає кожне нове показання, без опитування.</li>
+  <li><b>Швидкий знімок екрана</b> <code>SCREENSHOT:RLE?</code>: стиснення в 5–15 разів, віртуальна панель у програмі оновлюється кілька разів на секунду.</li>
+  <li><b>Експорт Bode</b>: результати розгортки у CSV — на диск приладу (<code>BOD_nn.CSV</code>) і по USB (<code>BODE?</code>).</li>
+  <li><b>Попередження про розряд</b> батареї з підтвердженням і гістерезисом.</li>
+  <li><b>Українське меню</b> Math/Bode осцилографа та діалог калібрування нуля.</li>
+  <li>OpenScope Desktop 0.3: осцилограф з FFT і маскою «годен/брак», генератор, віртуальна передня панель, тест-сценарії, пороги з тривогою, міні-вікно, локальний API, оновлення прошивки.</li>
+</ul>
+<h2>Можливості коротко</h2>
+<table>
+  <tr><th>Режим</th><th>Що вміє</th></tr>
+  <tr><td>Мультиметр</td><td>DC/AC напруга, опір, діод і продзвонка, ємність, детектор фази, температура, струм mA і 10 A; HOLD, REL, фіксація діапазону, MIN/AVG/MAX, dBV/dBu, класифікація діода, попередження про небезпечну напругу, журнал у файл</td></tr>
+  <tr><td>Осцилограф</td><td>2 канали, тригер, курсори, вимірювання (Vpp, Vmax, Vmin, Vavg, Vrms, частота), післясвічення, roll-режим, математика каналів, FFT, XY, амплітудно-фазова характеристика (Bode), збереження BMP і CSV</td></tr>
+  <tr><td>Генератор</td><td>16 форм (синус, меандр, пила, трикутник, шум, DC, довільна з CSV…), частота 1 Гц – 2 МГц, амплітуда 0.1–3.3 Vpp, заповнення, розгортка і частотна модуляція</td></tr>
+  <tr><td>USB</td><td>диск приладу (знімки, CSV, журнали) + віртуальний серійний порт для керування з комп’ютера</td></tr>
+</table>
+
+<!-- ======================================================== 2 -->
+<h1><span class="n">2</span>Безпека</h1>
+<div class="warn"><b>Небезпечна напруга</b>Прилад — недорогий кишеньковий мультиметр. Не вимірюйте ним у колах, де можлива напруга понад межі, вказані виробником для ваших щупів і гнізд. Прошивка показує попередження (жовте при ≥ 30 В, червоне при DC ≥ 60 В або AC ≥ 30 В), але вона не робить прилад безпечнішим за його апаратну категорію.</div>
+<ul>
+  <li>Перемикайте функцію лише з від’єднаними щупами. Для струму 10 A використовуйте окреме гніздо; прошивка підказує, коли щуп стоїть не в тому гнізді.</li>
+  <li>Вхід осцилографа не має гальванічної розв’язки від USB: <b>не підключайте осцилограф до мережі 230 В</b>, коли прилад з’єднано з комп’ютером кабелем.</li>
+  <li>Вихід генератора — до 3.3 Vpp. Не подавайте на нього зовнішню напругу.</li>
+  <li>Прошивка не змінює завантажувач (bootloader) приладу: після будь-якої невдалої прошивки прилад можна відновити (розділ 3).</li>
+</ul>
+
+<!-- ======================================================== 3 -->
+<h1 class="page"><span class="n">3</span>Встановлення та оновлення</h1>
+<h2>Який образ потрібен</h2>
+<table>
+  <tr><th>Файл</th><th>Для приладу</th></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u8-HW4.0-08007000.bin</code></td><td>HW4.0 — прилади, що прийшли із заводською прошивкою 2.1.0</td></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u8-08008000.bin</code></td><td>старіші апаратні версії</td></tr>
+</table>
+<p>Версію, яка працює зараз, видно в <b>Налаштування → 07 ПРОШИВКА</b> (номер версії й апаратна ціль).</p>
+
+<h2>Перший запуск у режимі оновлення</h2>
+<ol>
+  <li>Вимкніть прилад.</li>
+  <li>Затисніть <kbd>MENU</kbd> і, не відпускаючи, натисніть кнопку живлення. На екрані з’явиться <i>boot loader 0%</i>.</li>
+  <li>Підключіть USB. Комп’ютер побачить диск <b>FNIRSI IAP</b>.</li>
+</ol>
+
+<h2>Прошивка з macOS</h2>
+<p>На macOS просте копіювання файлу на диск <b>FNIRSI IAP</b> не працює: Finder дописує службові файли, і завантажувач ігнорує образ. Використовуйте скрипт, який пише образ напряму в сектори диска:</p>
+<pre>python3 scripts/flash_macos.py dist/F2C23T-v2026.10.1-u8-HW4.0-08007000.bin</pre>
+<p>Скрипт чекає, поки з’явиться диск завантажувача, і просить підтвердити запис Touch ID або паролем (потрібні права адміністратора на запис сирого диска). Якщо на приладі вже працює OpenScope u4 або новіша, скрипт сам переведе його в режим оновлення через USB — кнопки натискати не треба.</p>
+<div class="tip"><b>З програми</b>OpenScope Desktop → вкладка <b>СИСТЕМА → ОНОВЛЕННЯ ПРОШИВКИ</b>: вибрати образ, натиснути <b>ПРОШИТИ</b>. Програма перевірить образ, відпустить порт і відкриє Terminal з тим самим скриптом.</div>
+
+<h2>Windows і Linux</h2>
+<p>Скопіюйте <code>.bin</code> на диск <b>FNIRSI IAP</b> і дочекайтеся, поки прилад запише його та перезапуститься.</p>
+
+<h2>Вхід у завантажувач без кнопок</h2>
+<p>Команда <code>BOOTLOADER CONFIRM</code> по USB (лише HW4.0) стирає першу сторінку програми й передає керування завантажувачу, не вимикаючи прилад. Її використовують скрипт прошивки та кнопка <b>ЗАВАНТАЖУВАЧ</b> у програмі.</p>
+
+<div class="warn"><b>Не використовуйте оновлення «з диска» на HW4.0</b>Копіювання образу на робочий диск OpenScope («NO NAME») на HW4.0 може повісити прилад. Оновлюйте тільки через завантажувач, як описано вище.</div>
+
+<h2>Відновлення</h2>
+<p>Якщо прилад не вмикається або «завис»: натисніть кнопку скидання в отворі під гумовою заглушкою USB, потім <kbd>MENU</kbd> + живлення і прошийте образ заново. Перевірені образи для відкату лежать у <code>dist/rollback/</code>.</p>
+
+<!-- ======================================================== 4 -->
+<h1 class="page"><span class="n">4</span>Кнопки й навігація</h1>
+<h2>Глобальні дії</h2>
+<table class="keys">
+  <tr><th>Кнопка</th><th>Дія</th></tr>
+  <tr><td><kbd>MENU</kbd></td><td>головне меню (вибір режиму); у меню — наступний пункт</td></tr>
+  <tr><td><kbd>F1</kbd>…<kbd>F4</kbd> довго</td><td>одразу перейти: F1 мультиметр, F2 осцилограф, F3 генератор, F4 налаштування — з будь-якого місця</td></tr>
+  <tr><td><kbd>SAVE</kbd> довго</td><td>знімок екрана <code>IMG_nn.BMP</code>; на осцилографі ще й дані (<code>WAV_nn.CSV</code> або <code>BOD_nn.CSV</code>)</td></tr>
+  <tr><td>стрілки</td><td>у меню: ▲▼ вибір рядка, ◀▶ зміна значення; утримання прискорює зміну</td></tr>
+</table>
+<p>Довге натискання — близько 0.7 с. Автоповтор стрілок: перший крок через 0.42 с, далі все швидше (0.16 → 0.08 → 0.04 с).</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/menu_uk.png" alt=""><figcaption>Головне меню</figcaption></figure>
+  <figure class="dev"><img src="../img/settings_uk.png" alt=""><figcaption>Налаштування</figcaption></figure>
+</div>
+
+<!-- ======================================================== 5 -->
+<h1 class="page"><span class="n">5</span>Мультиметр</h1>
+<figure class="dev"><img src="../img/dmm_uk.png" alt=""><figcaption>Мультиметр: функція, показання, статистика, нижній рядок — групи функцій F1–F4</figcaption></figure>
+<h2>Кнопки</h2>
+<table class="keys">
+  <tr><th>Кнопка</th><th>Дія</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>V / Ω: постійна напруга → змінна напруга → опір</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>ТЕСТ: діод / продзвонка → ємність</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>ДАТЧИК: детектор фази → температура</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>СТРУМ: 10 A AC/DC, mA AC/DC</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>усі функції по черзі; <kbd>▲</kbd><kbd>▼</kbd> — у межах поточної групи</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>HOLD — зафіксувати показання</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>REL — відносний режим (показує різницю від поточного значення)</td></tr>
+  <tr><td><kbd>CH1</kbd></td><td>фіксація діапазону: одиниця і кількість знаків не змінюються; поза діапазоном — <code>OL</code></td></tr>
+  <tr><td><kbd>CH2</kbd></td><td>скинути статистику MIN / AVG / MAX</td></tr>
+  <tr><td><kbd>CH1</kbd> довго</td><td>старт / стоп журналу вимірів (розділ 6)</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>автовибір функції</td></tr>
+</table>
+<h2>Що показує екран</h2>
+<ul>
+  <li>Число — саме ті цифри, які повідомляє мікросхема мультиметра, без доданих нулів.</li>
+  <li><b>MIN / AVG / MAX</b> і кількість вимірів n. Статистика переходить між мВ і В під час автодіапазону, а не починається заново; після 8 вимірів біля нуля скидається сама.</li>
+  <li><b>AC напруга</b>: додатково dBV і dBu.</li>
+  <li><b>Діод</b>: тип переходу (коротке / Шотткі-германій / кремнієвий / два переходи / світлодіод) і короткий сигнал різного тону для кожного типу. Продзвонка робить панель зеленою.</li>
+  <li><b>Попередження</b>: ≥ 30 В — жовте, DC ≥ 60 В або AC ≥ 30 В — червоне; фаза — червоний сигнал.</li>
+  <li>HOLD, REL і фіксацію діапазону видно в рядку стану; REL і фіксація взаємовиключні (увімкнення REL знімає фіксацію).</li>
+</ul>
+
+<!-- ======================================================== 6 -->
+<h1><span class="n">6</span>Журнал вимірів на приладі</h1>
+<p>Прилад може сам записувати показання мультиметра у файл — наприклад, щоб спостерігати за розрядом акумулятора або дрейфом джерела, коли комп’ютер не підключено.</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_log_overlay_uk.png" alt=""><figcaption>Початок запису</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_rec_uk.png" alt=""><figcaption>Під час запису в заголовку горить <b>REC</b></figcaption></figure>
+</div>
+<ol>
+  <li>Виберіть функцію мультиметра.</li>
+  <li>Утримайте <kbd>CH1</kbd> — з’явиться «ЖУРНАЛ ВИМІРІВ · ЙДЕ ЗАПИС», у заголовку червоний тег <b>REC</b>.</li>
+  <li>Щоб зупинити й зберегти, знову утримайте <kbd>CH1</kbd>. Вихід з мультиметра теж зупиняє запис і зберігає файл.</li>
+</ol>
+<ul>
+  <li>Інтервал з кнопок — 1 с; з комп’ютера можна задати 1–3600 с (<code>LOG:START 10</code> або вкладка <b>СИСТЕМА</b> у програмі).</li>
+  <li>Записується те, що на екрані: з HOLD — зафіксоване значення, з REL — різниця.</li>
+  <li>Кожні 384 виміри прилад зберігає файл <code>LOG_nn.CSV</code> і продовжує запис у наступний; час у файлах наскрізний від початку запису.</li>
+  <li>Під час запису прилад не засинає (автосон вимкнено).</li>
+</ul>
+<pre># OpenScope F2C23T DMM log v2026.10.1-u8, mode DCV, interval 1 s
+index,time_s,value,unit
+0,0,12.345,V
+1,1,12.346,V
+2,2,OPEN,</pre>
+
+<!-- ======================================================== 7 -->
+<h1 class="page"><span class="n">7</span>Осцилограф</h1>
+<figure class="dev"><img src="../img/scope_uk.png" alt=""><figcaption>Осцилограф: CH1 (жовтий), CH2 (блакитний), рівень тригера, внизу — масштаби й стан</figcaption></figure>
+<h2>Кнопки без відкритого меню</h2>
+<table class="keys">
+  <tr><th>Кнопка</th><th>Дія</th></tr>
+  <tr><td><kbd>OK</kbd></td><td>RUN / HOLD — зупинити або відновити захоплення</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>часова розгортка (time/div)</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>вибраний параметр</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>MOVE — зміщення каналу по вертикалі (Y), по горизонталі (X), скидання нуля</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>курсори</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>тригер: джерело, фронт, режим, рівень</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>вимірювання: Vpp, Vmax, Vmin, Vavg, Vrms, частота для кожного каналу</td></tr>
+  <tr><td><kbd>CH1</kbd> / <kbd>CH2</kbd></td><td>меню каналу: увімкнення, щуп ×1/×10, зв’язок AC/DC, V/div; повторне натискання закриває</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>автоналаштування; у меню каналу — автодіапазон каналу; у меню тригера — рівень на середину сигналу</td></tr>
+  <tr><td><kbd>AUTO</kbd> довго</td><td>калібрування нуля (від’єднайте щуп)</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>післясвічення (накопичення слідів)</td></tr>
+  <tr><td><kbd>CH1</kbd> довго</td><td>меню Math / FFT / XY / Bode (розділ 8)</td></tr>
+</table>
+<p>Меню каналу, тригера, курсорів і вимірювань відкриваються поверх сигналу й закриваються самі через кілька секунд бездіяльності. На повільних розгортках осцилограф переходить у режим ROLL (безперервна стрічка).</p>
+<figure class="dev"><img src="../img/scope_cal_uk.png" alt=""><figcaption>Калібрування нуля каналів (AUTO довго)</figcaption></figure>
+<h2>Збереження</h2>
+<p><kbd>SAVE</kbd> довго зберігає знімок <code>IMG_nn.BMP</code> і кадр <code>WAV_nn.CSV</code> (2048 точок: <code>index,time_us,ch1_mV,ch2_mV</code>).</p>
+
+<!-- ======================================================== 8 -->
+<h1><span class="n">8</span>Math, FFT, XY і Bode</h1>
+<p>На осцилографі утримайте <kbd>CH1</kbd>. ▲▼ — рядок, ◀▶ — значення, <kbd>OK</kbd> — редагування числа, <kbd>MENU</kbd> або <kbd>CH1</kbd> довго — закрити.</p>
+<figure class="dev"><img src="../img/scope_math_menu_uk.png" alt=""><figcaption>Меню «Математика і Bode»</figcaption></figure>
+<table>
+  <tr><th>Рядок</th><th>Значення</th></tr>
+  <tr><td>ГРАФІК</td><td>ВИМК, FFT CH1, FFT CH2, РЕЖИМ XY, ГРАФІК BODE</td></tr>
+  <tr><td>ВІКНО FFT</td><td>Hann, Hamming, Blackman, прямокутне</td></tr>
+  <tr><td>ВИГЛЯД FFT</td><td>звичайний, усереднення, максимум</td></tr>
+  <tr><td>МАТЕМАТИКА / ОПЕРАЦІЯ</td><td>CH1 + CH2, CH1 − CH2, CH2 − CH1</td></tr>
+  <tr><td>СХОВАТИ</td><td>сховати CH1, CH2 або обидва сліди (щоб бачити лише математику чи спектр)</td></tr>
+</table>
+<h2>Амплітудно-фазова характеристика (Bode)</h2>
+<p>Генератор подає синус змінної частоти, CH1 вимірює вхід схеми (опорний сигнал), CH2 — вихід. Прилад будує підсилення (дБ) і фазу (градуси) для кожної частоти.</p>
+<ol>
+  <li>Під’єднайте вихід генератора до входу досліджуваної схеми та до CH1, вихід схеми — до CH2.</li>
+  <li>У меню виберіть <b>ГРАФІК BODE</b>, задайте ПОЧАТОК, КІНЕЦЬ і КРОКІВ (до 80). Розгортка запускається одразу; <b>РОЗГОРТКА → ПОВТОРИТИ</b> запускає її знову.</li>
+  <li>Після останньої точки з’являється «BODE ГОТОВО».</li>
+</ol>
+<div class="pair">
+  <figure class="dev"><img src="../img/bode_uk.png" alt=""><figcaption>ФНЧ першого порядку: −3 дБ на частоті зрізу, фаза до −90°</figcaption></figure>
+  <figure class="dev"><img src="../img/bode_menu_uk.png" alt=""><figcaption>Параметри розгортки</figcaption></figure>
+</div>
+<ul>
+  <li>Обидва канали мають бути ввімкнені; якщо канал вимкнено, розгортка зупиняється.</li>
+  <li>Якщо на CH1 немає сигналу, точка записується як −60 дБ після короткого очікування — розгортка не зависає.</li>
+  <li>Під час розгортки генератор належить їй: зміни генератора з USB відхиляються (<code>ERR busy</code>).</li>
+  <li><kbd>SAVE</kbd> довго на графіку Bode зберігає <code>BOD_nn.CSV</code>: <code>freq_hz,gain_db,phase_deg</code>.</li>
+</ul>
+
+<!-- ======================================================== 9 -->
+<h1><span class="n">9</span>Генератор сигналів</h1>
+<figure class="dev"><img src="../img/gen_uk.png" alt=""><figcaption>Генератор: форма, перегляд, стан виходу, параметри</figcaption></figure>
+<table class="keys">
+  <tr><th>Кнопка</th><th>Дія</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>форма сигналу</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>частота (повторне натискання — наступна цифра)</td></tr>
+  <tr><td><kbd>F3</kbd> / <kbd>AUTO</kbd></td><td>заповнення (для меандру)</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>амплітуда</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>змінити вибране значення / цифру</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>вибір цифри або параметра</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>увімкнути / вимкнути вихід</td></tr>
+  <tr><td><kbd>CH1</kbd> довго</td><td>меню розгортки й FM</td></tr>
+</table>
+<p>Форми: синус, меандр, пила, півперіод, двопівперіодний, сходинка вгору / вниз, експонента вгору / вниз, DC, мультитон, імпульс sink, Лоренц, трикутник, шум, довільна (ARB).</p>
+<h2>Розгортка і частотна модуляція</h2>
+<p>Меню (<kbd>CH1</kbd> довго): режим розгортки (вимк / лінійна / логарифмічна), час розгортки, початкова й кінцева частоти; FM — форма модулюючого сигналу (синус, трикутник, меандр) і його частота. Теги SWP і FM у заголовку показують, що режим активний.</p>
+<h2>Довільна форма з CSV</h2>
+<p>Покладіть у корінь диска приладу файл <code>назва.csv</code> (до 8 символів імені, не більше 8 файлів) з одним періодом сигналу: 1–2048 цілих чисел 0…255, по одному в рядку. Виберіть форму ARB — поле частоти стане вибором файлу (▲▼).</p>
+
+<!-- ======================================================== 10 -->
+<h1><span class="n">10</span>Налаштування</h1>
+<table>
+  <tr><th>Рядок</th><th>Значення</th></tr>
+  <tr><td>01 ЗВУК</td><td>гучність: вимк і 4 рівні</td></tr>
+  <tr><td>02 ЯСКРАВІСТЬ</td><td>5 рівнів підсвітки</td></tr>
+  <tr><td>03 СТАРТ</td><td>екран після ввімкнення: меню, мультиметр, осцилограф, генератор</td></tr>
+  <tr><td>04 АВТОСОН</td><td>вимк, 10, 20 або 30 хв без дій</td></tr>
+  <tr><td>05 МОВА</td><td>English / Українська</td></tr>
+  <tr><td>06 ЗАВАНТАЖУВАЧ</td><td>експорт резервної копії завантажувача на диск (<code>boot_hw4.bin</code> + CRC32 у <code>.txt</code>); нічого не стирає</td></tr>
+  <tr><td>07 ПРОШИВКА</td><td>версія та апаратна ціль</td></tr>
+</table>
+<p>Налаштування, остання функція мультиметра й параметри генератора зберігаються у флеш-пам’яті й відновлюються після вимкнення.</p>
+<h2>Батарея</h2>
+<p>Значок батареї показує заряд і зарядку. Коли заряд тримається на рівні 10 % або нижче протягом трьох вимірів поспіль (≈ 30 с), значок починає блимати і звучить один короткий сигнал. Попередження знімається при 15 % або коли прилад ставлять на зарядку.</p>
+
+<!-- ======================================================== 11 -->
+<h1><span class="n">11</span>Файли на диску приладу</h1>
+<p>Під час роботи OpenScope прилад підключається до комп’ютера як USB-диск. Файли нумеруються 00…99; після 99 прилад шукає вільний номер.</p>
+<table>
+  <tr><th>Файл</th><th>Звідки</th><th>Вміст</th></tr>
+  <tr><td><code>IMG_nn.BMP</code></td><td><kbd>SAVE</kbd> довго</td><td>знімок екрана 320×240, 16 біт</td></tr>
+  <tr><td><code>WAV_nn.CSV</code></td><td><kbd>SAVE</kbd> довго на осцилографі</td><td><code>index,time_us,ch1_mV,ch2_mV</code>, 2048 точок, у заголовку крок дискретизації і V/div</td></tr>
+  <tr><td><code>BOD_nn.CSV</code></td><td><kbd>SAVE</kbd> довго на графіку Bode</td><td><code>freq_hz,gain_db,phase_deg</code></td></tr>
+  <tr><td><code>LOG_nn.CSV</code></td><td>журнал вимірів</td><td><code>index,time_s,value,unit</code></td></tr>
+  <tr><td><code>*.csv</code></td><td>ви</td><td>довільні форми для генератора</td></tr>
+</table>
+<p class="small">Перед вийманням кабелю «витягніть» диск у системі, щоб комп’ютер дописав файли.</p>
+
+<!-- ======================================================== 12 -->
+<h1 class="page"><span class="n">12</span>Керування по USB</h1>
+<p>Поруч із диском прилад створює віртуальний серійний порт «OpenScope Remote» (VID 0x2E3C, PID 0x5720). Драйвер не потрібен; на macOS порт називається <code>/dev/cu.usbmodemOS0…</code>, швидкість не має значення.</p>
+<h2>Формат</h2>
+<ul>
+  <li>Одна команда — один рядок (до 95 байт), відповідь — один рядок. Регістр не важливий.</li>
+  <li>Помилки починаються з <code>ERR</code>. Двійкові відповіді — блоки <code>#&lt;n&gt;&lt;довжина&gt;&lt;байти&gt;</code>.</li>
+  <li>Рядки, що починаються з <code>=</code>, — потокові показання (<code>MEAS:STREAM ON</code>); вони не вклинюються у відповіді.</li>
+</ul>
+<h2>Команди</h2>
+<table>
+  <tr><th>Команда</th><th>Відповідь / дія</th></tr>
+  <tr><td><code>*IDN?</code></td><td><code>OpenScope,F2C23T,HW4.0,v2026.10.1-u8</code></td></tr>
+  <tr><td><code>HELP</code></td><td>перелік команд</td></tr>
+  <tr><td><code>SYS?</code></td><td>завантаження CPU, час рендеру, інтервал кадрів осцилографа, батарея</td></tr>
+  <tr><td><code>SCREEN?</code> / <code>SCREEN DMM|SCOPE|GEN|MENU|SETTINGS</code></td><td>поточний екран / перейти</td></tr>
+  <tr><td><code>MEAS?</code></td><td><code>12.345 V DCV HOLD</code> — те, що на екрані</td></tr>
+  <tr><td><code>MEAS:ALL?</code></td><td><code>значення;одиниця;функція;прапорці;min;avg;max;од.;n;DMM|OTHER</code></td></tr>
+  <tr><td><code>MEAS:RAW?</code></td><td>живе показання мікросхеми без HOLD/REL</td></tr>
+  <tr><td><code>MEAS:STREAM ON|OFF</code></td><td>потік показань <code>=…</code></td></tr>
+  <tr><td><code>MEAS:MODE &lt;функція&gt;</code></td><td>AUTO DCV ACV RES DIODE CAP LIVE TEMP AC10A DC10A ACMA DCMA</td></tr>
+  <tr><td><code>MEAS:HOLD|REL|LOCK ON|OFF</code></td><td>HOLD, REL, фіксація діапазону</td></tr>
+  <tr><td><code>MEAS:STAT?</code> / <code>MEAS:STAT:RESET</code></td><td>статистика / скинути</td></tr>
+  <tr><td><code>LOG?</code> / <code>LOG:START [с]</code> / <code>LOG:STOP</code></td><td>журнал вимірів на приладі</td></tr>
+  <tr><td><code>GEN?</code></td><td><code>WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0</code></td></tr>
+  <tr><td><code>GEN:WAVE|FREQ|DUTY|AMP|OUT</code></td><td>генератор: <code>GEN:FREQ 2.5k</code>, <code>GEN:AMP 1.5</code>, <code>GEN:OUT ON</code></td></tr>
+  <tr><td><code>SCOPE:RUN</code> / <code>SCOPE:STOP</code> / <code>SCOPE:RUN?</code></td><td>захоплення осцилографа</td></tr>
+  <tr><td><code>WAVE?</code></td><td>CSV-блок останнього кадру</td></tr>
+  <tr><td><code>BODE?</code></td><td>CSV-блок результатів Bode</td></tr>
+  <tr><td><code>SCREENSHOT?</code> / <code>SCREENSHOT:RLE?</code></td><td>знімок екрана: BMP 150 КБ / стиснений 10–40 КБ</td></tr>
+  <tr><td><code>KEY &lt;кнопка&gt; [LONG]</code></td><td>натиснути кнопку: MENU OK UP DOWN LEFT RIGHT F1…F4 AUTO SAVE CH1 CH2</td></tr>
+  <tr><td><code>BOOTLOADER CONFIRM</code></td><td>перейти в режим оновлення (HW4.0)</td></tr>
+</table>
+<p>Прапорці <code>MEAS:ALL?</code>: <code>H</code> HOLD, <code>R</code> REL, <code>L</code> фіксація діапазону, <code>W</code> ≥ 30 В, <code>D</code> небезпечна напруга. Повний опис протоколу — у файлі <code>docs/REMOTE.md</code>.</p>
+<pre>&gt; MEAS:STREAM ON
+&lt; OK
+&lt; =12.345;V;DCV;;;;;;0;DMM
+&lt; =12.346;V;DCV;;;;;;0;DMM</pre>
+
+<!-- ======================================================== 13 -->
+<h1><span class="n">13</span>Утиліта openscope.py</h1>
+<p>Командний рядок для macOS, Linux і Windows (на Windows потрібен <code>pip install pyserial</code>). Відкриває лише порт OpenScope, тож не перезавантажує інші пристрої (наприклад, Arduino).</p>
+<pre>python3 tools/openscope.py idn
+python3 tools/openscope.py meas --watch 0.5 --log readings.csv
+python3 tools/openscope.py stream --log readings.csv      # кожне показання (u8+)
+python3 tools/openscope.py mode DCV
+python3 tools/openscope.py stats --reset
+python3 tools/openscope.py gen --wave sine --freq 1k --amp 2.5 --on
+python3 tools/openscope.py screenshot screen.png           # стиснена передача (u8+)
+python3 tools/openscope.py screen SCOPE &amp;&amp; python3 tools/openscope.py wave capture.csv
+python3 tools/openscope.py bode bode.csv
+python3 tools/openscope.py log start 5 | log status | log stop
+python3 tools/openscope.py key SAVE --long
+python3 tools/openscope.py sys
+python3 tools/openscope.py shell                           # інтерактивно</pre>
+
+<!-- ======================================================== 14 -->
+<h1 class="page"><span class="n">14</span>Програма OpenScope Desktop</h1>
+<p>Застосунок для macOS / Windows / Linux на Electron (<code>apps/desktop</code>). Запуск:</p>
+<pre>cd apps/desktop
+npm install          # один раз
+npm start            # з приладом
+npm run demo         # без приладу: вбудований демо-прилад</pre>
+<p>Програма знаходить прилад сама і перепідключається, коли його ввімкнути. Кнопка в заголовку показує стан з’єднання, <b>EN/UA</b> перемикає мову, <b>▣</b> відкриває міні-вікно. Вкладки МУЛЬТИМЕТР, ОСЦИЛОГРАФ і ГЕНЕРАТОР перемикають і екран приладу; зелена крапка на вкладці показує, що зараз на приладі.</p>
+
+<h2>Мультиметр</h2>
+<figure class="app"><img src="../img/app_DMM.png" alt=""><figcaption>Великий показник, тренд, функції, HOLD/REL/діапазон, статистика, пороги, запис</figcaption></figure>
+<ul>
+  <li><b>Тренд</b> за 30 с / 2 хв / 10 хв / увесь час, з підказкою під курсором.</li>
+  <li><b>Пороги</b>: «нижче за» і «вище за» з префіксами (<code>4.9</code>, <code>10k</code>, <code>250m</code>), величина (V, A, Ω, F, °C). При виході за межі — тег під показником, звуковий сигнал і системне сповіщення; гістерезис 1 % не дає «дзвеніти» на межі.</li>
+  <li><b>Запис</b> у CSV з часом, значенням у СІ і стовпцем <code>note</code>. Кнопка <b>МІТКА</b> (або Enter у полі нотатки) додає позначку до запису й вертикальну лінію на тренд.</li>
+</ul>
+
+<h2>Осцилограф</h2>
+<figure class="app"><img src="../img/app_SCOPE.png" alt=""><figcaption>Сигнал наживо, вимірювання обох каналів, маска «годен/брак», експорт</figcaption></figure>
+<ul>
+  <li><b>СИГНАЛ / СПЕКТР / BODE</b>: осцилограма, спектр (FFT, вікно Hann, dBV) з піковою частотою, графік Bode з приладу з оцінкою частоти −3 дБ.</li>
+  <li><b>НАЖИВО</b> — безперервне захоплення, <b>ЗАХОПИТИ</b> — один кадр, <b>RUN/STOP</b> — захоплення на приладі.</li>
+  <li><b>Вимірювання</b>: Vpp, Vrms, середнє, мін, макс, частота, заповнення.</li>
+  <li><b>Маска «годен / брак»</b>: подайте еталонний сигнал, натисніть <b>ВЧИТИ ЗРАЗОК</b> — програма побудує смугу ± допуск навколо нього. Кожен наступний кадр рахується як ГОДЕН чи БРАК; місце першого виходу за маску позначається червоною лінією.</li>
+  <li><b>Експорт</b>: CSV кадру, <b>PWL</b> для LTspice / ngspice (<code>V1 in 0 PWL file=capture.pwl</code> — реальний сигнал як джерело в симуляції), PNG графіка, CSV Bode.</li>
+</ul>
+
+<h2>Генератор</h2>
+<figure class="app"><img src="../img/app_GEN.png" alt=""><figcaption>Форма, частота з одиницями, амплітуда, заповнення, вихід, готові налаштування</figcaption></figure>
+<p>Параметри застосовуються разом кнопкою <b>ЗАСТОСУВАТИ</b>. Готові налаштування: 1 кГц синус 1 Vpp, 50 Гц, 10 кГц меандр, ШІМ 25 кГц 30 %, сервопривід 1.5 мс (50 Гц 7 %), 1 МГц, шум.</p>
+
+<h2>Панель</h2>
+<figure class="app"><img src="../img/app_PANEL.png" alt=""><figcaption>Віртуальна передня панель: екран приладу наживо і всі кнопки</figcaption></figure>
+<p>Екран приладу транслюється наживо (стиснена передача, кілька кадрів на секунду). Кнопки працюють як на приладі; утримання &gt; 0.7 с — довге натискання. Клавіатура: стрілки, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2 (з Shift — довге). <b>ЗБЕРЕГТИ PNG</b> — знімок екрана у файл.</p>
+
+<h2>Система</h2>
+<figure class="app"><img src="../img/app_SYSTEM.png" alt=""><figcaption>Прилад, журнал на приладі, оновлення прошивки, локальний API</figcaption></figure>
+<ul>
+  <li>Версія, апаратна ціль, батарея, завантаження CPU, час рендеру, частота кадрів осцилографа.</li>
+  <li><b>Журнал на приладі</b>: інтервал, старт, стоп і збереження <code>LOG_nn.CSV</code>.</li>
+  <li><b>Оновлення прошивки</b>: вибір образу з перевіркою (вектор скидання, стек, адреса, версія, апаратна ціль), запуск прошивальника в Terminal.</li>
+  <li><b>Міні-вікно</b> — маленький показник поверх усіх вікон (зручно поруч із CAD або симулятором).</li>
+</ul>
+
+<!-- ======================================================== 15 -->
+<h1 class="page"><span class="n">15</span>Тест-сценарії</h1>
+<p>Вкладка <b>ТЕСТИ</b> виконує короткий сценарій і перевіряє показання — наприклад, вихідний контроль плати: напруги живлення, опори, реакцію на сигнал генератора.</p>
+<figure class="app"><img src="../img/app_TESTS.png" alt=""><figcaption>Редактор сценарію, результати по кроках, звіт CSV</figcaption></figure>
+<table>
+  <tr><th>Крок</th><th>Що робить</th></tr>
+  <tr><td><code>mode DCV</code></td><td>функція мультиметра</td></tr>
+  <tr><td><code>screen SCOPE</code></td><td>екран приладу</td></tr>
+  <tr><td><code>wait 500ms</code>, <code>wait 2s</code></td><td>пауза</td></tr>
+  <tr><td><code>expect 4.9..5.1 V</code></td><td>чекати показання в межах (до 3 с)</td></tr>
+  <tr><td><code>expect 10k ±1% Ω within 5s</code></td><td>номінал ± допуск (у % або в одиницях), свій час очікування</td></tr>
+  <tr><td><code>expect OPEN</code></td><td>очікуваний текст на екрані (обрив, перевантаження)</td></tr>
+  <tr><td><code>gen wave SINE</code>, <code>gen freq 1k</code>, <code>gen amp 2.5</code>, <code>gen duty 50</code>, <code>gen out on</code></td><td>генератор</td></tr>
+  <tr><td><code>key F1 long</code></td><td>натиснути кнопку</td></tr>
+  <tr><td><code>send MEAS:REL ON</code></td><td>будь-яка команда протоколу</td></tr>
+  <tr><td><code>note "плата 17"</code></td><td>текст у звіті</td></tr>
+  <tr><td><code># …</code></td><td>коментар</td></tr>
+</table>
+<p>Одиниці: V, mV, A, mA, µA/uA, Ω/ohm, kΩ, MΩ, F, µF/uF, nF, pF, °C. Числа приймають префікси k, M, m, µ/u, n, p. Помилки синтаксису показуються з номером рядка до запуску. Сценарій зупиняється на помилці приладу; <b>ЗВІТ CSV</b> зберігає результати з датою й версією прошивки.</p>
+<pre># Шина 5 В і підтяжка 10 кОм
+note "плата під тестом"
+mode DCV
+wait 1s
+expect 4.9..5.1 V within 3s
+mode RES
+expect 10k ±5% Ω within 4s</pre>
+
+<!-- ======================================================== 16 -->
+<h1><span class="n">16</span>Локальний API</h1>
+<p>Вкладка <b>СИСТЕМА → ЛОКАЛЬНИЙ API</b> вмикає HTTP-сервер на <code>127.0.0.1</code> (порт за замовчуванням 8765). До нього мають доступ лише програми на цьому комп’ютері: Grafana, Home Assistant, Node-RED, Python-скрипти.</p>
+<table>
+  <tr><th>Адреса</th><th>Вміст</th></tr>
+  <tr><td><code>GET /api/reading</code></td><td>останнє показання: значення, одиниця, функція, прапорці, значення в СІ (<code>v</code>, <code>base</code>), стан порогів</td></tr>
+  <tr><td><code>GET /api/state</code></td><td>показання, версія приладу, батарея, екран</td></tr>
+  <tr><td><code>GET /api/events</code></td><td>потік Server-Sent Events: подія <code>reading</code> на кожне показання</td></tr>
+  <tr><td><code>GET /metrics</code></td><td>формат Prometheus: <code>openscope_reading{unit,mode}</code>, батарея, CPU</td></tr>
+  <tr><td><code>POST /api/command</code></td><td>команда протоколу <code>{"command":"MEAS:MODE DCV"}</code>; лише з увімкненим «ДОЗВОЛИТИ КЕРУВАННЯ» і токеном</td></tr>
+</table>
+<pre>curl http://127.0.0.1:8765/api/reading
+curl http://127.0.0.1:8765/metrics
+curl -N http://127.0.0.1:8765/api/events
+curl -X POST -H 'Authorization: Bearer &lt;токен&gt;' -H 'Content-Type: application/json' \
+     -d '{"command":"GEN:OUT ON"}' http://127.0.0.1:8765/api/command</pre>
+<h3>Home Assistant</h3>
+<pre>sensor:
+  - platform: rest
+    resource: http://127.0.0.1:8765/api/reading
+    name: OpenScope
+    value_template: "{{ value_json.reading.v }}"
+    json_attributes_path: "$.reading"
+    json_attributes: [unit, mode, base]</pre>
+<div class="note"><b>Безпека</b>Сервер слухає тільки локальну адресу й відхиляє запити з чужим заголовком Host (захист від DNS-rebinding). Керування вимкнене за замовчуванням; токен новий при кожному ввімкненні. Команду <code>BOOTLOADER</code> через API надіслати не можна.</div>
+
+<!-- ======================================================== 17 -->
+<h1 class="page"><span class="n">17</span>Усунення несправностей</h1>
+<table>
+  <tr><th>Проблема</th><th>Що зробити</th></tr>
+  <tr><td>Прилад не вмикається після прошивки</td><td>Кнопка скидання під заглушкою USB → <kbd>MENU</kbd> + живлення → прошити образ ще раз (розділ 3).</td></tr>
+  <tr><td>Після прошивки прилад вимкнувся</td><td>Це нормально для завантажувача: натисніть кнопку живлення, нова версія запуститься. Скрипт може повідомити тайм-аут, хоча запис пройшов — перевірте <code>openscope.py idn</code>.</td></tr>
+  <tr><td>Копіювання на «FNIRSI IAP» з Mac нічого не змінює</td><td>Використовуйте <code>scripts/flash_macos.py</code>: Finder пише службові файли <code>._*</code>.</td></tr>
+  <tr><td>Програма не бачить прилад</td><td>Прилад має працювати з OpenScope (не в завантажувачі); інший кабель USB (з даними); порт не зайнятий іншою програмою (<code>openscope.py shell</code>, термінал).</td></tr>
+  <tr><td>«Немає захопленого кадру»</td><td>Відкрийте осцилограф на приладі (вкладка ОСЦИЛОГРАФ робить це сама) і зачекайте перший кадр.</td></tr>
+  <tr><td>«Немає результатів Bode»</td><td>Запустіть розгортку на приладі: осцилограф → <kbd>CH1</kbd> довго → ГРАФІК BODE.</td></tr>
+  <tr><td><code>ERR storage</code> при збереженні журналу</td><td>Диск приладу зайнятий комп’ютером або заповнений: витягніть диск у системі, видаліть старі файли.</td></tr>
+  <tr><td>Прилад засинає під час вимірів</td><td>Налаштування → АВТОСОН → ВИМК. Під час запису журналу й керування по USB прилад не засинає.</td></tr>
+  <tr><td>Батарея блимає</td><td>Заряд ≤ 10 %: поставте на зарядку.</td></tr>
+</table>
+
+<!-- ======================================================== 18 -->
+<h1><span class="n">18</span>Технічні дані</h1>
+<table>
+  <tr><th>Параметр</th><th>Значення</th></tr>
+  <tr><td>Мікроконтролер</td><td>Artery AT32F403A (Cortex-M4F)</td></tr>
+  <tr><td>Адреса програми</td><td>0x08007000 (HW4.0), 0x08008000 (старіші)</td></tr>
+  <tr><td>Розмір образу u8</td><td>≈ 173 КБ з 224 КБ (HW4.0)</td></tr>
+  <tr><td>Екран</td><td>320 × 240, RGB565</td></tr>
+  <tr><td>Кадр осцилографа</td><td>2048 точок на канал</td></tr>
+  <tr><td>Генератор</td><td>1 Гц – 2 МГц, 0.1–3.3 Vpp, 2048 точок на період</td></tr>
+  <tr><td>Bode</td><td>до 80 точок, лог. шкала частот, підсилення −60…+20 дБ, фаза ±180°</td></tr>
+  <tr><td>Журнал</td><td>384 виміри на файл, інтервал 1–3600 с</td></tr>
+  <tr><td>USB</td><td>композитний пристрій: накопичувач + CDC ACM (VID 0x2E3C, PID 0x5720)</td></tr>
+</table>
+<h2>Для розробників</h2>
+<pre>make release          # обидва образи в dist/
+make check            # тести прошивки, Python-утиліт і програми
+make manual           # цей посібник (docs/OpenScope-F2C23T-manual-uk.pdf)
+make -C tools/preview shots   # знімки екранів для посібника</pre>
+<p class="small">OpenScope — відкритий проєкт; цю збірку засновано на upstream v2026.10.1. Шрифти PT Mono — SIL Open Font License. Використання на власний ризик.</p>
+
+</body>
+</html>

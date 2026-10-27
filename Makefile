@@ -88,7 +88,7 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-desktop check
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-desktop check manual
 
 all: $(BUILD)/$(PROJECT).bin
 
@@ -100,6 +100,10 @@ test-tools:
 
 test-desktop:
 	cd apps/desktop && npm test
+
+# User manual (Ukrainian) as PDF, rendered by the desktop app's Electron.
+manual: docs/manual/manual.html docs/manual/build.js
+	cd apps/desktop && npx electron ../../docs/manual/build.js ../../docs/OpenScope-F2C23T-manual-uk.pdf
 
 test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/bootloader-old

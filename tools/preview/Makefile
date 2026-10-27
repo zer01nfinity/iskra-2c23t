@@ -43,7 +43,7 @@ SHOT_SRCS := $(BUILD)/display_host.c $(ROOT)/src/font.c $(ROOT)/src/fonts_gen.c 
 SHOT_DIR := $(ROOT)/docs/img
 
 $(BUILD)/shots: $(SHOT_SRCS) $(wildcard $(ROOT)/src/ui*.c $(ROOT)/src/*.h)
-	$(CC) $(CFLAGS) -w -DFIRMWARE_VERSION_TEXT='"$(VERSION)"' $(SHOT_SRCS) -lm -o $@
+	$(CC) $(CFLAGS) -w -DHW_TARGET_HW40=1 -DFIRMWARE_VERSION_TEXT='"$(VERSION)"' $(SHOT_SRCS) -lm -o $@
 
 shots: $(BUILD)/shots
 	@mkdir -p $(SHOT_DIR)
