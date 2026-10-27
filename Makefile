@@ -19,6 +19,7 @@ RUST_LLD := $(shell find $(HOME)/.rustup/toolchains -path '*/bin/rust-lld' | hea
 LLD_DIR := $(BUILD)/lld
 
 CFLAGS := \
+	-DFIRMWARE_VERSION_TEXT='"$(VERSION)"' \
 	-target armv7em-none-eabi \
 	-mcpu=cortex-m4 \
 	-mthumb \
@@ -132,7 +133,7 @@ $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4: tests/f
 
 $(BUILD_ROOT)/tests/dmm-old $(BUILD_ROOT)/tests/dmm-hw4: tests/dmm.c src/dmm.c src/dmm.h $(UI_SOURCES) src/settings.h src/hw.h Makefile
 	@mkdir -p $(dir $@)
-	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DEXPECTED_FW_VERSION='"$(VERSION)"' $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
+	$(CLANG) $(HOST_TEST_FLAGS) -DHW_TARGET_HW40=$(if $(filter %-hw4,$@),1,0) -DFIRMWARE_VERSION_TEXT='"$(VERSION)"' $< $(UI_TEST_EXTRA) $(HOST_TEST_LINK) -o $@
 
 $(BUILD_ROOT)/tests/%-old: tests/%.c $(UI_SOURCES) src/settings.h src/fft.h
 	@mkdir -p $(dir $@)

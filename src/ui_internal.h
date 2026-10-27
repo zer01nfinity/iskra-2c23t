@@ -48,7 +48,9 @@
 #define GEN_FREQ_UNIT_COUNT 3u
 #define GEN_DUTY_EDIT_DIGITS 3u
 #define GEN_AMP_EDIT_DIGITS 2u
-#define FIRMWARE_VERSION_TEXT "v2026.10.1-u6"
+#ifndef FIRMWARE_VERSION_TEXT
+#define FIRMWARE_VERSION_TEXT "dev"   // the Makefile passes VERSION
+#endif
 #define SCOPE_ZERO_STEP 3
 #define SCOPE_H_POS_LIMIT 120
 #define SCOPE_V_POS_LIMIT 120
