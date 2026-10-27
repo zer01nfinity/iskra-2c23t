@@ -14,7 +14,7 @@ app.whenReady().then(async () => {
     preferCSSPageSize: true,
     displayHeaderFooter: true,
     headerTemplate: '<span></span>',
-    footerTemplate: '<div style="width:100%;font-size:7.5px;color:#8a949e;padding:0 15mm;display:flex;justify-content:space-between;font-family:Helvetica,Arial"><span>OpenScope F2C23T · посібник користувача · v2026.10.1-u8</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
+    footerTemplate: '<div style="width:100%;font-size:7.5px;color:#8a949e;padding:0 15mm;display:flex;justify-content:space-between;font-family:Helvetica,Arial"><span>OpenScope F2C23T · посібник користувача · v2026.10.1-u9</span><span><span class="pageNumber"></span> / <span class="totalPages"></span></span></div>',
   });
   fs.writeFileSync(out, pdf);
   console.log(`${out} (${(pdf.length / 1024).toFixed(0)} KB)`);

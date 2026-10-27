@@ -48,12 +48,21 @@ Clients in this repository:
 | `MEAS:HOLD\|REL\|LOCK ON\|OFF` | `OK` or `ERR not available now` |
 | `MEAS:STAT?` | `<min> <avg> <max> <unit> <count>` or `NONE` |
 | `MEAS:STAT:RESET` | `OK` |
+| `MEAS:TOL <p>\|OFF` | `OK` — sorting tolerance around the REL reference: `0.5 1 2 5 10 20` (`%` allowed) (u9) |
+| `MEAS:TOL?` | `TOL=5% DEV=+0.66% SORT=PASS` (`DEV=-`, `SORT=NONE\|PASS\|LOW\|HIGH`) (u9) |
+| `MEAS:ESERIES?` | `E24=4.7k E96=4.64k` for a resistance, else `NONE` (u9) |
+| `MEAS:BREAKS?` | breaks counted by the continuity catcher, `NONE` before the first short (u9) |
 | `GEN?` | `WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0` |
 | `GEN:WAVE <name>` | `SINE SQUARE SAW HALF FULL STEPUP STEPDN EXPUP EXPDN DC MULTI SINK LORENTZ TRI NOISE ARB` |
 | `GEN:FREQ <f>` | `1000`, `2.5k`, `1.5M`, `440Hz` |
 | `GEN:DUTY <p>` | `1`…`100`, `%` allowed |
 | `GEN:AMP <v>` | `0.1`…`3.3`, `V` allowed, `500m` |
 | `GEN:OUT ON\|OFF` | `OK` |
+| `ARB:LOAD <n>` | `OK` — start an arbitrary-waveform upload of `n` samples (2…2048) (u9) |
+| `ARB:DATA <hex>` | `OK` — 1…40 samples, two hex digits each (0…255); `ERR bad number` (u9) |
+| `ARB:END` | `OK` — the generator switches to the uploaded waveform; `ERR out of range` if the count differs (u9) |
+| `ARB:SAVE` | `OK ARB_nn.CSV` — the loaded waveform as a file on the drive (u9) |
+| `ARB?` | `N=<samples> SRC=USB\|FILE\|NONE` (u9) |
 | `SCOPE:RUN`, `SCOPE:STOP` | `OK` (oscilloscope screen only) |
 | `SCOPE:RUN?` | `1` or `0` |
 | `WAVE?` | CSV block of the last captured frame (oscilloscope screen) |
@@ -143,9 +152,47 @@ On the meter: hold CH1 on the multimeter screen to start or stop (a red `REC`
 tag shows while recording). Leaving the multimeter stops and saves. The meter
 does not go to sleep while recording.
 
+### Multimeter extras (u9)
+
+* **REL in %** — with REL on, the line under the reading shows the deviation
+  from the reference (`Δ +0.66%`).
+* **Sorting** — with REL on, LEFT/RIGHT set a tolerance (0.5…20 %). The reading
+  turns green with a `PASS` tag and one beep when a part is inside, red with
+  `LOW` / `HIGH` outside. Measure a known-good part, press SAVE (REL), set the
+  tolerance, then probe the rest.
+* **Standard values** — in the resistance function the nearest E24 and E96
+  values are shown with the E24 colour bands.
+* **Continuity catcher** — in the diode/continuity function, after the first
+  short every short→open change counts as a break (`BREAKS n`); CH2 resets it.
+  It samples each meter reading (a few per second), so a shorter dropout can
+  be missed.
+
+### Arbitrary waveform upload (u9)
+
+```
+ARB:LOAD 1024
+ARB:DATA 80838689...        (40 samples per line)
+...
+ARB:END
+ARB:SAVE                    -> OK ARB_03.CSV
+```
+
+Send each line after the previous `OK`; any `ERR` ends the upload. The samples
+go into the generator's ARB buffer and play from `ARB:END`. `ARB:SAVE` stores
+them as `ARB_nn.CSV` (one value per line), which the generator lists like any
+other CSV file. `tools/openscope.py arb wave.csv` and the desktop app do all of
+this from a CSV or LTspice PWL file.
+
 ## Entering the bootloader
 
 `BOOTLOADER CONFIRM` erases the first application page (so the stock
 bootloader stays in upgrade mode), restores the clocks and peripherals to
 their power-on state while keeping the power latch, and jumps to the
 bootloader. Flash a new image with `scripts/flash_macos.py`. HW4.0 only.
+
+From u9 the hand-over also switches the D+ pull-up off and keeps USB
+detached for 200 ms, and gates the peripheral clocks to their power-on state
+(GPIOB stays on for the power latch). On u8 the meter reached the bootloader
+but macOS did not see its drive until the meter was restarted by hand; the
+likely cause is the still-clocked USB block pulling D+ up before the
+bootloader was ready. Not yet confirmed on hardware.

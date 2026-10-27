@@ -11,6 +11,17 @@ This firmware is still under active development. Use it at your own risk.
 **User manual (Ukrainian, PDF):** [docs/OpenScope-F2C23T-manual-uk.pdf](docs/OpenScope-F2C23T-manual-uk.pdf)
 (source `docs/manual/manual.html`, rebuilt with `make manual`).
 
+**New in u9:** oscilloscope screen in the same engineering-panel style as the multimeter
+(header, theme graticule, softkey chips, Ukrainian labels, units like `500µs` / `20mV`);
+multimeter extras: deviation from REL in %, component sorting with a tolerance (LEFT/RIGHT with
+REL on: `PASS` / `LOW` / `HIGH` and a beep), nearest E24/E96 value with colour bands, an
+intermittent-continuity break counter; arbitrary waveforms uploaded over USB (`ARB:LOAD`…,
+`tools/openscope.py arb file.csv`); bootloader hand-over now gates the clocks and detaches USB.
+**Desktop app 0.4:** protocol decoders (UART, I²C, SPI), V-I curve tracer (XY), power and energy
+from CH1×CH2, reference waveforms, LTspice PWL / CSV → ARB upload, servo tester, battery discharge
+test (mAh/Wh), histogram / drift / Allan deviation, SCPI over TCP (port 5025, PyVISA) and an MQTT
+publisher.
+
 **New in u8:** multimeter data logger on the meter (hold CH1 → `LOG_nn.CSV`, 1–3600 s),
 pushed readings (`MEAS:STREAM`), compressed screenshots (`SCREENSHOT:RLE?`, 5–15× smaller),
 Bode results as CSV (`BODE?`, `BOD_nn.CSV`), low-battery warning, MATH/Bode menu in Ukrainian.
@@ -19,8 +30,7 @@ CSV / SPICE PWL / PNG export), generator panel, virtual front panel, test script
 alarms, log markers, always-on-top mini window, local HTTP API (Prometheus, SSE, Home Assistant)
 and firmware updates from the app.
 
-Branch `engineering-ui`, based on upstream v2026.10.1. Everything except the oscilloscope
-screen is reworked:
+Branch `engineering-ui`, based on upstream v2026.10.1. Every screen is reworked:
 
 - **Engineering-panel look** with anti-aliased PT Mono fonts (Latin + Cyrillic, SIL OFL);
   **English / Українська** selectable in Settings and stored in flash.
@@ -126,6 +136,10 @@ CSV requirements:
 - Store no more than eight waveform CSV files in the root directory.
 
 After copying the file, select `ARBITRARY` as the generator waveform. The frequency field becomes the CSV file selector; use the up/down arrow keys to choose a file. The firmware interpolates the supplied samples across the FPGA's 2,048-sample waveform buffer.
+
+From u9 a waveform can also be sent over USB without copying files: `python3 tools/openscope.py arb wave.csv [--points 1024] [--save]`
+(CSV with one value or `time,value` per row, scaled to 0…255), or from the desktop app's generator tab (also LTspice PWL).
+`--save` stores it on the drive as `ARB_nn.CSV`.
 
 ## Build
 
