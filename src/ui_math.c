@@ -832,11 +832,12 @@ void ui_draw_bode(uint16_t gx, uint16_t gy, uint16_t gw, uint16_t gh) {
             text_u32(step_total, (uint32_t)steps);
             text_append(progress, step_total, sizeof(progress));
         }
-        scope_label((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 16u), progress, TH_YELLOW);
+        scope_label((uint16_t)(gx + 48u), (uint16_t)(gy + gh - 16u), progress, TH_YELLOW);
         scope_format_frequency_reading(label, bode_step_freq_hz);
         plot_label_right((uint16_t)(gx + gw - 4u), (uint16_t)(gy + gh - 16u), label, TH_YELLOW);
     } else if (completed > 0u) {
-        lcd_utf8_transparent((uint16_t)(gx + 4u), (uint16_t)(gy + gh - 16u), TH_FONT_LABEL, tr(STR_BODE_DONE),
+        // right of the "-180" axis label
+        lcd_utf8_transparent((uint16_t)(gx + 48u), (uint16_t)(gy + gh - 16u), TH_FONT_LABEL, tr(STR_BODE_DONE),
                              TH_GREEN);
     }
 }

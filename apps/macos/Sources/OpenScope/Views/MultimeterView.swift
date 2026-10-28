@@ -11,6 +11,8 @@ struct MeterMode: Identifiable {
     let uk: String
     let en: String
 
+    @MainActor var subtitle: String { L(uk, en) }
+
     static let all: [MeterMode] = [
         MeterMode(id: "AUTO", symbol: "AUTO", uk: "авто", en: "auto"),
         MeterMode(id: "DCV", symbol: "V⎓", uk: "пост. U", en: "DC volts"),
@@ -124,7 +126,7 @@ struct FunctionsPanel: View {
         Panel(L("Функція", "Function")) {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: 4), spacing: 6) {
                 ForEach(MeterMode.all) { m in
-                    Chip(title: m.symbol, subtitle: L(m.uk, m.en), on: mode == m.id) {
+                    Chip(title: m.symbol, subtitle: m.subtitle, on: mode == m.id) {
                         Task { await model.run(Cmd.setMode(m.id)) }
                     }
                 }

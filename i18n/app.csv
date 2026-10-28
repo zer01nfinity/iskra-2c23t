@@ -1,0 +1,236 @@
+en,uk,bg,fr,it,es,id
+Multimeter,Мультиметр,Мултицет,Multimètre,Multimetro,Multímetro,Multimeter
+Oscilloscope,Осцилограф,Осцилоскоп,Oscilloscope,Oscilloscopio,Osciloscopio,Osiloskop
+Generator,Генератор,Генератор,Générateur,Generatore,Generador,Generator
+Front panel,Панель,Панел,Façade,Pannello,Panel frontal,Panel depan
+Tests,Тести,Тестове,Tests,Test,Pruebas,Pengujian
+System,Система,Система,Système,Sistema,Sistema,Sistem
+The meter disconnected,Прилад відключився,Уредът е изключен,L'appareil s'est déconnecté,Lo strumento si è scollegato,El equipo se ha desconectado,Meter terputus
+Battery test finished,Тест батареї завершено,Тестът на батерията приключи,Test de batterie terminé,Test batteria terminato,Prueba de batería terminada,Uji baterai selesai
+below the limit,нижче порогу,под прага,sous le seuil,sotto la soglia,por debajo del umbral,di bawah batas
+above the limit,вище порогу,над прага,au-dessus du seuil,sopra la soglia,por encima del umbral,di atas batas
+Demo meter,Демо-прилад,Демо уред,Appareil de démo,Strumento demo,Equipo de demostración,Meter demo
+Meter connected,Прилад підключено,Уредът е свързан,Appareil connecté,Strumento collegato,Equipo conectado,Meter terhubung
+Connecting…,Підключення…,Свързване…,Connexion…,Connessione…,Conectando…,Menghubungkan…
+No meter,Прилад не підключено,Няма уред,Aucun appareil,Nessuno strumento,Sin equipo,Tidak ada meter
+Saved: ,Збережено: ,Записано: ,Enregistré : ,Salvato: ,Guardado: ,Tersimpan: 
+dB,дБ,дБ,dB,dB,dB,dB
+short,коротке замикання,късо съединение,court-circuit,cortocircuito,cortocircuito,hubung singkat
+Schottky / germanium,Шотткі / германій,Шотки / германий,Schottky / germanium,Schottky / germanio,Schottky / germanio,Schottky / germanium
+silicon diode,кремнієвий діод,силициев диод,diode au silicium,diodo al silicio,diodo de silicio,dioda silikon
+two junctions,два переходи,два прехода,deux jonctions,due giunzioni,dos uniones,dua sambungan
+LED,світлодіод,светодиод,LED,LED,LED,LED
+high drop / open,високий спад / обрив,голям пад / прекъсване,chute élevée / ouvert,caduta alta / aperto,caída alta / abierto,tegangan jatuh tinggi / putus
+open — no diode,розрив — діод не підключено,прекъсване — няма диод,ouvert — pas de diode,aperto — nessun diodo,abierto — sin diodo,putus — tidak ada dioda
+LIVE! Dangerous voltage,ФАЗА! Небезпечна напруга,ФАЗА! Опасно напрежение,PHASE ! Tension dangereuse,FASE! Tensione pericolosa,¡FASE! Tensión peligrosa,FASE! Tegangan berbahaya
+no live wire,фази немає,няма фаза,pas de phase,nessuna fase,sin fase,tidak ada fase
+overload,перевантаження,претоварване,surcharge,sovraccarico,sobrecarga,kelebihan beban
+beyond the range,поза діапазоном,извън обхвата,hors calibre,fuori portata,fuera de rango,di luar rentang
+The meter is not on its multimeter screen — click to switch,"Прилад не на екрані мультиметра — натисніть, щоб перейти","Уредът не е на екрана на мултицета — щракнете, за да превключите",L'appareil n'est pas sur l'écran multimètre — cliquez pour basculer,Lo strumento non è sulla schermata del multimetro — clicca per passarvi,El equipo no está en la pantalla del multímetro — haga clic para cambiar,Meter tidak sedang di layar multimeter — klik untuk beralih
+DANGEROUS VOLTAGE,НЕБЕЗПЕЧНА НАПРУГА,ОПАСНО НАПРЕЖЕНИЕ,TENSION DANGEREUSE,TENSIONE PERICOLOSA,TENSIÓN PELIGROSA,TEGANGAN BERBAHAYA
+High voltage ≥ 30 V,Висока напруга ≥ 30 В,Високо напрежение ≥ 30 В,Haute tension ≥ 30 V,Alta tensione ≥ 30 V,Alta tensión ≥ 30 V,Tegangan tinggi ≥ 30 V
+Looking for the meter…,Шукаю прилад…,Търсене на уреда…,Recherche de l'appareil…,Ricerca dello strumento…,Buscando el equipo…,Mencari meter…
+Loading the screen…,Завантаження екрана…,Зареждане на екрана…,Chargement de l'écran…,Caricamento dello schermo…,Cargando la pantalla…,Memuat layar…
+Live,Наживо,На живо,En direct,Dal vivo,En vivo,Langsung
+%.1f fps,%.1f кадр/с,%.1f кадъра/с,%.1f i/s,%.1f fps,%.1f fps,%.1f fps
+Save PNG,Зберегти PNG,Запази PNG,Enregistrer PNG,Salva PNG,Guardar PNG,Simpan PNG
+Keys,Кнопки,Бутони,Touches,Tasti,Teclas,Tombol
+Hint,Підказка,Подсказка,Astuce,Suggerimento,Consejo,Petunjuk
+"Hold a key over 0.7 s for a long press (F1–F4, AUTO, SAVE, CH1). Keyboard: arrows, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.","Утримання кнопки довше 0.7 с — довге натискання (F1–F4, AUTO, SAVE, CH1). Клавіатура: стрілки, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.","Задръжте бутон над 0.7 с за дълго натискане (F1–F4, AUTO, SAVE, CH1). Клавиатура: стрелки, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.","Maintenez une touche plus de 0,7 s pour un appui long (F1–F4, AUTO, SAVE, CH1). Clavier : flèches, Entrée = OK, Échap = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.","Tieni premuto un tasto oltre 0,7 s per una pressione lunga (F1–F4, AUTO, SAVE, CH1). Tastiera: frecce, Invio = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.","Mantenga una tecla más de 0,7 s para una pulsación larga (F1–F4, AUTO, SAVE, CH1). Teclado: flechas, Intro = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.","Tahan tombol lebih dari 0.7 s untuk tekan lama (F1–F4, AUTO, SAVE, CH1). Keyboard: panah, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2."
+Hold for a long press,Утримуйте для довгого натискання,Задръжте за дълго натискане,Maintenir pour un appui long,Tieni premuto per una pressione lunga,Mantenga para una pulsación larga,Tahan untuk tekan lama
+Servo tester,Тестер серво,Серво тестер,Testeur de servo,Tester servo,Probador de servos,Penguji servo
+center,центр,център,centre,centro,centro,tengah
+sweep,качання,люлеене,balayage,sweep,barrido,sapu
+"Pulse 0.5–2.5 ms; the frame rate (40–60 Hz) is chosen so the pulse is exact with a whole-percent duty. Servo signal from GEN, common ground.","Імпульс 0.5–2.5 мс; частота кадрів 40–60 Гц підбирається так, щоб імпульс був точним при цілому заповненні. Сигнал серво — з GEN, мінус — спільний.","Импулс 0.5–2.5 мс; честотата на кадрите (40–60 Гц) се избира така, че импулсът да е точен при цял процент запълване. Серво сигнал от GEN, обща маса.","Impulsion de 0,5 à 2,5 ms ; la fréquence de trame (40–60 Hz) est choisie pour que l'impulsion soit exacte avec un rapport cyclique entier en %. Signal servo sur GEN, masse commune.","Impulso 0,5–2,5 ms; la frequenza di trama (40–60 Hz) è scelta in modo che l'impulso sia esatto con un duty cycle intero in %. Segnale servo da GEN, massa comune.","Pulso de 0,5–2,5 ms; la frecuencia de trama (40–60 Hz) se elige para que el pulso sea exacto con un ciclo de trabajo entero en %. Señal de servo desde GEN, masa común.","Pulsa 0.5–2.5 ms; laju frame (40–60 Hz) dipilih agar pulsa tepat dengan siklus kerja persen bulat. Sinyal servo dari GEN, ground bersama."
+Arbitrary waveform (ARB),Довільна форма (ARB),Произволна форма (ARB),Forme d'onde arbitraire (ARB),Forma d'onda arbitraria (ARB),Forma de onda arbitraria (ARB),Gelombang sembarang (ARB)
+"LTspice PWL or CSV (one column: samples, two: time and value) → the generator's ARB buffer. Needs firmware u9.","LTspice PWL або CSV (один стовпець — відліки, два — час і значення) → буфер ARB генератора. Потрібна прошивка u9.","LTspice PWL или CSV (една колона: отчети, две: време и стойност) → буфера ARB на генератора. Нужен е фърмуер u9.","LTspice PWL ou CSV (une colonne : échantillons, deux : temps et valeur) → tampon ARB du générateur. Nécessite le firmware u9.","LTspice PWL o CSV (una colonna: campioni, due: tempo e valore) → buffer ARB del generatore. Richiede il firmware u9.","LTspice PWL o CSV (una columna: muestras, dos: tiempo y valor) → búfer ARB del generador. Requiere el firmware u9.","LTspice PWL atau CSV (satu kolom: sampel, dua: waktu dan nilai) → buffer ARB generator. Perlu firmware u9."
+Choose a file,Виберіть файл,Изберете файл,Choisissez un fichier,Scegli un file,Elija un archivo,Pilih file
+Points,Точок,Точки,Points,Punti,Puntos,Titik
+frequency from the file,частота з файлу,честота от файла,fréquence du fichier,frequenza dal file,frecuencia del archivo,frekuensi dari file
+save to the meter's drive,зберегти на диск приладу,запис на диска на уреда,enregistrer sur le disque de l'appareil,salva sul disco dello strumento,guardar en el disco del equipo,simpan ke drive meter
+File…,Файл…,Файл…,Fichier…,File…,Archivo…,File…
+Upload,Завантажити,Качи,Envoyer,Carica,Cargar,Unggah
+Waveform uploaded,Форму завантажено,Формата е качена,Forme d'onde envoyée,Forma d'onda caricata,Forma de onda cargada,Gelombang terunggah
+Changes apply with “Apply”. The output is the GEN socket; amplitude peak to peak up to 3.3 V. The generator is busy during a Bode sweep.,Зміни застосовуються кнопкою «Застосувати». Вихід генератора — роз’єм GEN на приладі; амплітуда від піку до піку до 3.3 В. Під час розгортки Bode генератор зайнятий.,Промените се прилагат с „Приложи“. Изходът е гнездото GEN; амплитуда от връх до връх до 3.3 В. По време на сканиране Bode генераторът е зает.,"Les modifications s'appliquent avec « Appliquer ». La sortie est la prise GEN ; amplitude crête à crête jusqu'à 3,3 V. Le générateur est occupé pendant un balayage Bode.","Le modifiche si applicano con «Applica». L'uscita è la presa GEN; ampiezza picco-picco fino a 3,3 V. Il generatore è occupato durante uno sweep Bode.","Los cambios se aplican con «Aplicar». La salida es el conector GEN; amplitud pico a pico hasta 3,3 V. El generador está ocupado durante un barrido Bode.",Perubahan diterapkan dengan “Terapkan”. Output adalah soket GEN; amplitudo puncak ke puncak hingga 3.3 V. Generator sibuk selama sweep Bode.
+Waveform,Форма,Форма,Forme d'onde,Forma d'onda,Forma de onda,Bentuk gelombang
+Settings,Параметри,Настройки,Paramètres,Impostazioni,Ajustes,Pengaturan
+Frequency,Частота,Честота,Fréquence,Frequenza,Frecuencia,Frekuensi
+"Amplitude, Vpp","Амплітуда, Vpp","Амплитуда, Vpp","Amplitude, Vcc","Ampiezza, Vpp","Amplitud, Vpp","Amplitudo, Vpp"
+"Duty, %","Заповнення, %","Коеф. на запълване, %","Rapport cyclique, %","Duty cycle, %","Ciclo de trabajo, %","Siklus kerja, %"
+Apply,Застосувати,Приложи,Appliquer,Applica,Aplicar,Terapkan
+Output on,Вихід увімк.,Изход вкл.,Sortie activée,Uscita attiva,Salida activada,Output nyala
+Output off,Вихід вимк.,Изход изкл.,Sortie désactivée,Uscita disattiva,Salida desactivada,Output mati
+Frequency must be a number,Частота — число,Честотата трябва да е число,La fréquence doit être un nombre,La frequenza deve essere un numero,La frecuencia debe ser un número,Frekuensi harus berupa angka
+Frequency 1 Hz … 2 MHz,Частота 1 Гц … 2 МГц,Честота 1 Гц … 2 МГц,Fréquence 1 Hz … 2 MHz,Frequenza 1 Hz … 2 MHz,Frecuencia 1 Hz … 2 MHz,Frekuensi 1 Hz … 2 MHz
+Applied,Застосовано,Приложено,Appliqué,Applicato,Aplicado,Diterapkan
+Switch the meter on and plug it in — the app finds it by itself.,Увімкніть прилад і під’єднайте USB — програма знайде його сама.,Включете уреда и го свържете — приложението ще го намери само.,Allumez l'appareil et branchez-le — l'app le trouve toute seule.,Accendi lo strumento e collegalo — l'app lo trova da sola.,Encienda el equipo y conéctelo — la app lo encuentra sola.,Nyalakan meter dan colokkan — aplikasi akan menemukannya sendiri.
+Open OpenScope,Відкрити OpenScope,Отвори OpenScope,Ouvrir OpenScope,Apri OpenScope,Abrir OpenScope,Buka OpenScope
+Quit,Вийти,Изход,Quitter,Esci,Salir,Keluar
+another screen on the meter,на приладі інший екран,уредът е на друг екран,autre écran sur l'appareil,altra schermata sullo strumento,otra pantalla en el equipo,meter di layar lain
+Meter,Мультиметр,Мултицет,Multimètre,Multimetro,Multímetro,Multimeter
+Scope,Осцилограф,Осцилоскоп,Oscilloscope,Oscilloscopio,Osciloscopio,Osiloskop
+RANGE,ДІАПАЗОН,ОБХВАТ,CALIBRE,PORTATA,RANGO,RENTANG
+RESET,СКИНУТИ,НУЛИРАНЕ,RAZ,AZZERA,REINICIAR,RESET
+OUTPUT,ВИХІД,ИЗХОД,SORTIE,USCITA,SALIDA,OUTPUT
+LOG,ЗАПИС,ЗАПИС,JOURNAL,REGISTRA,REGISTRO,LOG
+"frequency: 1…2000000, 1k, 2.5M allowed","частота: 1…2000000, можна 1k, 2.5M","честота: 1…2000000, може и 1k, 2.5M","fréquence : 1…2000000, 1k, 2.5M acceptés","frequenza: 1…2000000, ammessi 1k, 2.5M","frecuencia: 1…2000000, se admiten 1k, 2.5M","frekuensi: 1…2000000, boleh 1k, 2.5M"
+Not enough readings,Замало показань,Твърде малко отчитания,Pas assez de mesures,Letture insufficienti,Lecturas insuficientes,Pembacaan kurang
+Not enough readings for the Allan deviation,Замало показань для девіації Аллана,Твърде малко отчитания за девиация на Алан,Pas assez de mesures pour la variance d'Allan,Letture insufficienti per la deviazione di Allan,Lecturas insuficientes para la desviación de Allan,Pembacaan kurang untuk deviasi Allan
+drift ,дрейф ,дрейф ,dérive ,deriva ,deriva ,drift 
+h,год,ч,h,h,h,j
+Component sorting,Сортування деталей,Сортиране на компоненти,Tri de composants,Selezione componenti,Clasificación de componentes,Penyortiran komponen
+Tolerance,Допуск,Допуск,Tolérance,Tolleranza,Tolerancia,Toleransi
+off,вимк,изкл.,off,off,off,mati
+PASS,ГОДЕН,ГОДЕН,BON,OK,OK,LULUS
+LOW,МАЛО,НИСКО,BAS,BASSO,BAJO,RENDAH
+HIGH,БАГАТО,ВИСОКО,HAUT,ALTO,ALTO,TINGGI
+"Turn REL on with a good part, then probe the others.","Увімкніть REL на еталонній деталі, потім прикладайте інші.","Включете REL с добър компонент, след това проверявайте останалите.","Activez REL avec une pièce bonne, puis testez les autres.","Attiva REL con un componente buono, poi misura gli altri.",Active REL con una pieza buena y luego mida las demás.,"Nyalakan REL dengan komponen yang baik, lalu ukur yang lain."
+Breaks: ,Обриви: ,Прекъсвания: ,Coupures : ,Interruzioni: ,Cortes: ,Putus: 
+Alarms,Пороги,Аларми,Alarmes,Allarmi,Alarmas,Alarm
+below,нижче за,под,sous,sotto,por debajo de,di bawah
+above,вище за,над,au-dessus de,sopra,por encima de,di atas
+sound,звук,звук,son,suono,sonido,suara
+notification,сповіщення,известие,notification,notifica,notificación,notifikasi
+within limits,у межах,в границите,dans les limites,entro i limiti,dentro de los límites,dalam batas
+"Prefixes: 4.9, 10k, 250m · the quantity follows the current reading.","Префікси: 4.9, 10k, 250m · величина береться з поточного показання.","Префикси: 4.9, 10k, 250m · величината следва текущото отчитане.","Préfixes : 4.9, 10k, 250m · la grandeur suit la mesure en cours.","Prefissi: 4.9, 10k, 250m · la grandezza segue la lettura attuale.","Prefijos: 4.9, 10k, 250m · la magnitud sigue a la lectura actual.","Prefiks: 4.9, 10k, 250m · besaran mengikuti pembacaan saat ini."
+Recording,Запис,Запис,Enregistrement,Registrazione,Registro,Merekam
+Stop,Стоп,Стоп,Arrêter,Stop,Detener,Berhenti
+Record,Записати,Запиши,Enregistrer,Registra,Grabar,Rekam
+points,точок,точки,points,punti,puntos,titik
+note,нотатка,бележка,note,nota,nota,catatan
+Mark,Мітка,Маркер,Repère,Segna,Marcar,Tandai
+Save CSV,Зберегти CSV,Запази CSV,Enregistrer CSV,Salva CSV,Guardar CSV,Simpan CSV
+Clear,Очистити,Изчисти,Effacer,Cancella,Borrar,Hapus
+Battery discharge test,Тест розряду батареї,Тест за разряд на батерия,Test de décharge de batterie,Test di scarica batteria,Prueba de descarga de batería,Uji pengosongan baterai
+voltage on R,напруга на R,напрежение на R,tension sur R,tensione su R,tensión en R,tegangan pada R
+current (A),струм (A),ток (A),courant (A),corrente (A),corriente (A),arus (A)
+"cut-off, V","відсічка, В","праг на изключване, В","coupure, V","soglia di stacco, V","corte, V","batas henti, V"
+Start,Почати,Старт,Démarrer,Avvia,Iniciar,Mulai
+time,час,време,temps,tempo,tiempo,waktu
+Cut-off reached,Досягнуто відсічки,Достигнат е прагът на изключване,Seuil de coupure atteint,Soglia di stacco raggiunta,Tensión de corte alcanzada,Batas henti tercapai
+RANGE LOCKED,ДІАПАЗОН ЗАФІКСОВАНО,ОБХВАТЪТ Е ФИКСИРАН,CALIBRE FIXE,PORTATA FISSA,RANGO FIJO,RENTANG TERKUNCI
+AUTO RANGE,АВТОДІАПАЗОН,АВТООБХВАТ,CALIBRE AUTO,PORTATA AUTO,RANGO AUTO,RENTANG AUTO
+%.1f rdg/s,%.1f вим./с,%.1f отч./с,%.1f mes./s,%.1f lett./s,%.1f lect./s,%.1f bacaan/s
+Function,Функція,Функция,Fonction,Funzione,Función,Fungsi
+Controls,Керування,Управление,Commandes,Comandi,Controles,Kontrol
+HOLD,ФІКСАЦІЯ,HOLD,HOLD,HOLD,HOLD,HOLD
+REL,ВІДНОСНО,REL,REL,REL,REL,REL
+Statistics,Статистика,Статистика,Statistiques,Statistiche,Estadísticas,Statistik
+reset,скинути,нулирай,réinitialiser,azzera,reiniciar,reset
+MIN,МІН,МИН,MIN,MIN,MÍN,MIN
+AVG,СЕР,СР.,MOY,MED,MED,RATA
+MAX,МАКС,МАКС,MAX,MAX,MÁX,MAKS
+Trend,Тренд,Тренд,Tendance,Andamento,Tendencia,Tren
+Histogram,Гістограма,Хистограма,Histogramme,Istogramma,Histograma,Histogram
+Allan,Аллан,Алан,Allan,Allan,Allan,Allan
+2 min,2 хв,2 мин,2 min,2 min,2 min,2 mnt
+10 min,10 хв,10 мин,10 min,10 min,10 min,10 mnt
+all,усе,всичко,tout,tutto,todo,semua
+No readings yet,Немає показань,Още няма отчитания,Aucune mesure pour l'instant,Ancora nessuna lettura,Aún no hay lecturas,Belum ada pembacaan
+auto,авто,авто,auto,auto,auto,auto
+DC volts,пост. U,пост. U,tension DC,tensione DC,tensión DC,volt DC
+AC volts,змін. U,пром. U,tension AC,tensione AC,tensión AC,volt AC
+ohms,опір,съпротивление,ohms,ohm,ohmios,ohm
+diode,діод,диод,diode,diodo,diodo,dioda
+capacitance,ємність,капацитет,capacité,capacità,capacidad,kapasitansi
+live wire,фаза,фаза,phase,fase,fase,kabel fase
+temperature,темп.,темп.,température,temperatura,temperatura,suhu
+DC mA,пост. mA,пост. mA,DC mA,DC mA,DC mA,mA DC
+AC mA,змін. mA,пром. mA,AC mA,AC mA,AC mA,mA AC
+DC 10 A,пост. 10A,пост. 10A,DC 10 A,DC 10 A,DC 10 A,10 A DC
+AC 10 A,змін. 10A,пром. 10A,AC 10 A,AC 10 A,AC 10 A,10 A AC
+Signal,Сигнал,Сигнал,Signal,Segnale,Señal,Sinyal
+Spectrum,Спектр,Спектър,Spectre,Spettro,Espectro,Spektrum
+Power,Потужність,Мощност,Puissance,Potenza,Potencia,Daya
+Decoder,Декодер,Декодер,Décodeur,Decoder,Decodificador,Dekoder
+Frames,Кадри,Кадри,Trames,Frame,Tramas,Frame
+Capture,Захопити,Заснеми,Capturer,Cattura,Capturar,Tangkap
+Reload from the meter,Оновити з приладу,Презареди от уреда,Recharger depuis l'appareil,Ricarica dallo strumento,Recargar desde el equipo,Muat ulang dari meter
+−3 dB ≈ ,−3 дБ ≈ ,−3 дБ ≈ ,−3 dB ≈ ,−3 dB ≈ ,−3 dB ≈ ,−3 dB ≈ 
+Start the sweep on the meter: hold CH1 → BODE PLOT.,Розгортку запускають на приладі: CH1 довго → ГРАФІК BODE.,Сканирането се стартира от уреда: задръжте CH1 → ГРАФИКА BODE.,Lancez le balayage sur l'appareil : CH1 long → DIAGRAMME BODE.,Avvia lo sweep sullo strumento: CH1 lungo → GRAFICO BODE.,Inicie el barrido en el equipo: CH1 largo → GRÁFICO BODE.,Mulai sweep di meter: tahan CH1 → PLOT BODE.
+Press Live or Capture,Натисніть «Наживо» або «Захопити»,Натиснете „На живо“ или „Заснеми“,Appuyez sur « En direct » ou « Capturer »,Premi «Dal vivo» o «Cattura»,Pulse «En vivo» o «Capturar»,Tekan Langsung atau Tangkap
+No Bode results,Немає результатів Bode,Няма резултати от Bode,Aucun résultat Bode,Nessun risultato Bode,Sin resultados de Bode,Tidak ada hasil Bode
+dB (+20…−60) · phase (±180°),дБ (+20…−60) · фаза (±180°),дБ (+20…−60) · фаза (±180°),dB (+20…−60) · phase (±180°),dB (+20…−60) · fase (±180°),dB (+20…−60) · fase (±180°),dB (+20…−60) · fase (±180°)
+Measurements,Вимірювання,Измервания,Mesures,Misure,Medidas,Pengukuran
+Mean,Середнє,Средно,Moyenne,Media,Media,Rata-rata
+Min,Мін,Мин,Min,Min,Mín,Min
+Max,Макс,Макс,Max,Max,Máx,Maks
+Freq,Частота,Честота,Fréq,Freq,Frec,Frek
+Duty,Заповн.,Запълване,Rapport cyclique,Duty cycle,Ciclo de trabajo,Siklus kerja
+V-I curve tracer,Характериограф V-I,Характериограф V-I,Traceur de courbes V-I,Tracciacurve V-I,Trazador de curvas V-I,Pelacak kurva V-I
+"Shunt, Ω","Шунт, Ω","Шунт, Ω","Shunt, Ω","Shunt, Ω","Shunt, Ω","Shunt, Ω"
+Start (50 Hz sine),Запустити (синус 50 Гц),Старт (синус 50 Гц),Démarrer (sinus 50 Hz),Avvia (seno 50 Hz),Iniciar (seno 50 Hz),Mulai (sinus 50 Hz)
+Kind,Тип,Вид,Type,Tipo,Tipo,Jenis
+Forward knee ,Пряме коліно ,Право коляно ,Coude direct ,Ginocchio diretto ,Codo directo ,Lutut maju 
+Reverse knee ,Зворотне коліно ,Обратно коляно ,Coude inverse ,Ginocchio inverso ,Codo inverso ,Lutut balik 
+"CH1 across the part, CH2 across the shunt to ground. The part must be unpowered!","CH1 — напруга на деталі, CH2 — на шунті до землі. Деталь знеструмлена!","CH1 върху компонента, CH2 върху шунта към маса. Компонентът трябва да е без захранване!","CH1 aux bornes du composant, CH2 aux bornes du shunt vers la masse. Le composant doit être hors tension !","CH1 ai capi del componente, CH2 ai capi dello shunt verso massa. Il componente deve essere non alimentato!","CH1 en paralelo con la pieza, CH2 en paralelo con el shunt a masa. ¡La pieza debe estar sin alimentación!","CH1 pada komponen, CH2 pada shunt ke ground. Komponen harus tanpa daya!"
+Power CH1 × CH2,Потужність CH1 × CH2,Мощност CH1 × CH2,Puissance CH1 × CH2,Potenza CH1 × CH2,Potencia CH1 × CH2,Daya CH1 × CH2
+CH1 probe,Щуп CH1,Сонда CH1,Sonde CH1,Sonda CH1,Sonda CH1,Probe CH1
+"CH2, A/V","CH2, А/В","CH2, А/В","CH2, A/V","CH2, A/V","CH2, A/V","CH2, A/V"
+Energy,Енергія,Енергия,Énergie,Energia,Energía,Energi
+Baud,Швидкість,Скорост,Débit,Baud,Baudios,Baud
+Parity,Парність,Четност,Parité,Parità,Paridad,Paritas
+Inverted,Інверсія,Инвертиран,Inversé,Invertito,Invertido,Terbalik
+Data on CH1.,Дані на CH1.,Данни на CH1.,Données sur CH1.,Dati su CH1.,Datos en CH1.,Data di CH1.
+Decode,Декодувати,Декодирай,Décoder,Decodifica,Decodificar,Dekode
+frames,кадрів,кадъра,trames,frame,tramas,frame
+Demo signal,Демо-сигнал,Демо сигнал,Signal de démo,Segnale demo,Señal de demostración,Sinyal demo
+Pass / fail mask,Маска «годен / брак»,Маска „годен / брак“,Masque bon / mauvais,Maschera passa / scarta,Máscara pasa / falla,Mask lulus / gagal
+"Tolerance, mV","Допуск, мВ","Допуск, мВ","Tolérance, mV","Tolleranza, mV","Tolerancia, mV","Toleransi, mV"
+Learn,Вчити зразок,Запомни образец,Apprendre,Apprendi,Aprender,Pelajari
+Reset,Скинути,Нулирай,Réinitialiser,Azzera,Reiniciar,Reset
+FAIL,БРАК,БРАК,ÉCHEC,SCARTO,FALLO,GAGAL
+References,Опорні сигнали,Еталонни сигнали,Références,Riferimenti,Referencias,Referensi
+Show,Показувати,Показвай,Afficher,Mostra,Mostrar,Tampilkan
+Export,Експорт,Експорт,Exporter,Esporta,Exportar,Ekspor
+Import…,Імпорт…,Импорт…,Importer…,Importa…,Importar…,Impor…
+PWL is a source for LTspice / ngspice: V1 in 0 PWL file=capture.pwl,PWL — джерело для LTspice / ngspice: V1 in 0 PWL file=capture.pwl,PWL е източник за LTspice / ngspice: V1 in 0 PWL file=capture.pwl,PWL est une source pour LTspice / ngspice : V1 in 0 PWL file=capture.pwl,PWL è una sorgente per LTspice / ngspice: V1 in 0 PWL file=capture.pwl,PWL es una fuente para LTspice / ngspice: V1 in 0 PWL file=capture.pwl,PWL adalah sumber untuk LTspice / ngspice: V1 in 0 PWL file=capture.pwl
+Model,Модель,Модел,Modèle,Modello,Modelo,Model
+Firmware,Прошивка,Фърмуер,Firmware,Firmware,Firmware,Firmware
+Port,Порт,Порт,Port,Porta,Puerto,Port
+Readings,Показання,Отчитания,Mesures,Letture,Lecturas,Pembacaan
+stream (MEAS:STREAM),потік (MEAS:STREAM),поток (MEAS:STREAM),flux (MEAS:STREAM),flusso (MEAS:STREAM),flujo (MEAS:STREAM),stream (MEAS:STREAM)
+polling,опитування,запитване,interrogation,polling,sondeo,polling
+Battery,Батарея,Батерия,Batterie,Batteria,Batería,Baterai
+ · charging, · заряджається, · зарежда се, · en charge, · in carica, · cargando, · mengisi daya
+CPU load,Завантаження CPU,Натоварване на CPU,Charge CPU,Carico CPU,Carga de CPU,Beban CPU
+peak,пік,пик,crête,picco,pico,puncak
+Render,Рендер,Рендиране,Rendu,Rendering,Renderizado,Render
+Scope frame,Кадр осцилографа,Кадър на осцилоскопа,Trame oscilloscope,Frame oscilloscopio,Trama del osciloscopio,Frame osiloskop
+Disconnect,Відключити,Прекъсни връзката,Déconnecter,Disconnetti,Desconectar,Putuskan
+Connect,Підключити,Свържи,Connecter,Connetti,Conectar,Hubungkan
+Meter not found,Прилад не знайдено,Уредът не е намерен,Appareil introuvable,Strumento non trovato,Equipo no encontrado,Meter tidak ditemukan
+Logger on the meter,Журнал на приладі,Записване на уреда,Enregistreur de l'appareil,Registratore sullo strumento,Registrador en el equipo,Logger di meter
+The meter writes the multimeter readings to LOG_nn.CSV on its drive (384 samples per file).,Прилад сам пише показання мультиметра у LOG_nn.CSV на свій диск (384 виміри на файл).,Уредът сам записва отчитанията на мултицета в LOG_nn.CSV на своя диск (384 отчитания на файл).,L'appareil écrit les mesures du multimètre dans LOG_nn.CSV sur son disque (384 échantillons par fichier).,Lo strumento scrive le letture del multimetro in LOG_nn.CSV sul suo disco (384 campioni per file).,El equipo escribe las lecturas del multímetro en LOG_nn.CSV en su disco (384 muestras por archivo).,Meter menulis pembacaan multimeter ke LOG_nn.CSV di drive-nya (384 sampel per file).
+Interval: ,Інтервал: ,Интервал: ,Intervalle : ,Intervallo: ,Intervalo: ,Interval: 
+Stop and save,Стоп і зберегти,Спри и запази,Arrêter et enregistrer,Ferma e salva,Detener y guardar,Berhenti dan simpan
+recording: %d samples every %d s,"пише: %d вим., кожні %d с",записва: %d отчитания на всеки %d с,enregistrement : %d échantillons toutes les %d s,registrazione: %d campioni ogni %d s,grabando: %d muestras cada %d s,merekam: %d sampel setiap %d s
+off · files: %d,вимкнено · файлів: %d,изкл. · файлове: %d,arrêté · fichiers : %d,spento · file: %d,apagado · archivos: %d,mati · file: %d
+Firmware update,Оновлення прошивки,Обновяване на фърмуера,Mise à jour du firmware,Aggiornamento firmware,Actualización de firmware,Pembaruan firmware
+"Pick an image (reset vector, stack, base and version are checked). The flasher scripts/flash_macos.py opens in Terminal: the meter enters update mode by itself, you approve Touch ID.","Вибір образу з перевіркою (вектор скидання, стек, адреса, версія). Прошивальник scripts/flash_macos.py відкриється в Terminal: прилад сам перейде в режим оновлення, Touch ID підтверджуєте ви.","Изберете образ (проверяват се векторът за нулиране, стекът, адресът и версията). Програмата scripts/flash_macos.py се отваря в Terminal: уредът сам влиза в режим на обновяване, вие потвърждавате с Touch ID.","Choisissez une image (vecteur de reset, pile, base et version sont vérifiés). Le programmateur scripts/flash_macos.py s'ouvre dans Terminal : l'appareil passe seul en mode mise à jour, vous validez avec Touch ID.","Scegli un'immagine (vengono verificati vettore di reset, stack, base e versione). Il programmatore scripts/flash_macos.py si apre in Terminal: lo strumento entra da solo in modalità aggiornamento, tu confermi con Touch ID.","Elija una imagen (se comprueban vector de reset, pila, base y versión). El programador scripts/flash_macos.py se abre en Terminal: el equipo entra solo en modo de actualización y usted confirma con Touch ID.","Pilih image (vektor reset, stack, alamat dasar, dan versi diperiksa). Flasher scripts/flash_macos.py terbuka di Terminal: meter masuk mode pembaruan sendiri, Anda menyetujui dengan Touch ID."
+Choose image…,Вибрати образ…,Избери образ…,Choisir une image…,Scegli immagine…,Elegir imagen…,Pilih image…
+Flash,Прошити,Запиши,Flasher,Scrivi,Grabar,Flash
+scripts/flash_macos.py not found,Не знайдено scripts/flash_macos.py,scripts/flash_macos.py не е намерен,scripts/flash_macos.py introuvable,scripts/flash_macos.py non trovato,No se encontró scripts/flash_macos.py,scripts/flash_macos.py tidak ditemukan
+The flasher opened in Terminal,Прошивальник відкрито в Terminal,Програмата за запис е отворена в Terminal,Le programmateur s'est ouvert dans Terminal,Il programmatore si è aperto in Terminal,El programador se abrió en Terminal,Flasher terbuka di Terminal
+Local HTTP API,Локальний HTTP API,Локален HTTP API,API HTTP locale,API HTTP locale,API HTTP local,API HTTP lokal
+allow control,дозволити керування,разреши управление,autoriser le contrôle,consenti il controllo,permitir el control,izinkan kontrol
+Token,Токен,Токен,Jeton,Token,Token,Token
+"127.0.0.1 only: Grafana, Home Assistant, scripts on this Mac.","Лише 127.0.0.1: Grafana, Home Assistant, скрипти на цьому Mac.","Само 127.0.0.1: Grafana, Home Assistant, скриптове на този Mac.","127.0.0.1 uniquement : Grafana, Home Assistant, scripts sur ce Mac.","Solo 127.0.0.1: Grafana, Home Assistant, script su questo Mac.","Solo 127.0.0.1: Grafana, Home Assistant, scripts en este Mac.","Hanya 127.0.0.1: Grafana, Home Assistant, skrip di Mac ini."
+SCPI server (PyVISA),SCPI-сервер (PyVISA),SCPI сървър (PyVISA),Serveur SCPI (PyVISA),Server SCPI (PyVISA),Servidor SCPI (PyVISA),Server SCPI (PyVISA)
+network access,доступ з мережі,достъп от мрежата,accès réseau,accesso dalla rete,acceso desde la red,akses jaringan
+"Only queries (with “?”) are answered, errors via SYST:ERR?. BOOTLOADER is refused.","Відповідь мають лише запити з «?», помилки — SYST:ERR?. BOOTLOADER заборонено.","Отговаря се само на заявки (с „?“), грешки — чрез SYST:ERR?. BOOTLOADER се отказва.","Seules les requêtes (avec « ? ») reçoivent une réponse, erreurs via SYST:ERR?. BOOTLOADER est refusé.","Si risponde solo alle query (con «?»), errori tramite SYST:ERR?. BOOTLOADER viene rifiutato.","Solo se responden las consultas (con «?»), errores mediante SYST:ERR?. BOOTLOADER se rechaza.","Hanya kueri (dengan “?”) yang dijawab, galat via SYST:ERR?. BOOTLOADER ditolak."
+Broker,Брокер,Брокер,Broker,Broker,Broker,Broker
+Prefix,Префікс,Префикс,Préfixe,Prefisso,Prefijo,Prefiks
+User,Логін,Потребител,Utilisateur,Utente,Usuario,Pengguna
+password,пароль,парола,mot de passe,password,contraseña,kata sandi
+Script,Сценарій,Скрипт,Script,Script,Script,Skrip
+Run,Запустити,Изпълни,Exécuter,Esegui,Ejecutar,Jalankan
+Line ,Рядок ,Ред ,Ligne ,Riga ,Línea ,Baris 
+Results,Результати,Резултати,Résultats,Risultati,Resultados,Hasil
+CSV report,Звіт CSV,CSV отчет,Rapport CSV,Report CSV,Informe CSV,Laporan CSV
+Step,Крок,Стъпка,Étape,Passo,Paso,Langkah
+Status,Стан,Състояние,État,Stato,Estado,Status
+Detail,Деталі,Подробности,Détail,Dettaglio,Detalle,Detail
+Syntax,Синтаксис,Синтаксис,Syntaxe,Sintassi,Sintaxis,Sintaks
+Language,Мова,Език,Langue,Lingua,Idioma,Bahasa
+no meter,прилад не підключено,няма уред,aucun appareil,nessuno strumento,sin instrumento,tidak ada alat

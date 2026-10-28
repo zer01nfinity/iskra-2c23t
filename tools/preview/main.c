@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
 
     for (uint8_t lang = 0; lang < LANG_COUNT; ++lang) {
         char name[64];
-        const char *suffix = lang == LANG_UK ? "uk" : "en";
+        const char *suffix = i18n_language_code(lang);
         i18n_set_language(lang);
 
         {

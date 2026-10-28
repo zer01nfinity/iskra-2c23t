@@ -61,7 +61,11 @@ enum Section: String, CaseIterable, Identifiable {
 @MainActor
 @Observable
 final class AppModel {
+    static let shared = AppModel()
+
     let session: MeterSession
+    /// Opens the main window again after it was closed (set by the window's view).
+    @ObservationIgnored var openMainWindow: (() -> Void)?
     var section: Section = .dmm {
         didSet {
             guard section != oldValue, let screen = section.deviceScreen, session.connected,
@@ -72,11 +76,9 @@ final class AppModel {
     /// History of numeric readings (newest last), for the trend and statistics.
     private(set) var samples: [MeterSample] = []
     var message: (text: String, error: Bool)?
-    var lang: Lang = currentLang {
-        didSet {
-            currentLang = lang
-            UserDefaults.standard.set(lang.rawValue, forKey: "lang")
-        }
+    var lang: String {
+        get { Localization.shared.code }
+        set { Localization.shared.code = newValue }
     }
     var demo: Bool {
         didSet {
@@ -116,7 +118,7 @@ final class AppModel {
         session.onLost = { [weak self] in self?.flash(L("Прилад відключився", "The meter disconnected"), error: true) }
         session.startWatching()
         if let sec = argValue("section").flatMap(Section.init(rawValue:)) { section = sec }
-        if let l = argValue("lang").flatMap(Lang.init(rawValue:)) { lang = l }
+        if let l = argValue("lang"), AppStrings.languages.contains(where: { $0.code == l }) { lang = l }
         Task { [weak self] in await self?.followDeviceScreen() }
     }
 

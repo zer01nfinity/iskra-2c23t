@@ -6,7 +6,7 @@ CC ?= cc
 CFLAGS := -O1 -g -Wall -Wextra -I $(ROOT)/src -DHOST_PREVIEW=1
 
 SRCS := $(BUILD)/display_host.c $(ROOT)/src/font.c $(ROOT)/src/fonts_gen.c $(ROOT)/src/theme.c \
-        $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/meter.c $(ROOT)/src/text.c stubs.c main.c
+        $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/i18n_strings.c $(ROOT)/src/meter.c $(ROOT)/src/text.c stubs.c main.c
 
 all: $(OUT)/.done
 
@@ -38,7 +38,7 @@ clean:
 
 # Full-UI renders for the manual (docs/img/*.png).
 SHOT_SRCS := $(BUILD)/display_host.c $(ROOT)/src/font.c $(ROOT)/src/fonts_gen.c $(ROOT)/src/theme.c \
-             $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/meter.c $(ROOT)/src/text.c \
+             $(ROOT)/src/ui_screens.c $(ROOT)/src/i18n.c $(ROOT)/src/i18n_strings.c $(ROOT)/src/meter.c $(ROOT)/src/text.c \
              $(ROOT)/src/dmm_log.c $(ROOT)/src/dmm_tools.c $(ROOT)/src/siggen.c $(ROOT)/src/fft.c stubs.c shots.c
 SHOT_DIR := $(ROOT)/docs/img
 
@@ -47,8 +47,15 @@ $(BUILD)/shots: $(SHOT_SRCS) $(wildcard $(ROOT)/src/ui*.c $(ROOT)/src/*.h)
 
 shots: $(BUILD)/shots
 	@mkdir -p $(SHOT_DIR)
-	./$(BUILD)/shots $(SHOT_DIR)
+	./$(BUILD)/shots $(SHOT_DIR) en,uk
 	python3 -c "import glob; from PIL import Image; [Image.open(p).resize((640, 480), Image.NEAREST).save(p[:-4]+'.png') for p in glob.glob('$(SHOT_DIR)/*.ppm')]"
 	rm -f $(SHOT_DIR)/*.ppm
 
-.PHONY: shots
+# Every language of i18n/languages.csv, for checking translations: out-all/*.png
+shots-all: $(BUILD)/shots
+	@mkdir -p out-all
+	./$(BUILD)/shots out-all
+	python3 -c "import glob; from PIL import Image; [Image.open(p).resize((640, 480), Image.NEAREST).save(p[:-4]+'.png') for p in glob.glob('out-all/*.ppm')]"
+	rm -f out-all/*.ppm
+
+.PHONY: shots shots-all

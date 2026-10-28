@@ -3,15 +3,43 @@
 // are translated here.
 import Foundation
 
-enum Lang: String, CaseIterable {
-    case uk, en
+import Observation
+
+/// The app language. Views read it through `L()`, so SwiftUI re-renders the
+/// texts that depend on it without rebuilding the window.
+@MainActor
+@Observable
+final class Localization {
+    static let shared = Localization()
+
+    var code: String {
+        didSet { UserDefaults.standard.set(code, forKey: "lang") }
+    }
+
+    private init() {
+        let saved = UserDefaults.standard.string(forKey: "lang")
+        let known = AppStrings.languages.map(\.code)
+        if let saved, known.contains(saved) {
+            code = saved
+        } else {
+            // first start: the system language when we have it, else Ukrainian
+            let system = Locale.preferredLanguages.first.map { String($0.prefix(2)) } ?? "uk"
+            code = known.contains(system) ? system : "uk"
+        }
+    }
 }
 
+/// `L(uk, en)` with two literals: Ukrainian and English come from the call,
+/// the other languages from i18n/app.csv (tools/i18n_gen.py); a missing
+/// translation falls back to English.
 @MainActor
-var currentLang: Lang = Lang(rawValue: UserDefaults.standard.string(forKey: "lang") ?? "uk") ?? .uk
-
-@MainActor
-func L(_ uk: String, _ en: String) -> String { currentLang == .uk ? uk : en }
+func L(_ uk: String, _ en: String) -> String {
+    switch Localization.shared.code {
+    case "uk": return uk
+    case "en": return en
+    case let code: return AppStrings.table[en]?[code] ?? en
+    }
+}
 
 @MainActor
 enum Keys {
@@ -34,6 +62,6 @@ enum Keys {
             "hvWarn": ("Висока напруга ≥ 30 В", "High voltage ≥ 30 V"),
         ]
         guard let v = t[key] else { return key }
-        return currentLang == .uk ? v.0 : v.1
+        return L(v.0, v.1)
     }
 }

@@ -5,9 +5,19 @@ import OpenScopeCore
 import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var statusItem: StatusItemController?
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if !flag { MainActor.assumeIsolated { statusItem?.openMain() } }
+        return true
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated {
+            statusItem = StatusItemController(model: AppModel.shared)
+        }
         // Visual check: --snapshot=<png> [--section=scope] [--demo] renders the
         // main window after a few seconds and quits.
         guard let path = argValue("snapshot") else { return }
@@ -33,7 +43,7 @@ func argValue(_ name: String) -> String? {
 @main
 struct OpenScopeApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
-    @State private var model = AppModel()
+    @State private var model = AppModel.shared
 
     var body: some Scene {
         Window("OpenScope", id: "main") {
@@ -50,18 +60,12 @@ struct OpenScopeApp: App {
                 }
             }
         }
-
-        MenuBarExtra {
-            MenuBarPanel().environment(model)
-        } label: {
-            MenuBarLabel(model: model)
-        }
-        .menuBarExtraStyle(.window)
     }
 }
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         @Bindable var model = model
@@ -92,12 +96,7 @@ struct ContentView: View {
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     ConnectionBadge(state: model.connectionState, text: model.connectionText)
-                    Picker("", selection: $model.lang) {
-                        Text("UA").tag(Lang.uk)
-                        Text("EN").tag(Lang.en)
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(width: 84)
+                    LanguageMenu()
                 }
             }
             .overlay(alignment: .bottom) {
@@ -115,7 +114,26 @@ struct ContentView: View {
             .animation(.spring(duration: 0.3), value: model.message?.text)
         }
         .tint(model.section.accent)
-        .id(model.lang)   // re-render every label when the language changes
+        .onAppear { model.openMainWindow = { [openWindow] in openWindow(id: "main") } }
+    }
+}
+
+/// Language choice: every language of i18n/languages.csv, by its own name.
+struct LanguageMenu: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        @Bindable var model = model
+        Picker(selection: $model.lang) {
+            ForEach(AppStrings.languages, id: \.code) { l in
+                Text(l.name).tag(l.code)
+            }
+        } label: {
+            Image(systemName: "globe")
+        }
+        .pickerStyle(.menu)
+        .fixedSize()
+        .help(L("Мова", "Language"))
     }
 }
 

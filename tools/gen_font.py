@@ -10,7 +10,8 @@ A per-glyph record holds the byte offset and the box position/size.
 
 Glyphs are grouped into contiguous code-point ranges so lookup is a tiny table
 walk. The character set covers ASCII, Ukrainian/Russian Cyrillic and a few
-engineering symbols (°, µ, Ω, ±, Δ, arrows).
+engineering symbols (°, µ, Ω, ±, Δ, arrows), and the Latin-1 letters of
+French, Italian and Spanish (i18n/languages.csv).
 
 Usage: python3 tools/gen_font.py [--preview out.png]
 Requires Pillow. The TTF path can be overridden with FONT_TTC=/path/PTMono.ttc.
@@ -28,10 +29,15 @@ BOLD, REGULAR = 0, 1  # face indices inside PTMono.ttc
 # Code-point ranges (inclusive). Keep them sorted.
 FULL_RANGES = [
     (0x20, 0x7E),      # ASCII
+    (0xA1, 0xA1),      # ¡
+    (0xAB, 0xAB),      # «
     (0xB0, 0xB1),      # ° ±
     (0xB5, 0xB5),      # µ
     (0xB7, 0xB7),      # ·
-    (0xD7, 0xD7),      # ×
+    (0xBB, 0xBB),      # »
+    (0xBF, 0xBF),      # ¿
+    (0xC0, 0xFF),      # Latin-1 letters: French, Italian, Spanish (× ÷ come along)
+    (0x152, 0x153),    # Œ œ
     (0x394, 0x394),    # Δ
     (0x3A9, 0x3A9),    # Ω
     (0x401, 0x401),    # Ё

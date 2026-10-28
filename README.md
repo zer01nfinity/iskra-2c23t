@@ -36,8 +36,11 @@ and firmware updates from the app.
 
 Branch `engineering-ui`, based on upstream v2026.10.1. Every screen is reworked:
 
-- **Engineering-panel look** with anti-aliased PT Mono fonts (Latin + Cyrillic, SIL OFL);
-  **English / Українська** selectable in Settings and stored in flash.
+- **Engineering-panel look** with anti-aliased PT Mono fonts (Latin-1 + Cyrillic, SIL OFL);
+  seven languages selectable in Settings and stored in flash — English, Українська, Български,
+  Français, Italiano, Español, Bahasa Indonesia. The firmware and the macOS app share one set of
+  translation tables in [`i18n/`](i18n/README.md) (CSV; `make i18n` generates the code), so adding
+  a language is a new column.
 - **Multimeter**
   - shows exactly the digits the meter chip reports (no stock-style `.0` / zero padding);
   - **CH1 locks the range** (unit and decimals fixed, `OL` beyond it), **CH2 resets** MIN/AVG/MAX;

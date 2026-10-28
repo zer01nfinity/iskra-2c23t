@@ -1,5 +1,5 @@
 PROJECT := f2c23t_hello
-VERSION ?= v2026.10.1-u10
+VERSION ?= v2026.10.1-u11
 BUILD_ROOT ?= build
 BUILD ?= $(BUILD_ROOT)
 DIST ?= dist
@@ -55,7 +55,7 @@ LDFLAGS := \
 	-Wl,--gc-sections \
 	-Wl,-Map,$(BUILD)/$(PROJECT).map
 
-SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c src/text.c src/dmm_log.c src/dmm_tools.c
+SRCS := src/startup.c src/board.c src/display.c src/font.c src/dmm.c src/settings.c src/fpga.c src/scope.c src/siggen.c src/fw_update.c src/screenshot.c src/w25q.c src/usb_msc.c src/bootloader.c src/ui.c src/ui_persist.c src/ui_keys.c src/ui_dmm.c src/ui_gen.c src/ui_scope.c src/ui_scope_ctl.c src/ui_scope_draw.c src/ui_math.c src/ui_views.c src/ui_export.c src/ui_remote.c src/main.c src/fft.c src/arb_csv.c src/fpga_bitstream_unpack.c src/inflate.c src/fonts_gen.c src/i18n.c src/i18n_strings.c src/theme.c src/ui_screens.c src/meter.c src/remote.c src/boot_entry.c src/input.c src/text.c src/dmm_log.c src/dmm_tools.c
 ifeq ($(HW_TARGET_HW40),1)
 BITSTREAM_BIN := fpga/bitstream_hw4.bin
 else
@@ -77,7 +77,7 @@ HOST_TEST_LINK := -Wl,-dead_strip
 else
 HOST_TEST_LINK := -Wl,--gc-sections -lm
 endif
-UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/meter.c src/text.c src/dmm_log.c src/dmm_tools.c
+UI_TEST_EXTRA := tests/ui_screens_stub.c src/i18n.c src/i18n_strings.c src/meter.c src/text.c src/dmm_log.c src/dmm_tools.c
 UI_SOURCES := $(wildcard src/ui.c src/ui_*.c) src/ui_internal.h tests/ui_unity.h
 HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloader-hw4 \
                   $(BUILD_ROOT)/tests/bootloader_export-old $(BUILD_ROOT)/tests/bootloader_export-hw4 \
@@ -88,15 +88,22 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-macos check manual
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-macos test-i18n check manual i18n
 
 all: $(BUILD)/$(PROJECT).bin
 
 # Everything: firmware host tests, host tools, the macOS app's core.
-check: test test-tools test-macos
+check: test-i18n test test-tools test-macos
 
 test-tools:
 	python3 -m unittest tests/test_tools.py
+
+# Translation tables (i18n/*.csv) -> firmware and app sources.
+i18n:
+	python3 tools/i18n_gen.py
+
+test-i18n:
+	python3 tools/i18n_gen.py --check
 
 test-macos:
 	cd apps/macos && swift test
@@ -220,7 +227,7 @@ $(BUILD)/linker.ld: linker.ld
 # helpers whose speed does not matter. Drivers, the scope engine (ui_scope.c,
 # ui_scope_draw.c, ui_math.c), the UI core and
 # timing-sensitive code stay at -Os.
-SIZE_OPT_UNITS := ui_screens theme i18n meter remote text dmm_log dmm_tools settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
+SIZE_OPT_UNITS := ui_screens theme i18n i18n_strings meter remote text dmm_log dmm_tools settings arb_csv bootloader screenshot inflate fpga_bitstream_unpack \
                   ui_persist ui_keys ui_views ui_export ui_remote ui_scope_ctl
 
 # -MMD -MP: rebuild objects when a header they include changes; Makefile:

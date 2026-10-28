@@ -1,5 +1,7 @@
 #pragma once
 
+#include "i18n_strings.h"
+
 #include <stdint.h>
 
 enum {
@@ -10,7 +12,7 @@ enum {
     SETTINGS_START_COUNT,
     SETTINGS_LEVEL_COUNT = 5,
     SETTINGS_SLEEP_COUNT = 4,
-    SETTINGS_LANGUAGE_COUNT = 2,
+    SETTINGS_LANGUAGE_COUNT = LANG_COUNT,   // i18n/languages.csv
     SETTINGS_SCOPE_CHANNEL_COUNT = 2,
     SETTINGS_SCOPE_RANGE_COUNT = 9,
     SETTINGS_SCOPE_TIMEBASE_DEFAULT = 4,

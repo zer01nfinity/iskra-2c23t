@@ -91,8 +91,8 @@ struct DeviceLogPanel: View {
                 .tint(log?.active == true ? Theme.red : nil)
             }
             if let log {
-                Text(log.active ? L("пише: \(log.samples) вим., кожні \(log.intervalS) с", "recording: \(log.samples) samples every \(log.intervalS) s")
-                     : L("вимкнено · файлів: \(log.files)", "off · files: \(log.files)"))
+                Text(log.active ? String(format: L("пише: %d вим., кожні %d с", "recording: %d samples every %d s"), log.samples, log.intervalS)
+                     : String(format: L("вимкнено · файлів: %d", "off · files: %d"), log.files))
                     .font(.caption.monospacedDigit())
             }
         }

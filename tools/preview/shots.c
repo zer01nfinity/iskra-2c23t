@@ -281,10 +281,14 @@ int main(int argc, char **argv) {
         out_dir = argv[1];
     }
     ui_init();
-    lang(LANG_EN);
-    scenes("en");
-    lang(LANG_UK);
-    scenes("uk");
+    // optional second argument: "en,uk" renders only those languages
+    for (uint8_t l = 0; l < LANG_COUNT; ++l) {
+        if (argc > 2 && !strstr(argv[2], i18n_language_code(l))) {
+            continue;
+        }
+        lang(l);
+        scenes(i18n_language_code(l));
+    }
     printf("shots written to %s\n", out_dir);
     return 0;
 }

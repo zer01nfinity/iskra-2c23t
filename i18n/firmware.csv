@@ -1,0 +1,215 @@
+key,section,en,uk,bg,fr,it,es,id
+MULTIMETER,modes / titles,MULTIMETER,МУЛЬТИМЕТР,МУЛТИЦЕТ,MULTIMÈTRE,MULTIMETRO,MULTÍMETRO,MULTIMETER
+OSCILLOSCOPE,modes / titles,OSCILLOSCOPE,ОСЦИЛОГРАФ,ОСЦИЛОСКОП,OSCILLOSCOPE,OSCILLOSCOPIO,OSCILOSCOPIO,OSILOSKOP
+SIGNAL_GENERATOR,modes / titles,SIGNAL GENERATOR,ГЕНЕРАТОР СИГНАЛІВ,СИГНАЛЕН ГЕНЕРАТОР,GÉNÉRATEUR DE SIGNAUX,GENERATORE SEGNALI,GENERADOR DE SEÑALES,GENERATOR SINYAL
+SETTINGS,modes / titles,SETTINGS,НАЛАШТУВАННЯ,НАСТРОЙКИ,PARAMÈTRES,IMPOSTAZIONI,AJUSTES,PENGATURAN
+MENU,modes / titles,MAIN MENU,ГОЛОВНЕ МЕНЮ,ГЛАВНО МЕНЮ,MENU PRINCIPAL,MENU PRINCIPALE,MENÚ PRINCIPAL,MENU UTAMA
+TAB_DMM,modes / titles,DMM,МУЛ,МУЛ,MUL,MUL,MUL,DMM
+TAB_SCOPE,modes / titles,OSC,ОСЦ,ОСЦ,OSC,OSC,OSC,OSK
+TAB_GEN,modes / titles,GEN,ГЕН,ГЕН,GÉN,GEN,GEN,GEN
+DMM_AUTO,multimeter modes (long),AUTO DETECT,АВТОВИБІР,АВТОИЗБОР,AUTOMATIQUE,AUTOMATICO,AUTOMÁTICO,OTOMATIS
+DMM_DCV,multimeter modes (long),DC VOLTAGE,НАПРУГА DC,НАПРЕЖ. DC,TENSION DC,TENSIONE DC,TENSIÓN DC,TEGANGAN DC
+DMM_ACV,multimeter modes (long),AC VOLTAGE,НАПРУГА AC,НАПРЕЖ. AC,TENSION AC,TENSIONE AC,TENSIÓN AC,TEGANGAN AC
+DMM_RES,multimeter modes (long),RESISTANCE,ОПІР,СЪПРОТИВЛ.,RÉSISTANCE,RESISTENZA,RESISTENCIA,HAMBATAN
+DMM_DIODE,multimeter modes (long),DIODE,ДІОД,ДИОД,DIODE,DIODO,DIODO,DIODA
+DMM_CAP,multimeter modes (long),CAPACITANCE,ЄМНІСТЬ,КАПАЦИТЕТ,CAPACITÉ,CAPACITÀ,CAPACIDAD,KAPASITANSI
+DMM_LIVE,multimeter modes (long),LIVE WIRE,ПОШУК ФАЗИ,ФАЗОТЪРСАЧ,TEST PHASE,CERCA FASE,BUSCAR FASE,CARI FASE
+DMM_CONT,multimeter modes (long),CONTINUITY,ПРОДЗВОНКА,ПРОЗВЪНЯВ.,CONTINUITÉ,CONTINUITÀ,CONTINUIDAD,KONTINUITAS
+DMM_TEMP,multimeter modes (long),TEMPERATURE,ТЕМПЕРАТУРА,ТЕМПЕРАТУРА,TEMPÉRATURE,TEMPERATURA,TEMPERATURA,SUHU
+DMM_AC_HI,multimeter modes (long),AC CURRENT 10A,СТРУМ AC 10A,ТОК AC 10A,COURANT AC 10A,CORRENTE AC 10A,CORR. AC 10A,ARUS AC 10A
+DMM_DC_HI,multimeter modes (long),DC CURRENT 10A,СТРУМ DC 10A,ТОК DC 10A,COURANT DC 10A,CORRENTE DC 10A,CORR. DC 10A,ARUS DC 10A
+DMM_AC_LO,multimeter modes (long),AC CURRENT mA,СТРУМ AC mA,ТОК AC mA,COURANT AC mA,CORRENTE AC mA,CORRIENTE AC mA,ARUS AC mA
+DMM_DC_LO,multimeter modes (long),DC CURRENT mA,СТРУМ DC mA,ТОК DC mA,COURANT DC mA,CORRENTE DC mA,CORRIENTE DC mA,ARUS DC mA
+DMM_S_AUTO,"multimeter modes (short, for chips)",AUTO,АВТО,АВТО,AUTO,AUTO,AUTO,AUTO
+DMM_S_DCV,"multimeter modes (short, for chips)",DCV,DCV,DCV,DCV,DCV,DCV,DCV
+DMM_S_ACV,"multimeter modes (short, for chips)",ACV,ACV,ACV,ACV,ACV,ACV,ACV
+DMM_S_RES,"multimeter modes (short, for chips)",RES,ОПІР,СЪПР,RÉS,RES,RES,RES
+DMM_S_DIODE,"multimeter modes (short, for chips)",DIODE,ДІОД,ДИОД,DIODE,DIODO,DIODO,DIODA
+DMM_S_CAP,"multimeter modes (short, for chips)",CAP,ЄМН,КАП,CAP,CAP,CAP,KAP
+DMM_S_LIVE,"multimeter modes (short, for chips)",LIVE,ФАЗА,ФАЗА,PHASE,FASE,FASE,FASE
+DMM_S_CONT,"multimeter modes (short, for chips)",CONT,ПРОДЗ,ПРОЗВ,CONT,CONT,CONT,KONT
+DMM_S_TEMP,"multimeter modes (short, for chips)",TEMP,ТЕМП,ТЕМП,TEMP,TEMP,TEMP,SUHU
+DMM_S_AC_HI,"multimeter modes (short, for chips)",AC 10A,AC 10A,AC 10A,AC 10A,AC 10A,AC 10A,AC 10A
+DMM_S_DC_HI,"multimeter modes (short, for chips)",DC 10A,DC 10A,DC 10A,DC 10A,DC 10A,DC 10A,DC 10A
+DMM_S_AC_LO,"multimeter modes (short, for chips)",AC mA,AC mA,AC mA,AC mA,AC mA,AC mA,AC mA
+DMM_S_DC_LO,"multimeter modes (short, for chips)",DC mA,DC mA,DC mA,DC mA,DC mA,DC mA,DC mA
+DMM_CHIP_VOHM,multimeter chips / status,V / Ω,V / Ω,V / Ω,V / Ω,V / Ω,V / Ω,V / Ω
+DMM_CHIP_TEST,multimeter chips / status,TEST,ТЕСТ,ТЕСТ,TEST,TEST,PRUEBA,UJI
+DMM_CHIP_SENSE,multimeter chips / status,SENSE,ДАТЧИК,СЕНЗОР,CAPTEUR,SENSORE,SENSOR,SENSOR
+DMM_CHIP_CURRENT,multimeter chips / status,CURRENT,СТРУМ,ТОК,COURANT,CORRENTE,CORRIENTE,ARUS
+DMM_GROUP_VOHM,multimeter chips / status,DCV ACV Ω,DCV ACV Ω,DCV ACV Ω,DCV ACV Ω,DCV ACV Ω,DCV ACV Ω,DCV ACV Ω
+DMM_GROUP_TEST,multimeter chips / status,DIODE CAP,ДІОД ЄМН,ДИОД КАП,DIODE CAP,DIODO CAP,DIODO CAP,DIODA KAP
+DMM_GROUP_SENSE,multimeter chips / status,LIVE TEMP,ФАЗА ТЕМП,ФАЗА ТЕМП,PHASE TEMP,FASE TEMP,FASE TEMP,FASE SUHU
+DMM_GROUP_CURRENT_1,multimeter chips / status,10A  mA,10A  mA,10A  mA,10A  mA,10A  mA,10A  mA,10A  mA
+DMM_GROUP_CURRENT_2,multimeter chips / status,DC  AC,DC  AC,DC  AC,DC  AC,DC  AC,DC  AC,DC  AC
+HOLD,multimeter chips / status,HOLD,ФІКСАЦІЯ,HOLD,HOLD,HOLD,HOLD,HOLD
+REL,multimeter chips / status,REL,ВІДНОСНО,REL,REL,REL,REL,REL
+AUTO_RANGE,multimeter chips / status,AUTO RANGE,АВТОДІАПАЗОН,АВТООБХВАТ,CALIBRE AUTO,PORTATA AUTO,RANGO AUTO,RENTANG AUTO
+MANUAL_RANGE,multimeter chips / status,MANUAL RANGE,РУЧНИЙ ДІАПАЗОН,РЪЧЕН ОБХВАТ,CALIBRE MANUEL,PORTATA MANUALE,RANGO MANUAL,RENTANG MANUAL
+ALERT_LIVE_WIRE,multimeter chips / status,LIVE WIRE,ФАЗА!,ФАЗА!,PHASE!,FASE!,¡FASE!,KABEL FASE
+ALERT_DANGER_V,multimeter chips / status,DANGER: HIGH VOLTAGE,НЕБЕЗПЕКА: ВИСОКА НАПРУГА,ОПАСНО: ВИСОКО НАПРЕЖЕНИЕ,DANGER: HAUTE TENSION,PERICOLO: ALTA TENSIONE,PELIGRO: ALTA TENSIÓN,BAHAYA: TEGANGAN TINGGI
+ALERT_HIGH_V,multimeter chips / status,HIGH VOLTAGE,ВИСОКА НАПРУГА,ВИСОКО НАПРЕЖ.,HAUTE TENSION,ALTA TENSIONE,ALTA TENSIÓN,TEGANGAN TINGGI
+ALERT_USE_HI_JACK,multimeter chips / status,USE 10A JACK,ГНІЗДО 10A,ГНЕЗДО 10A,BORNE 10A,BOCCOLA 10A,BORNE 10A,KE JACK 10A
+ALERT_USE_LO_JACK,multimeter chips / status,USE mA JACK,ГНІЗДО mA,ГНЕЗДО mA,BORNE mA,BOCCOLA mA,BORNE mA,KE JACK mA
+STAT_MIN,multimeter chips / status,MIN,МІН,МИН,MIN,MIN,MIN,MIN
+STAT_AVG,multimeter chips / status,AVG,СЕР,СР.,MOY,MED,MED,RATA
+STAT_MAX,multimeter chips / status,MAX,МАКС,МАКС,MAX,MAX,MAX,MAKS
+REF,multimeter chips / status,REF,ОПОРА,РЕФ,RÉF,RIF,REF,REF
+OPEN,multimeter chips / status,OPEN,ОБРИВ,ПРЕКЪС.,OUVERT,APERTO,ABIERTO,PUTUS
+LIVE,multimeter chips / status,LIVE,ФАЗА,ФАЗА,PHASE,FASE,FASE,FASE
+RANGE_LOCKED,multimeter chips / status,RANGE LOCK,ФІКС. ДІАПАЗОН,ФИКС. ОБХВАТ,CALIBRE FIXE,PORT. FISSA,RANGO FIJO,KUNCI RENTANG
+CONTINUITY,multimeter chips / status,CONTINUITY,КОНТАКТ,КОНТАКТ,CONTINUITÉ,CONTINUITÀ,CONTINUIDAD,TERHUBUNG
+DIODE_SHORT,multimeter chips / status,SHORT,КОРОТКЕ,КЪСО,C.CIRCUIT,CORTO,CORTO,KORSLET
+DIODE_SCHOTTKY,multimeter chips / status,SCHOTTKY / GERMANIUM,ШОТТКІ / ГЕРМАНІЙ,ШОТКИ / ГЕРМАНИЙ,SCHOTTKY / GERMANIUM,SCHOTTKY / GERMANIO,SCHOTTKY / GERMANIO,SCHOTTKY / GERMANIUM
+DIODE_SILICON,multimeter chips / status,SILICON JUNCTION,КРЕМНІЄВИЙ ПЕРЕХІД,СИЛИЦИЕВ ПРЕХОД,JONCTION SILICIUM,GIUNZIONE SILICIO,UNIÓN DE SILICIO,SAMBUNGAN SILIKON
+DIODE_DOUBLE,multimeter chips / status,TWO JUNCTIONS,ДВА ПЕРЕХОДИ,ДВА ПРЕХОДА,DEUX JONCTIONS,DUE GIUNZIONI,DOS UNIONES,DUA SAMBUNGAN
+DIODE_LED,multimeter chips / status,LED,СВІТЛОДІОД,СВЕТОДИОД,LED,LED,LED,LED
+DIODE_HIGH,multimeter chips / status,HIGH Vf / ZENER,ВИСОКА Vf / СТАБІЛІТРОН,ВИСОКО Vf / ЦЕНЕР,Vf ÉLEVÉE / ZENER,Vf ALTA / ZENER,Vf ALTA / ZENER,Vf TINGGI / ZENER
+KEY_RANGE,multimeter chips / status,CH1 LOCK,CH1 ФІКС,CH1 ФИКС,CH1 BLOQ,CH1 BLOCCA,CH1 FIJAR,CH1 KUNCI
+KEY_RESET,multimeter chips / status,CH2 RESET,CH2 СКИД,CH2 НУЛА,CH2 RAZ,CH2 AZZERA,CH2 BORRAR,CH2 RESET
+GEN_WAVE,generator,WAVE,ФОРМА,ФОРМА,FORME,FORMA,FORMA,BENTUK
+GEN_FREQ,generator,FREQ,ЧАСТОТА,ЧЕСТОТА,FRÉQ,FREQ,FREC,FREK
+GEN_DUTY,generator,DUTY,ЗАПОВН.,ЗАПЪЛВ.,RAP.CYCL.,DUTY,CICLO,S.KERJA
+GEN_AMP,generator,AMPL,АМПЛ.,АМПЛ.,AMPL,AMPL,AMPL,AMPL
+GEN_OUTPUT,generator,OUTPUT,ВИХІД,ИЗХОД,SORTIE,USCITA,SALIDA,OUTPUT
+ON,generator,ON,УВІМК,ВКЛ,ON,ON,ON,NYALA
+OFF,generator,OFF,ВИМК,ИЗКЛ,OFF,OFF,OFF,MATI
+GEN_NO_FILE,generator,NO FILE,НЕМА ФАЙЛУ,НЯМА ФАЙЛ,AUCUN FICHIER,NESSUN FILE,SIN ARCHIVO,TANPA FILE
+GEN_POINTS,generator,pts,тчк,тчк,pts,pt,pts,ttk
+GEN_SWEEP_TITLE,generator,SWEEP & MODULATION,СВІП І МОДУЛЯЦІЯ,SWEEP И МОДУЛАЦИЯ,BALAYAGE & MODULATION,SWEEP E MODULAZIONE,BARRIDO Y MODULACIÓN,SWEEP & MODULASI
+GEN_SWEEP_MODE,generator,SWEEP MODE,РЕЖИМ СВІПУ,РЕЖИМ SWEEP,MODE BALAYAGE,MODO SWEEP,MODO BARRIDO,MODE SWEEP
+GEN_SWEEP_TIME,generator,SWEEP TIME,ЧАС СВІПУ,ВРЕМЕ SWEEP,DURÉE BALAY.,TEMPO SWEEP,T. BARRIDO,WAKTU SWEEP
+GEN_START_FREQ,generator,START FREQ,ПОЧ. ЧАСТОТА,НАЧ. ЧЕСТОТА,FRÉQ. DÉBUT,FREQ. INIZIO,FREC. INICIO,FREK AWAL
+GEN_STOP_FREQ,generator,STOP FREQ,КІН. ЧАСТОТА,КР. ЧЕСТОТА,FRÉQ. FIN,FREQ. FINE,FREC. FIN,FREK AKHIR
+GEN_FM_MODE,generator,FM MODE,РЕЖИМ FM,РЕЖИМ FM,MODE FM,MODO FM,MODO FM,MODE FM
+GEN_FM_WAVE,generator,FM WAVE,ФОРМА FM,ФОРМА FM,FORME FM,FORMA FM,FORMA FM,BENTUK FM
+GEN_FM_FREQ,generator,FM FREQ,ЧАСТОТА FM,ЧЕСТОТА FM,FRÉQ. FM,FREQ. FM,FREC. FM,FREK FM
+GEN_LINEAR,generator,LINEAR,ЛІНІЙНИЙ,ЛИНЕЕН,LINÉAIRE,LINEARE,LINEAL,LINEAR
+GEN_LOG,generator,LOG,ЛОГАРИФМ,ЛОГАРИТМ,LOG,LOG,LOG,LOG
+GEN_SINE,generator,SINE,СИНУС,СИНУС,SINUS,SENO,SENO,SINUS
+GEN_TRIANGLE,generator,TRIANGLE,ТРИКУТНИК,ТРИЪГЪЛНИК,TRIANGLE,TRIANGOLO,TRIÁNGULO,SEGITIGA
+GEN_SQUARE,generator,SQUARE,МЕАНДР,МЕАНДЪР,CARRÉ,QUADRA,CUADRADA,KOTAK
+GEN_HINT_CLOSE,generator,OK: edit   CH1 hold: close,OK: правка   CH1 довго: вихід,OK: смяна   CH1 дълго: изход,OK: modifier   CH1 long: fermer,OK: modifica   CH1 lungo: chiudi,OK: editar   CH1 largo: cerrar,OK: ubah   CH1 tahan: tutup
+WAVE_SINE,waveform names (long),SINE,СИНУС,СИНУС,SINUS,SENO,SENO,SINUS
+WAVE_RECT,waveform names (long),SQUARE,МЕАНДР,МЕАНДЪР,CARRÉ,QUADRA,CUADRADA,KOTAK
+WAVE_SAW,waveform names (long),SAWTOOTH,ПИЛКА,ТРИОН,DENT SCIE,DENTE SEGA,SIERRA,GERGAJI
+WAVE_HALF,waveform names (long),HALF WAVE,ПІВХВИЛЯ,ПОЛУВЪЛНА,DEMI-ONDE,SEMIONDA,MEDIA ONDA,GEL. 1/2
+WAVE_FULL,waveform names (long),FULL WAVE,ПОВНА ХВИЛЯ,ПЪЛНА ВЪЛНА,PLEINE ONDE,ONDA INTERA,ONDA COMPLETA,GEL. PENUH
+WAVE_PSTEP,waveform names (long),STEP UP,СХОДИНКА ↑,СТЪПАЛО ↑,ESCALIER ↑,GRADINO ↑,ESCALÓN ↑,TANGGA ↑
+WAVE_RSTEP,waveform names (long),STEP DOWN,СХОДИНКА ↓,СТЪПАЛО ↓,ESCALIER ↓,GRADINO ↓,ESCALÓN ↓,TANGGA ↓
+WAVE_EXP_UP,waveform names (long),EXP RISE,ЕКСП. ЗРОСТ,ЕКСП. РЪСТ,EXP MONTÉE,EXP SALITA,EXP SUBIDA,EKSP NAIK
+WAVE_EXP_DN,waveform names (long),EXP FALL,ЕКСП. СПАД,ЕКСП. СПАД,EXP DESCENTE,EXP DISCESA,EXP BAJADA,EKSP TURUN
+WAVE_DC,waveform names (long),DC LEVEL,ПОСТІЙНИЙ,ПОСТОЯННО,NIVEAU DC,LIVELLO DC,NIVEL DC,LEVEL DC
+WAVE_MULTI,waveform names (long),MULTI AUDIO,МУЛЬТИ АУДІО,МУЛТИ АУДИО,MULTI AUDIO,MULTI AUDIO,MULTI AUDIO,MULTI AUDIO
+WAVE_SINK,waveform names (long),SINK PULSE,ІМПУЛЬС,ИМПУЛС,IMPULSION,IMPULSO,PULSO,PULSA SINK
+WAVE_LORENTZ,waveform names (long),LORENTZ,ЛОРЕНЦ,ЛОРЕНЦ,LORENTZ,LORENTZ,LORENTZ,LORENTZ
+WAVE_TRIANGLE,waveform names (long),TRIANGLE,ТРИКУТНИК,ТРИЪГЪЛНИК,TRIANGLE,TRIANGOLO,TRIÁNGULO,SEGITIGA
+WAVE_NOISE,waveform names (long),NOISE,ШУМ,ШУМ,BRUIT,RUMORE,RUIDO,DERAU
+WAVE_ARB,waveform names (long),ARBITRARY,ДОВІЛЬНА,ПРОИЗВОЛНА,ARBITRAIRE,ARBITRARIA,ARBITRARIA,SEMBARANG
+SET_BEEP,settings,BEEP,ЗВУК,ЗВУК,SON,SUONO,SONIDO,BUNYI
+SET_DISPLAY,settings,BRIGHTNESS,ЯСКРАВІСТЬ,ЯРКОСТ,LUMINOSITÉ,LUMINOSITÀ,BRILLO,KECERAHAN
+SET_START,settings,START SCREEN,СТАРТ,НАЧ. ЕКРАН,ÉCRAN INITIAL,SCHERMO AVVIO,PANT. INICIO,LAYAR AWAL
+SET_SLEEP,settings,AUTO SLEEP,АВТОСОН,АВТОСЪН,VEILLE AUTO,STANDBY AUTO,REPOSO AUTO,AUTO TIDUR
+SET_LANGUAGE,settings,LANGUAGE,МОВА,ЕЗИК,LANGUE,LINGUA,IDIOMA,BAHASA
+SET_BOOTLOADER,settings,BOOTLOADER,ЗАВАНТАЖУВАЧ,ЗАРЕЖДАЧ,BOOTLOADER,BOOTLOADER,BOOTLOADER,BOOTLOADER
+SET_INFO,settings,FIRMWARE,ПРОШИВКА,ФЪРМУЕР,FIRMWARE,FIRMWARE,FIRMWARE,FIRMWARE
+BOOT_EXPORT_ACTION,settings,EXPORT,ЕКСПОРТ,ЕКСПОРТ,EXPORTER,ESPORTA,EXPORTAR,EKSPOR
+BOOT_EXPORT_TITLE,settings,BOOTLOADER EXPORT,ЕКСПОРТ ЗАВАНТАЖУВАЧА,ЕКСПОРТ НА ЗАРЕЖДАЧА,EXPORT DU BOOTLOADER,ESPORTA BOOTLOADER,EXPORTAR BOOTLOADER,EKSPOR BOOTLOADER
+BOOT_EJECT_FIRST,settings,EJECT THE USB DRIVE FIRST,СПОЧАТКУ ВІД'ЄДНАЙТЕ USB-ДИСК,ПЪРВО ИЗВАДЕТЕ USB ДИСКА,ÉJECTEZ D'ABORD LE DISQUE USB,PRIMA ESPELLI IL DISCO USB,EXPULSE PRIMERO LA UNIDAD USB,KELUARKAN DRIVE USB DULU
+BOOT_REPLACES,settings,REPLACES AN EXISTING BACKUP,СТАРА КОПІЯ БУДЕ ЗАМІНЕНА,ЗАМЕНЯ СЪЩЕСТВУВАЩО КОПИЕ,REMPLACE LA COPIE EXISTANTE,SOVRASCRIVE LA COPIA ESISTENTE,REEMPLAZA LA COPIA EXISTENTE,MENIMPA CADANGAN YANG ADA
+BOOT_CONFIRM_KEYS,settings,OK: EXPORT   MENU: CANCEL,OK: ЕКСПОРТ  MENU: СКАСУВАТИ,OK: ЕКСПОРТ   MENU: ОТКАЗ,OK: EXPORTER   MENU: ANNULER,OK: ESPORTA   MENU: ANNULLA,OK: EXPORTAR   MENU: CANCELAR,OK: EKSPOR   MENU: BATAL
+BOOT_READING,settings,READING AND VERIFYING,ЧИТАННЯ І ПЕРЕВІРКА,ЧЕТЕНЕ И ПРОВЕРКА,LECTURE ET VÉRIFICATION,LETTURA E VERIFICA,LECTURA Y VERIFICACIÓN,BACA DAN VERIFIKASI
+BOOT_OK,settings,SAVED AND VERIFIED,ЗБЕРЕЖЕНО І ПЕРЕВІРЕНО,ЗАПИСАНО И ПРОВЕРЕНО,ENREGISTRÉ ET VÉRIFIÉ,SALVATO E VERIFICATO,GUARDADO Y VERIFICADO,TERSIMPAN & TERVERIFIKASI
+BOOT_BUSY,settings,STORAGE BUSY - RETRY,ДИСК ЗАЙНЯТИЙ - ПОВТОРІТЬ,ДИСК ЗАЕТ - ПОВТОРЕТЕ,DISQUE OCCUPÉ - RÉESSAYEZ,DISCO OCCUPATO - RIPROVA,DISCO OCUPADO - REINTENTE,MEMORI SIBUK - ULANGI
+BOOT_PROTECTED,settings,BOOTLOADER READ PROTECTED,ЗАВАНТАЖУВАЧ ЗАХИЩЕНИЙ,ЗАРЕЖДАЧЪТ Е ЗАЩИТЕН,LECTURE BOOTLOADER PROTÉGÉE,LETTURA BOOTLOADER PROTETTA,LECTURA BOOTLOADER PROTEGIDA,BOOTLOADER DIPROTEKSI
+BOOT_INVALID,settings,INVALID BOOTLOADER VECTORS,НЕКОРЕКТНІ ВЕКТОРИ,НЕВАЛИДНИ ВЕКТОРИ,VECTEURS BOOTLOADER INVALIDES,VETTORI BOOTLOADER NON VALIDI,VECTORES BOOTLOADER NO VÁLIDOS,VEKTOR BOOTLOADER INVALID
+BOOT_STORAGE_ERROR,settings,STORAGE WRITE ERROR,ПОМИЛКА ЗАПИСУ,ГРЕШКА ПРИ ЗАПИС,ERREUR D'ÉCRITURE,ERRORE DI SCRITTURA,ERROR DE ESCRITURA,GAGAL TULIS MEMORI
+BOOT_NO_SPACE,settings,NOT ENOUGH FREE SPACE,НЕДОСТАТНЬО МІСЦЯ,НЯМА ДОСТАТЪЧНО МЯСТО,ESPACE INSUFFISANT,SPAZIO INSUFFICIENTE,ESPACIO INSUFICIENTE,RUANG KOSONG KURANG
+BOOT_VERIFY_ERROR,settings,BACKUP VERIFY ERROR,ПОМИЛКА ПЕРЕВІРКИ КОПІЇ,ГРЕШКА ПРИ ПРОВЕРКА,ERREUR VÉRIFICATION COPIE,ERRORE VERIFICA COPIA,ERROR AL VERIFICAR COPIA,VERIFIKASI GAGAL
+LEVEL_OFF,settings,OFF,ВИМК,ИЗКЛ,OFF,OFF,OFF,MATI
+LEVEL_LOW,settings,LOW,ТИХО,ТИХО,FAIBLE,BASSO,BAJO,PELAN
+LEVEL_MEDIUM,settings,MEDIUM,СЕРЕДНЬО,СРЕДНО,MOYEN,MEDIO,MEDIO,SEDANG
+LEVEL_HIGH,settings,HIGH,ГУЧНО,СИЛНО,FORT,ALTO,ALTO,KERAS
+LEVEL_MAX,settings,MAX,МАКС,МАКС,MAX,MAX,MÁX,MAKS
+BRIGHT_DIM,settings,DIM,ТЬМЯНО,СЛАБА,TAMISÉE,FIOCA,TENUE,REDUP
+BRIGHT_LOW,settings,LOW,НИЗЬКА,НИСКА,FAIBLE,BASSA,BAJO,RENDAH
+BRIGHT_MEDIUM,settings,MEDIUM,СЕРЕДНЯ,СРЕДНА,MOYENNE,MEDIA,MEDIO,SEDANG
+BRIGHT_HIGH,settings,HIGH,ВИСОКА,ВИСОКА,ÉLEVÉE,ALTA,ALTO,TINGGI
+BRIGHT_BRIGHT,settings,FULL,ПОВНА,ПЪЛНА,PLEINE,MASSIMA,MÁXIMO,PENUH
+START_MENU,settings,MENU,МЕНЮ,МЕНЮ,MENU,MENU,MENÚ,MENU
+START_DMM,settings,MULTIMETER,МУЛЬТИМЕТР,МУЛТИЦЕТ,MULTIMÈTRE,MULTIMETRO,MULTÍMETRO,MULTIMETER
+START_SCOPE,settings,SCOPE,ОСЦИЛОГРАФ,ОСЦИЛОСКОП,OSCILLOSCOPE,OSCILLOSCOPIO,OSCILOSCOPIO,OSILOSKOP
+START_GEN,settings,GENERATOR,ГЕНЕРАТОР,ГЕНЕРАТОР,GÉNÉRATEUR,GENERATORE,GENERADOR,GENERATOR
+SLEEP_OFF,settings,OFF,ВИМК,ИЗКЛ,JAMAIS,MAI,NUNCA,MATI
+SLEEP_10,settings,10 MIN,10 ХВ,10 МИН,10 MIN,10 MIN,10 MIN,10 MNT
+SLEEP_20,settings,20 MIN,20 ХВ,20 МИН,20 MIN,20 MIN,20 MIN,20 MNT
+SLEEP_30,settings,30 MIN,30 ХВ,30 МИН,30 MIN,30 MIN,30 MIN,30 MNT
+HINT_SETTINGS,settings,▲▼ select   ◄► change   MENU back,▲▼ вибір   ◄► змінити   MENU назад,▲▼ избор   ◄► промяна   MENU назад,▲▼ choisir   ◄► modifier   MENU retour,▲▼ scegli   ◄► cambia   MENU indietro,▲▼ elegir   ◄► cambiar   MENU volver,▲▼ pilih   ◄► ubah   MENU kembali
+FW_UPDATE,overlays,FIRMWARE UPDATE,ОНОВЛЕННЯ ПРОШИВКИ,ОБНОВЯВАНЕ НА ФЪРМУЕР,MISE À JOUR FIRMWARE,AGGIORNAMENTO FIRMWARE,ACTUALIZAR FIRMWARE,PEMBARUAN FIRMWARE
+FW_RECEIVING,overlays,RECEIVING,ОТРИМАННЯ ФАЙЛУ,ПРИЕМАНЕ,RÉCEPTION,RICEZIONE,RECIBIENDO,MENERIMA
+FW_READY,overlays,READY TO FLASH,ГОТОВО ДО ЗАПИСУ,ГОТОВО ЗА ЗАПИС,PRÊT À FLASHER,PRONTO A SCRIVERE,LISTO PARA GRABAR,SIAP DI-FLASH
+FW_FLASHING,overlays,FLASHING,ЗАПИС У ПАМ'ЯТЬ,ЗАПИСВАНЕ,ÉCRITURE FLASH,SCRITTURA FLASH,GRABANDO,MENULIS FLASH
+FW_NOT_FIRMWARE,overlays,NOT A FIRMWARE FILE,ЦЕ НЕ ФАЙЛ ПРОШИВКИ,ТОВА НЕ Е ФЪРМУЕР,PAS UN FICHIER FIRMWARE,NON È UN FILE FIRMWARE,NO ES UN FIRMWARE,BUKAN FILE FIRMWARE
+FW_TOO_LARGE,overlays,FILE TOO LARGE,ФАЙЛ ЗАВЕЛИКИЙ,ТВЪРДЕ ГОЛЯМ ФАЙЛ,FICHIER TROP GROS,FILE TROPPO GRANDE,ARCHIVO MUY GRANDE,FILE TERLALU BESAR
+FW_ERROR,overlays,UPDATE ERROR,ПОМИЛКА ОНОВЛЕННЯ,ГРЕШКА ПРИ ОБНОВЯВАНЕ,ERREUR DE MISE À JOUR,ERRORE AGGIORNAMENTO,ERROR DE ACTUALIZACIÓN,GAGAL MEMPERBARUI
+SCREENSHOT,overlays,SCREENSHOT,ЗНІМОК ЕКРАНА,ЕКРАННА СНИМКА,CAPTURE D'ÉCRAN,CATTURA SCHERMO,CAPTURA PANTALLA,TANGKAPAN LAYAR
+SS_SAVING,overlays,SAVING TO USB,ЗБЕРЕЖЕННЯ НА USB,ЗАПИСВАНЕ НА USB,SAUVEGARDE SUR USB,SALVATAGGIO SU USB,GUARDANDO EN USB,MENYIMPAN KE USB
+SS_SAVED,overlays,SAVED TO USB,ЗБЕРЕЖЕНО НА USB,ЗАПИСАНО НА USB,ENREGISTRÉ SUR USB,SALVATO SU USB,GUARDADO EN USB,TERSIMPAN DI USB
+SS_ERROR,overlays,SAVE ERROR,ПОМИЛКА ЗБЕРЕЖЕННЯ,ГРЕШКА ПРИ ЗАПИС,ERREUR DE SAUVEGARDE,ERRORE DI SALVATAGGIO,ERROR AL GUARDAR,GAGAL MENYIMPAN
+DATA_LOG,overlays,DATA LOG,ЖУРНАЛ ВИМІРІВ,ЗАПИС НА ДАННИ,JOURNAL DE MESURES,REGISTRO DATI,REGISTRO DE DATOS,LOG DATA
+LOG_RECORDING,overlays,RECORDING,ЙДЕ ЗАПИС,ЗАПИСВАНЕ,ACQUISITION,ACQUISIZIONE,REGISTRANDO,MEREKAM
+MM_TITLE,"oscilloscope: MATH / Bode menu, calibration",MATH / BODE MENU,МАТЕМАТИКА І BODE,МАТЕМАТИКА И BODE,MENU MATHS / BODE,MENU MATH / BODE,MENÚ MAT. / BODE,MENU MATH / BODE
+MM_PLOT,"oscilloscope: MATH / Bode menu, calibration",PLOT MODE:,ГРАФІК:,ГРАФИКА:,GRAPHIQUE:,GRAFICO:,GRÁFICO:,MODE PLOT:
+MM_FFT_WINDOW,"oscilloscope: MATH / Bode menu, calibration",FFT WINDOW:,ВІКНО FFT:,ПРОЗ. FFT:,FENÊTRE FFT:,FINESTRA FFT:,VENTANA FFT:,JENDELA FFT:
+MM_FFT_DISPLAY,"oscilloscope: MATH / Bode menu, calibration",FFT DISPLAY:,ВИГЛЯД FFT:,ИЗГЛЕД FFT:,AFFICHAGE FFT:,VISTA FFT:,VISTA FFT:,TAMPILAN FFT:
+MM_MATH,"oscilloscope: MATH / Bode menu, calibration",MATH MODE:,МАТЕМАТИКА:,МАТЕМАТИКА:,MODE MATHS:,MODO MATH:,MATEMÁTICAS:,MODE MATH:
+MM_OP,"oscilloscope: MATH / Bode menu, calibration",MATH OP:,ОПЕРАЦІЯ:,ОПЕРАЦИЯ:,OPÉRATION:,OPERAZIONE:,OPERACIÓN:,OPERASI:
+MM_HIDE,"oscilloscope: MATH / Bode menu, calibration",HIDE TRACES:,СХОВАТИ:,СКРИЙ:,MASQUER:,NASCONDI:,OCULTAR:,SEMBUNYIKAN:
+MM_START,"oscilloscope: MATH / Bode menu, calibration",START FREQ:,ПОЧАТОК:,НАЧАЛО:,FRÉQ. DÉBUT:,FREQ. INIZIO:,FREC. INICIO:,FREK AWAL:
+MM_STOP,"oscilloscope: MATH / Bode menu, calibration",STOP FREQ:,КІНЕЦЬ:,КРАЙ:,FRÉQ. FIN:,FREQ. FINE:,FREC. FIN:,FREK AKHIR:
+MM_STEPS,"oscilloscope: MATH / Bode menu, calibration",STEPS:,КРОКІВ:,СТЪПКИ:,POINTS:,PASSI:,PASOS:,LANGKAH:
+MM_SWEEP,"oscilloscope: MATH / Bode menu, calibration",SWEEP:,РОЗГОРТКА:,СКАНИРАНЕ:,BALAYAGE:,SWEEP:,BARRIDO:,SWEEP:
+MM_OFF,"oscilloscope: MATH / Bode menu, calibration",OFF,ВИМК,ИЗКЛ,OFF,OFF,OFF,MATI
+MM_ON,"oscilloscope: MATH / Bode menu, calibration",ON,УВІМК,ВКЛ,ON,ON,ON,NYALA
+MM_XY,"oscilloscope: MATH / Bode menu, calibration",XY MODE,РЕЖИМ XY,РЕЖИМ XY,MODE XY,MODO XY,MODO XY,MODE XY
+MM_BODE,"oscilloscope: MATH / Bode menu, calibration",BODE PLOT,ГРАФІК BODE,ГРАФИКА BODE,DIAGRAMME BODE,GRAFICO BODE,GRÁFICO BODE,PLOT BODE
+MM_NORMAL,"oscilloscope: MATH / Bode menu, calibration",NORMAL,ЗВИЧАЙНИЙ,НОРМАЛЕН,NORMAL,NORMALE,NORMAL,NORMAL
+MM_AVERAGING,"oscilloscope: MATH / Bode menu, calibration",AVERAGING,УСЕРЕДНЕННЯ,УСРЕДНЯВАНЕ,MOYENNAGE,MEDIA,PROMEDIO,RATA-RATA
+MM_MAX_HOLD,"oscilloscope: MATH / Bode menu, calibration",MAX HOLD,МАКСИМУМ,МАКСИМУМ,MAX HOLD,MAX HOLD,MAX HOLD,MAX HOLD
+MM_NONE,"oscilloscope: MATH / Bode menu, calibration",NONE,НІЧОГО,НИЩО,RIEN,NESSUNA,NADA,TIDAK
+MM_ALL,"oscilloscope: MATH / Bode menu, calibration",ALL,УСІ,1+2,TOUT,TUTTE,TODO,1+2
+MM_RUNNING,"oscilloscope: MATH / Bode menu, calibration",RUNNING,ТРИВАЄ,ТЕЧЕ,EN COURS,IN CORSO,EN CURSO,BERJALAN
+MM_RESWEEP,"oscilloscope: MATH / Bode menu, calibration",RE-SWEEP,ПОВТОРИТИ,ПОВТОРИ,RELANCER,RIPETI,REPETIR,ULANGI
+BODE_DONE,"oscilloscope: MATH / Bode menu, calibration",BODE DONE,BODE ГОТОВО,BODE ГОТОВО,BODE TERMINÉ,BODE COMPLETO,BODE LISTO,BODE SELESAI
+CAL_TITLE,"oscilloscope: MATH / Bode menu, calibration",BASELINE CAL,КАЛІБРУВАННЯ НУЛЯ,КАЛИБР. НА НУЛАТА,CALIBRAGE DU ZÉRO,CALIBRAZIONE ZERO,CALIBRAR CERO,KALIBRASI NOL
+CAL_HINT,"oscilloscope: MATH / Bode menu, calibration",REMOVE PROBE  WAIT,ВІД'ЄДНАЙТЕ ЩУП І ЗАЧЕКАЙТЕ,МАХНЕТЕ СОНДАТА И ИЗЧАКАЙТЕ,RETIREZ LA SONDE ET PATIENTEZ,SCOLLEGA LA SONDA E ATTENDI,RETIRE LA SONDA Y ESPERE,LEPAS PROBE  TUNGGU
+CHIP_GEN,status chips,OUT,ВИХ,ИЗХ,OUT,OUT,OUT,OUT
+CHIP_SWEEP,status chips,SWP,СВП,SWP,BAL,SWP,BAR,SWP
+CHIP_FM,status chips,FM,FM,FM,FM,FM,FM,FM
+SC_VIEW,oscilloscope softkeys,VIEW,ВИГЛЯД,ИЗГЛЕД,VUE,VISTA,VISTA,TAMPIL
+SC_PROBE,oscilloscope softkeys,PROBE,ЩУП,СОНДА,SONDE,SONDA,SONDA,PROBE
+SC_VDIV,oscilloscope softkeys,V/DIV,В/ПОД,V/ДЕЛ,V/DIV,V/DIV,V/DIV,V/DIV
+SC_COUPLING,oscilloscope softkeys,INPUT,ВХІД,ВХОД,ENTRÉE,ACCOPP.,ENTRADA,INPUT
+SC_ZERO,oscilloscope softkeys,ZERO,НУЛЬ,НУЛА,ZÉRO,ZERO,CERO,NOL
+SC_POS,oscilloscope softkeys,POS,ПОЗИЦІЯ,ПОЗИЦИЯ,POS,POS,POS,POSISI
+SC_TIME,oscilloscope softkeys,TIME,ЧАС,ВРЕМЕ,TEMPS,TEMPO,TIEMPO,WAKTU
+SC_TRIG,oscilloscope softkeys,TRIGGER,ТРИГЕР,ТРИГЕР,DÉCLENCH.,TRIGGER,DISPARO,PEMICU
+SC_CURSOR,oscilloscope softkeys,CURSOR,КУРСОР,КУРСОР,CURSEUR,CURSORE,CURSOR,KURSOR
+SC_SOURCE,oscilloscope softkeys,SOURCE,ДЖЕРЕЛО,ИЗТОЧНИК,SOURCE,SORGENTE,FUENTE,SUMBER
+SC_LEVEL,oscilloscope softkeys,LEVEL,РІВЕНЬ,НИВО,NIVEAU,LIVELLO,NIVEL,LEVEL
+SC_MODE,oscilloscope softkeys,MODE,РЕЖИМ,РЕЖИМ,MODE,MODO,MODO,MODE
+SC_EDGE,oscilloscope softkeys,EDGE,ФРОНТ,ФРОНТ,FRONT,FRONTE,FLANCO,TEPI
+SC_MEAS,oscilloscope softkeys,MEASURE,ВИМІР,ИЗМЕРВ.,MESURE,MISURA,MEDIDA,UKUR
+SC_MOVE,oscilloscope softkeys,MOVE,ЗСУВ,МЕСТИ,BOUGER,SPOSTA,MOVER,GESER
+SC_VALUE,oscilloscope softkeys,VALUE,ВЕЛИЧИНА,СТОЙНОСТ,VALEUR,VALORE,VALOR,NILAI
+SC_DELTA,oscilloscope softkeys,DELTA,ДЕЛЬТА,ДЕЛТА,DELTA,DELTA,DELTA,DELTA
+SC_Y_POS,oscilloscope softkeys,Y POS,ЗСУВ Y,ПОЗ. Y,POS Y,POS Y,POS Y,POS Y
+SC_X_POS,oscilloscope softkeys,X POS,ЗСУВ X,ПОЗ. X,POS X,POS X,POS X,POS X
+SC_RESET,oscilloscope softkeys,RESET,СКИНУТИ,НУЛИРАЙ,RAZ,AZZERA,REINIC.,RESET
+SC_WAIT,oscilloscope softkeys,WAITING,ОЧІКУВАННЯ,ИЗЧАКВАНЕ,ATTENTE,ATTESA,ESPERA,MENUNGGU
+DMM_TOL,oscilloscope softkeys,TOL,ДОПУСК,ДОПУСК,TOL,TOL,TOL,TOL
+SORT_PASS,oscilloscope softkeys,PASS,ГОДЕН,ГОДЕН,BON,OK,OK,LULUS
+SORT_LOW,oscilloscope softkeys,LOW,МАЛО,НИСКО,BAS,BASSO,BAJO,RENDAH
+SORT_HIGH,oscilloscope softkeys,HIGH,БАГАТО,ВИСОКО,HAUT,ALTO,ALTO,TINGGI
+BREAKS,oscilloscope softkeys,BREAKS,ОБРИВИ,ПРЕКЪСВ.,COUPURES,INTERR.,CORTES,PUTUS
+KEY_TOL,oscilloscope softkeys,◄► TOL,◄► ДОПУСК,◄► ДОПУСК,◄► TOL,◄► TOL,◄► TOL,◄► TOL

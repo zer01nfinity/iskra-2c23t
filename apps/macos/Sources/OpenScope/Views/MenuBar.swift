@@ -3,26 +3,9 @@
 import OpenScopeCore
 import SwiftUI
 
-struct MenuBarLabel: View {
-    var model: AppModel
-
-    var body: some View {
-        let s = model.session
-        if s.connected, s.screen == "DMM", let r = s.reading, !r.value.isEmpty {
-            let d = describeReading(r)
-            Image(systemName: "waveform.path.ecg")
-            Text("\(short(d.text)) \(d.unit)\(r.flags.hold ? " H" : "")")
-                .monospacedDigit()
-        } else if s.connected {
-            Image(systemName: "waveform.path.ecg")
-            Text(s.screen == "SCOPE" ? "OSC" : s.screen)
-        } else {
-            Image(systemName: "waveform.path.ecg.rectangle")
-        }
-    }
-
-    /// At most four significant digits, so the menu bar text stays narrow.
-    func short(_ text: String) -> String {
+enum MenuBarLabel {
+    /// At most four significant digits, so the menu-bar text stays narrow.
+    static func short(_ text: String) -> String {
         guard Units.isNumeric(text), let v = Double(text), text.contains(".") else { return text }
         let digits = text.filter(\.isNumber).drop { $0 == "0" }.count
         guard digits > 4 else { return text }
@@ -32,8 +15,8 @@ struct MenuBarLabel: View {
 }
 
 struct MenuBarPanel: View {
+    var onOpenMain: () -> Void = {}
     @Environment(AppModel.self) private var model
-    @Environment(\.openWindow) private var openWindow
     @State private var gen: GenState?
     @State private var log: LogState?
     @State private var scopeRunning: Bool?
@@ -70,10 +53,7 @@ struct MenuBarPanel: View {
             }
             Divider()
             HStack {
-                Button(L("Відкрити OpenScope", "Open OpenScope")) {
-                    openWindow(id: "main")
-                    NSApp.activate(ignoringOtherApps: true)
-                }
+                Button(L("Відкрити OpenScope", "Open OpenScope")) { onOpenMain() }
                 Spacer()
                 Button(L("Вийти", "Quit")) { NSApp.terminate(nil) }
             }
