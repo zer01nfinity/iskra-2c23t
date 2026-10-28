@@ -88,22 +88,23 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-desktop check manual
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-macos check manual
 
 all: $(BUILD)/$(PROJECT).bin
 
-# Everything: firmware host tests, host tools, desktop app.
-check: test test-tools test-desktop
+# Everything: firmware host tests, host tools, the macOS app's core.
+check: test test-tools test-macos
 
 test-tools:
 	python3 -m unittest tests/test_tools.py
 
-test-desktop:
-	cd apps/desktop && npm test
+test-macos:
+	cd apps/macos && swift test
 
-# User manual (Ukrainian) as PDF, rendered by the desktop app's Electron.
-manual: docs/manual/manual.html docs/manual/build.js
-	cd apps/desktop && npx electron ../../docs/manual/build.js ../../docs/OpenScope-F2C23T-manual-uk.pdf
+# User manual (Ukrainian) as PDF, rendered with WebKit (docs/manual/html2pdf.swift).
+manual: docs/manual/manual.html docs/manual/html2pdf.swift
+	swift docs/manual/html2pdf.swift docs/manual/manual.html docs/OpenScope-F2C23T-manual-uk.pdf \
+		"OpenScope F2C23T · посібник користувача · $(VERSION)"
 
 test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/bootloader-old

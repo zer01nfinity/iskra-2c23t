@@ -5,3 +5,5 @@ dist/
 *.map
 *.o
 __pycache__/
+apps/macos/.build*/
+apps/macos/build/
