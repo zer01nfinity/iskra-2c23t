@@ -6,7 +6,7 @@ members = ["core", "flash", "app"]
 version = "0.6.0"
 edition = "2021"
 license = "MIT"
-rust-version = "1.85"
+rust-version = "1.88"
 
 [profile.release]
 opt-level = 3

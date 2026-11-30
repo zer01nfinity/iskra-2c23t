@@ -24,6 +24,11 @@ fn has_flag(name: &str) -> bool {
 }
 
 fn main() -> eframe::Result {
+    // the privileged half of the flasher: same binary, relaunched elevated
+    let args: Vec<String> = std::env::args().collect();
+    if args.get(1).map(String::as_str) == Some(openscope_flash::HELPER_COMMAND) {
+        std::process::exit(openscope_flash::helper_main(&args[1..]));
+    }
     let mut settings = settings::Settings::load();
     let lang = arg_value("lang").unwrap_or_else(|| settings.lang.clone());
     if !i18n::set_code(&lang) {

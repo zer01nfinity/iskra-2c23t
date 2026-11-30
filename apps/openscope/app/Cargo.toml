@@ -10,6 +10,7 @@ egui_plot = "0.38.0"
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 notify-rust = "4.19.0"
 openscope-core = { version = "0.6.0", path = "../core" }
+openscope-flash = { version = "0.6.0", path = "../flash" }
 regex = "1.13.2"
 rfd = "0.18.0"
 serde = { version = "1.0.229", features = ["derive"] }
