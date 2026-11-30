@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<title>OpenScope за FNIRSI 2C23T — ръководство за потребителя</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  figure, .pair, table, pre, .warn, .note { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  :root { --ink: #1b1f24; --muted: #5b6672; --line: #d5dbe1; --accent: #d98a00; --cyan: #0b8fa3; --red: #c62828; --bg: #f5f7f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 21pt; margin: 8mm 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h1.page { break-before: page; margin-top: 0; }
+  h1 .n { color: var(--accent); margin-right: 3mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; color: #333; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  code, kbd, pre { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; }
+  code { background: var(--bg); padding: 0 1.2mm; border-radius: 1mm; }
+  kbd { display: inline-block; border: 1px solid #9aa4ae; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.4mm; background: #fff; font-size: 8.4pt; }
+  pre { background: var(--bg); border-left: 3px solid var(--accent); padding: 2.5mm 3mm; margin: 0 0 3.5mm; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--bg); font-weight: 700; }
+  tr { break-inside: avoid; }
+  td:first-child { white-space: nowrap; }
+  .note, .warn, .tip { border-radius: 1.5mm; padding: 2.5mm 3.5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .note { background: #eef6fb; border-left: 4px solid var(--cyan); }
+  .tip { background: #f1f8ef; border-left: 4px solid #3b9b3b; }
+  .warn { background: #fdf0ef; border-left: 4px solid var(--red); }
+  .warn b:first-child, .note b:first-child, .tip b:first-child { display: block; margin-bottom: 1mm; }
+  figure { margin: 0 0 4mm; text-align: center; break-inside: avoid; }
+  figure img { border: 1px solid #222; border-radius: 1mm; }
+  figure.dev img { width: 78mm; image-rendering: pixelated; }
+  figure.app img { width: 100%; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.2mm; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .pair figure.dev img { width: 100%; }
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 4mm 6mm; }
+  .cover .brand { font-size: 11pt; letter-spacing: 0.3em; color: var(--accent); font-weight: 700; }
+  .cover h0 { display: block; font-size: 34pt; font-weight: 800; line-height: 1.1; margin: 6mm 0 4mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); }
+  .cover .shots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .cover .shots img { width: 100%; border: 1px solid #222; border-radius: 1mm; image-rendering: pixelated; }
+  .cover .meta { font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3mm; display: flex; justify-content: space-between; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10pt; }
+  .toc div { break-inside: avoid; margin: 0 0 1.6mm; }
+  .toc b { color: var(--accent); display: inline-block; width: 7mm; }
+  .keys td:first-child { width: 30mm; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ======================================================== cover -->
+<section class="cover">
+  <div>
+    <div class="brand">◆ OPENSCOPE</div>
+    <h0>FNIRSI 2C23T<br>ръководство за потребителя</h0>
+    <div class="sub">Фърмуер OpenScope v2026.10.1-u10 · клон engineering-ui<br>мултицет · осцилоскоп · генератор · управление по USB · OpenScope за macOS</div>
+  </div>
+  <div class="shots">
+    <img src="../img/dmm_rec_bg.png" alt="">
+    <img src="../img/scope_bg.png" alt="">
+    <img src="../img/bode_bg.png" alt="">
+  </div>
+  <div class="meta"><span>За хардуерни версии HW4.0 (0x08007000) и по-стари (0x08008000)</span><span>Октомври 2026</span></div>
+</section>
+
+<!-- ======================================================== contents -->
+<h1 class="page">Съдържание</h1>
+<div class="toc">
+  <div><b>1</b>За фърмуера</div>
+  <div><b>2</b>Безопасност</div>
+  <div><b>3</b>Инсталиране и обновяване</div>
+  <div><b>4</b>Бутони и навигация</div>
+  <div><b>5</b>Мултицет</div>
+  <div><b>6</b>Запис на данни в уреда</div>
+  <div><b>7</b>Осцилоскоп</div>
+  <div><b>8</b>Math, FFT, XY и Bode</div>
+  <div><b>9</b>Сигнален генератор</div>
+  <div><b>10</b>Настройки</div>
+  <div><b>11</b>Файлове на диска на уреда</div>
+  <div><b>12</b>Управление по USB</div>
+  <div><b>13</b>Помощната програма openscope.py</div>
+  <div><b>14</b>Приложението OpenScope за macOS</div>
+  <div><b>15</b>Тестови скриптове</div>
+  <div><b>16</b>Локален API</div>
+  <div><b>17</b>Отстраняване на проблеми</div>
+  <div><b>18</b>Технически данни</div>
+</div>
+
+<!-- ======================================================== 1 -->
+<h1 class="page"><span class="n">1</span>За фърмуера</h1>
+<p>OpenScope е фърмуер с отворен код за джобния уред FNIRSI 2C23T (мултицет, двуканален осцилоскоп и сигнален генератор). Тази версия (клонът <code>engineering-ui</code>) добавя инженерен интерфейс с преведени менюта, управление по USB от компютър и собствено приложение OpenScope за macOS.</p>
+<h2>Новото във версия u9</h2>
+<ul>
+  <li><b>Нов изглед на осцилоскопа</b> — в същия стил като мултицета и генератора: заглавие с етикет ОСЦ, мрежа в цветовете на темата, чипове на каналите и развивката долу, преведени надписи в менюто, единици <code>20mV</code>, <code>500µs</code>.</li>
+  <li><b>Сортиране на компоненти с допуск</b>: REL върху еталон, ◀▶ — допуск 0.5–20 %, резултат ГОДЕН / НИСКО / ВИСОКО и звуков сигнал.</li>
+  <li><b>REL в проценти</b> — отклонение от еталона под показанието.</li>
+  <li><b>Най-близка номинална стойност E24/E96</b> и цветен код на резистора.</li>
+  <li><b>Брояч на прекъсвания</b> при прозвъняване — улавя контакт, който „изчезва“.</li>
+  <li><b>Произволна форма по USB</b> (<code>ARB:LOAD</code>…): от CSV или LTspice PWL, без копиране на файлове.</li>
+  <li>По-надеждно влизане в зареждащата програма без бутони (USB се изключва, тактовете на периферията са като след включване).</li>
+  <li><b>Приложение OpenScope за macOS, Windows и Linux</b> (Rust + Tauri / Vue): уиджет в системния трей с показание и бързи действия, декодери UART/I²C/SPI, V-I характериограф, мощност CH1×CH2, еталонни сигнали, серво тестер, тест за разряд на батерия, хистограма и девиация на Алан, SCPI сървър (PyVISA), MQTT.</li>
+  <li>u10: бутоните на осцилоскопа следват едно правило — F1–F4 действат върху чипа над тях, MENU затваря менюто, ▲▼ без меню — V/div на активния канал.</li>
+</ul>
+<h2>Във версия u8</h2>
+<ul>
+  <li><b>Запис на данни в уреда</b>: мултицетът сам записва отчитанията във файлове <code>LOG_nn.CSV</code> (интервал 1–3600 с) — без компютър.</li>
+  <li><b>Поточни измервания</b> <code>MEAS:STREAM</code>: уредът сам изпраща всяко ново отчитане, без запитване.</li>
+  <li><b>Бърза екранна снимка</b> <code>SCREENSHOT:RLE?</code>: компресия 5–15 пъти, виртуалният панел в приложението се обновява няколко пъти в секунда.</li>
+  <li><b>Експорт на Bode</b>: резултатите от сканирането в CSV — на диска на уреда (<code>BOD_nn.CSV</code>) и по USB (<code>BODE?</code>).</li>
+  <li><b>Предупреждение за изтощена батерия</b> с потвърждение и хистерезис.</li>
+  <li><b>Преведено меню</b> Math/Bode на осцилоскопа и диалог за калибриране на нулата.</li>
+  <li>OpenScope Desktop 0.3: осцилоскоп с FFT и маска „годен/брак“, генератор, виртуален преден панел, тестови скриптове, прагове с аларма, мини прозорец, локален API, обновяване на фърмуера.</li>
+</ul>
+<h2>Възможности накратко</h2>
+<table>
+  <tr><th>Режим</th><th>Какво може</th></tr>
+  <tr><td>Мултицет</td><td>постоянно/променливо напрежение, съпротивление, диод и прозвъняване, капацитет, фазотърсач, температура, ток mA и 10 A; HOLD, REL, фиксиране на обхвата, MIN/AVG/MAX, dBV/dBu, разпознаване на диода, предупреждение за опасно напрежение, запис във файл</td></tr>
+  <tr><td>Осцилоскоп</td><td>2 канала, тригер, курсори, измервания (Vpp, Vmax, Vmin, Vavg, Vrms, честота), послесветене, режим roll, математика на каналите, FFT, XY, амплитудно-фазова характеристика (Bode), запис в BMP и CSV</td></tr>
+  <tr><td>Генератор</td><td>16 форми (синус, меандър, трион, триъгълник, шум, DC, произволна от CSV…), честота 1 Гц – 2 МГц, амплитуда 0.1–3.3 Vpp, коефициент на запълване, sweep и честотна модулация</td></tr>
+  <tr><td>USB</td><td>диск на уреда (снимки, CSV, записи) + виртуален сериен порт за управление от компютър</td></tr>
+</table>
+
+<!-- ======================================================== 2 -->
+<h1><span class="n">2</span>Безопасност</h1>
+<div class="warn"><b>Опасно напрежение</b>Уредът е евтин джобен мултицет. Не измервайте с него във вериги, където напрежението може да надхвърли границите, посочени от производителя за вашите сонди и гнезда. Фърмуерът показва предупреждения (жълто при ≥ 30 В, червено при DC ≥ 60 В или AC ≥ 30 В), но не прави уреда по-безопасен от неговата хардуерна категория.</div>
+<ul>
+  <li>Сменяйте функцията само с откачени сонди. За ток 10 A използвайте отделното гнездо; фърмуерът подсказва, когато сондата е в грешното гнездо.</li>
+  <li>Входът на осцилоскопа няма галванично разделяне от USB: <b>не свързвайте осцилоскопа към мрежата 230 В</b>, докато уредът е свързан с кабел към компютър.</li>
+  <li>Изходът на генератора е до 3.3 Vpp. Не подавайте външно напрежение на него.</li>
+  <li>Фърмуерът не променя зареждащата програма (bootloader) на уреда: след всяко неуспешно записване уредът може да бъде възстановен (глава 3).</li>
+</ul>
+
+<!-- ======================================================== 3 -->
+<h1 class="page"><span class="n">3</span>Инсталиране и обновяване</h1>
+<h2>Кой образ е нужен</h2>
+<table>
+  <tr><th>Файл</th><th>За уред</th></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</code></td><td>HW4.0 — уреди, доставени със заводски фърмуер 2.1.0</td></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-08008000.bin</code></td><td>по-стари хардуерни версии</td></tr>
+</table>
+<p>Текущата версия се вижда в <b>Настройки → 07 ФЪРМУЕР</b> (номер на версията и хардуерна цел).</p>
+
+<h2>Първо стартиране в режим на обновяване</h2>
+<ol>
+  <li>Изключете уреда.</li>
+  <li>Задръжте <kbd>MENU</kbd> и, без да го отпускате, натиснете бутона за захранване. На екрана се появява <i>boot loader 0%</i>.</li>
+  <li>Свържете USB. Компютърът вижда диск <b>FNIRSI IAP</b>.</li>
+</ol>
+
+<h2>Записване от macOS</h2>
+<p>На macOS простото копиране на файла на диска <b>FNIRSI IAP</b> не работи: Finder добавя служебни файлове и зареждащата програма игнорира образа. Използвайте скрипта, който записва образа директно в секторите на диска:</p>
+<pre>python3 scripts/flash_macos.py dist/F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</pre>
+<p>Скриптът изчаква да се появи дискът на зареждащата програма и иска потвърждение на записа с Touch ID или парола (за запис на суров диск са нужни администраторски права). Ако на уреда вече работи OpenScope u4 или по-нов, скриптът сам го превключва в режим на обновяване по USB — не е нужно да натискате бутони.</p>
+<div class="tip"><b>От приложението (macOS, Windows, Linux)</b>OpenScope → <b>Система → Обновяване на фърмуера</b>: изберете образ и натиснете <b>Запиши</b>. Приложението проверява образа, само превключва уреда в режим на обновяване, системата иска парола на администратор (macOS, Linux) или потвърждение UAC (Windows) и образът се записва директно в секторите на диска <b>FNIRSI IAP</b>.</div>
+
+<h2>Windows и Linux без приложението</h2>
+<p>Копирайте <code>.bin</code> на диска <b>FNIRSI IAP</b> и изчакайте уредът да го запише и да се рестартира.</p>
+
+<h2>Влизане в зареждащата програма без бутони</h2>
+<p>Командата <code>BOOTLOADER CONFIRM</code> по USB (само HW4.0) изтрива първата страница на програмата и предава управлението на зареждащата програма, без да изключва уреда. Използват я скриптът за записване и обновяването на фърмуера в приложението (<b>Запиши</b>).</p>
+
+<div class="warn"><b>Не използвайте обновяване „от диска“ на HW4.0</b>Копирането на образа на работния диск на OpenScope („NO NAME“) на HW4.0 може да блокира уреда. Обновявайте само чрез зареждащата програма, както е описано по-горе.</div>
+
+<h2>Възстановяване</h2>
+<p>Ако уредът не се включва или е „забил“: натиснете бутона за нулиране в отвора под гумената капачка на USB, след това <kbd>MENU</kbd> + захранване и запишете образа отново. Проверени образи за връщане назад има в <code>dist/rollback/</code>.</p>
+
+<!-- ======================================================== 4 -->
+<h1 class="page"><span class="n">4</span>Бутони и навигация</h1>
+<h2>Глобални действия</h2>
+<table class="keys">
+  <tr><th>Бутон</th><th>Действие</th></tr>
+  <tr><td><kbd>MENU</kbd></td><td>главно меню (избор на режим); в меню — следващ елемент</td></tr>
+  <tr><td><kbd>F1</kbd>…<kbd>F4</kbd> дълго</td><td>директен преход: F1 мултицет, F2 осцилоскоп, F3 генератор, F4 настройки — от всяко място</td></tr>
+  <tr><td><kbd>SAVE</kbd> дълго</td><td>екранна снимка <code>IMG_nn.BMP</code>; на осцилоскопа и данните (<code>WAV_nn.CSV</code> или <code>BOD_nn.CSV</code>)</td></tr>
+  <tr><td>стрелки</td><td>в менюто: ▲▼ избор на ред, ◀▶ промяна на стойността; задържането ускорява промяната</td></tr>
+</table>
+<p>Дълго натискане — около 0.7 с. Автоповторение на стрелките: първа стъпка след 0.42 с, след това все по-бързо (0.16 → 0.08 → 0.04 с).</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/menu_bg.png" alt=""><figcaption>Главно меню</figcaption></figure>
+  <figure class="dev"><img src="../img/settings_bg.png" alt=""><figcaption>Настройки</figcaption></figure>
+</div>
+
+<!-- ======================================================== 5 -->
+<h1 class="page"><span class="n">5</span>Мултицет</h1>
+<figure class="dev"><img src="../img/dmm_bg.png" alt=""><figcaption>Мултицет: функция, показание, статистика; долният ред — групите функции F1–F4</figcaption></figure>
+<h2>Бутони</h2>
+<table class="keys">
+  <tr><th>Бутон</th><th>Действие</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>V / Ω: постоянно напрежение → променливо напрежение → съпротивление</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>ТЕСТ: диод / прозвъняване → капацитет</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>СЕНЗОР: фазотърсач → температура</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>ТОК: 10 A AC/DC, mA AC/DC</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>всички функции поред; <kbd>▲</kbd><kbd>▼</kbd> — в рамките на текущата група</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>HOLD — задържане на показанието</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>REL — относителен режим (показва разликата спрямо текущата стойност)</td></tr>
+  <tr><td><kbd>CH1</kbd></td><td>фиксиране на обхвата: единицата и броят знаци не се променят; извън обхвата — <code>OL</code></td></tr>
+  <tr><td><kbd>CH2</kbd></td><td>нулиране на статистиката MIN / AVG / MAX</td></tr>
+  <tr><td><kbd>CH1</kbd> дълго</td><td>старт / стоп на записа на данни (глава 6)</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>автоматичен избор на функцията</td></tr>
+</table>
+<h2>Какво показва екранът</h2>
+<ul>
+  <li>Числото — точно цифрите, които подава чипът на мултицета, без добавени нули.</li>
+  <li><b>MIN / AVG / MAX</b> и броят отчитания n. При автоматичен обхват статистиката преминава между мВ и В, вместо да започва отначало; след 8 отчитания около нулата се нулира сама.</li>
+  <li><b>Променливо напрежение</b>: допълнително dBV и dBu.</li>
+  <li><b>Диод</b>: вид на прехода (късо / Шотки-германий / силициев / два прехода / светодиод) и кратък звуков сигнал с различен тон за всеки вид. При прозвъняване панелът става зелен.</li>
+  <li><b>Предупреждения</b>: ≥ 30 В — жълто, DC ≥ 60 В или AC ≥ 30 В — червено; фаза — червено и звуков сигнал.</li>
+  <li>HOLD, REL и фиксирането на обхвата се виждат в реда на състоянието; REL и фиксирането са взаимно изключващи се (включването на REL премахва фиксирането).</li>
+</ul>
+<h2>Номинални стойности, сортиране, прекъсвания</h2>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_eseries_bg.png" alt=""><figcaption>Съпротивление: най-близки стойности E24 и E96 и цветни ивици</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_breaks_bg.png" alt=""><figcaption>Прозвъняване: брояч на прекъсвания</figcaption></figure>
+</div>
+<ul>
+  <li><b>Номинална стойност</b>: при функцията съпротивление под показанието — най-близките стойности от редовете E24 (5 %) и E96 (1 %) и цветният код по E24. Удобно за сортиране на резистори без лупа.</li>
+  <li><b>REL в %</b>: при включен REL под показанието се вижда отклонението от еталона, например <code>Δ +0.66%</code>.</li>
+  <li><b>Прекъсвания</b>: при функцията диод/прозвъняване след първия контакт всеки преход „контакт → прекъсване“ се брои като прекъсване (етикет <b>ПРЕКЪСВ. n</b>). Раздвижете кабела или конектора — лошият контакт се вижда веднага. <kbd>CH2</kbd> нулира брояча. Уредът проверява състоянието при всяко отчитане (няколко пъти в секунда), така че много кратко прекъсване може да бъде пропуснато.</li>
+</ul>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_sort_pass_bg.png" alt=""><figcaption>В допуска: зелено показание и ГОДЕН</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_sort_fail_bg.png" alt=""><figcaption>Извън допуска: червено показание и ВИСОКО</figcaption></figure>
+</div>
+<p><b>Сортиране с допуск</b>:</p>
+<ol>
+  <li>Измерете еталонния компонент и натиснете <kbd>SAVE</kbd> (REL).</li>
+  <li><kbd>◀</kbd> <kbd>▶</kbd> избират допуска: изкл., 0.5, 1, 2, 5, 10, 20 % (подсказка „◄► ДОПУСК“). Докато REL е включен, тези бутони не сменят функцията.</li>
+  <li>Допирайте сондите до другите компоненти: в рамките на допуска показанието е зелено с етикет <b>ГОДЕН</b> и кратък звуков сигнал, извън него — червено с етикет <b>НИСКО</b> или <b>ВИСОКО</b>.</li>
+</ol>
+<p>От компютър: <code>MEAS:TOL 5</code>, <code>MEAS:TOL?</code>, <code>MEAS:ESERIES?</code>, <code>MEAS:BREAKS?</code> или <code>python3 tools/openscope.py sort 5</code>.</p>
+
+<!-- ======================================================== 6 -->
+<h1><span class="n">6</span>Запис на данни в уреда</h1>
+<p>Уредът може сам да записва показанията на мултицета във файл — например, за да следите разреждането на акумулатор или дрейфа на захранващ източник, когато няма свързан компютър.</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_log_overlay_bg.png" alt=""><figcaption>Начало на записа</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_rec_bg.png" alt=""><figcaption>По време на записа в заглавието свети <b>REC</b></figcaption></figure>
+</div>
+<ol>
+  <li>Изберете функция на мултицета.</li>
+  <li>Задръжте <kbd>CH1</kbd> — появява се „ЗАПИС НА ДАННИ · ЗАПИСВАНЕ“, в заглавието — червен етикет <b>REC</b>.</li>
+  <li>За да спрете и запазите, задръжте отново <kbd>CH1</kbd>. Излизането от мултицета също спира записа и запазва файла.</li>
+</ol>
+<ul>
+  <li>Интервалът от бутоните е 1 с; от компютър може да се зададе 1–3600 с (<code>LOG:START 10</code> или разделът <b>Система</b> в приложението).</li>
+  <li>Записва се това, което е на екрана: с HOLD — задържаната стойност, с REL — разликата.</li>
+  <li>На всеки 384 отчитания уредът запазва файл <code>LOG_nn.CSV</code> и продължава записа в следващия; времето във файловете тече непрекъснато от началото на записа.</li>
+  <li>По време на записа уредът не заспива (автоматичното заспиване е спряно).</li>
+</ul>
+<pre># OpenScope F2C23T DMM log v2026.10.1-u8, mode DCV, interval 1 s
+index,time_s,value,unit
+0,0,12.345,V
+1,1,12.346,V
+2,2,OPEN,</pre>
+
+<!-- ======================================================== 7 -->
+<h1 class="page"><span class="n">7</span>Осцилоскоп</h1>
+<figure class="dev"><img src="../img/scope_bg.png" alt=""><figcaption>Осцилоскоп: CH1 (жълт), CH2 (син), ниво на тригера с фронт; долу — чипове CH1 V/div, време/деление, режим на тригера и състояние (RUN / HOLD / ROLL), CH2 V/div</figcaption></figure>
+<div class="pair">
+  <figure class="dev"><img src="../img/scope_ch_menu_bg.png" alt=""><figcaption>Меню на канала (CH1): включване, сонда, вход AC/DC, V/деление</figcaption></figure>
+  <figure class="dev"><img src="../img/scope_trig_menu_bg.png" alt=""><figcaption>Меню на тригера: източник, фронт, режим, ниво</figcaption></figure>
+</div>
+<h2>Бутони без отворено меню</h2>
+<table class="keys">
+  <tr><th>Бутон</th><th>Действие</th></tr>
+  <tr><td><kbd>OK</kbd></td><td>RUN / HOLD — спиране или възобновяване на заснемането</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>времева развивка (time/div)</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>V/div на активния канал (чипът му долу е очертан в цвета на канала)</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>МЕСТИ — позиция на канала по вертикала (▲▼) и хоризонтала (◀▶), нулиране</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>курсори</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>тригер: източник, фронт, режим, ниво</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>измервания: Vpp, Vmax, Vmin, Vavg, Vrms, честота за всеки канал</td></tr>
+  <tr><td><kbd>CH1</kbd> / <kbd>CH2</kbd></td><td>меню на канала (отваря се на V/div); повторното натискане го затваря</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>автоматична настройка; в менюто на канала — автоматичен обхват на канала; в менюто на тригера — ниво в средата на сигнала</td></tr>
+  <tr><td><kbd>AUTO</kbd> дълго</td><td>калибриране на нулата (откачете сондата)</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>послесветене (натрупване на следи)</td></tr>
+  <tr><td><kbd>CH1</kbd> дълго</td><td>меню Math / FFT / XY / Bode (глава 8)</td></tr>
+  <tr><td><kbd>MENU</kbd></td><td>главно меню</td></tr>
+</table>
+<h2>При отворено меню</h2>
+<p>Всички менюта работят еднакво: <kbd>F1</kbd>–<kbd>F4</kbd> действат върху чипа, нарисуван над бутона — първото натискане го избира, повторното променя стойността. <kbd>▲</kbd> <kbd>▼</kbd> променят избрания чип, <kbd>◀</kbd> <kbd>▶</kbd> преминават между чиповете, <kbd>OK</kbd> е същото като повторно натискане. <kbd>MENU</kbd> затваря менюто; менюто се затваря и само след няколко секунди бездействие. Чипът „ДЕЛТА“ в менюто на курсорите само показва разликата.</p>
+<p>При бавни развивки (от 50 мс/деление) осцилоскопът преминава в режим ROLL (непрекъсната лента). При 5–20 мс/деление кадърът се обновява по-бавно, отколкото трае един екран: FPGA всеки път записва 2048 точки, а на екрана се виждат 300 (около 2 с при 20 мс/деление).</p>
+<figure class="dev"><img src="../img/scope_cal_bg.png" alt=""><figcaption>Калибриране на нулата на каналите (AUTO дълго)</figcaption></figure>
+<h2>Запис</h2>
+<p><kbd>SAVE</kbd> дълго записва снимка <code>IMG_nn.BMP</code> и кадъра <code>WAV_nn.CSV</code> (2048 точки: <code>index,time_us,ch1_mV,ch2_mV</code>).</p>
+
+<!-- ======================================================== 8 -->
+<h1><span class="n">8</span>Math, FFT, XY и Bode</h1>
+<p>На осцилоскопа задръжте <kbd>CH1</kbd>. ▲▼ — ред, ◀▶ — стойност, <kbd>OK</kbd> — редактиране на число, <kbd>MENU</kbd> или <kbd>CH1</kbd> дълго — затваряне.</p>
+<figure class="dev"><img src="../img/scope_math_menu_bg.png" alt=""><figcaption>Меню „Математика и Bode“</figcaption></figure>
+<table>
+  <tr><th>Ред</th><th>Стойности</th></tr>
+  <tr><td>ГРАФИКА</td><td>ИЗКЛ, FFT CH1, FFT CH2, РЕЖИМ XY, ГРАФИКА BODE</td></tr>
+  <tr><td>ПРОЗ. FFT</td><td>Hann, Hamming, Blackman, правоъгълен</td></tr>
+  <tr><td>ИЗГЛЕД FFT</td><td>нормален, усредняване, максимум</td></tr>
+  <tr><td>МАТЕМАТИКА / ОПЕРАЦИЯ</td><td>CH1 + CH2, CH1 − CH2, CH2 − CH1</td></tr>
+  <tr><td>СКРИЙ</td><td>скриване на CH1, CH2 или двете следи (за да се вижда само математиката или спектърът)</td></tr>
+</table>
+<h2>Амплитудно-фазова характеристика (Bode)</h2>
+<p>Генераторът подава синус с променлива честота, CH1 измерва входа на схемата (опорен сигнал), CH2 — изхода. Уредът построява усилването (дБ) и фазата (градуси) за всяка честота.</p>
+<ol>
+  <li>Свържете изхода на генератора към входа на изследваната схема и към CH1, а изхода на схемата — към CH2.</li>
+  <li>В менюто изберете <b>ГРАФИКА BODE</b>, задайте НАЧАЛО, КРАЙ и СТЪПКИ (до 80). Сканирането започва веднага; <b>СКАНИРАНЕ → ПОВТОРИ</b> го стартира отново.</li>
+  <li>След последната точка се появява „BODE ГОТОВО“.</li>
+</ol>
+<div class="pair">
+  <figure class="dev"><img src="../img/bode_bg.png" alt=""><figcaption>Нискочестотен филтър от първи ред: −3 дБ при граничната честота, фаза до −90°</figcaption></figure>
+  <figure class="dev"><img src="../img/bode_menu_bg.png" alt=""><figcaption>Параметри на сканирането</figcaption></figure>
+</div>
+<ul>
+  <li>И двата канала трябва да са включени; ако канал бъде изключен, сканирането спира.</li>
+  <li>Ако на CH1 няма сигнал, точката се записва като −60 дБ след кратко изчакване — сканирането не блокира.</li>
+  <li>По време на сканирането генераторът принадлежи на него: промени на генератора по USB се отхвърлят (<code>ERR busy</code>).</li>
+  <li><kbd>SAVE</kbd> дълго върху графиката Bode записва <code>BOD_nn.CSV</code>: <code>freq_hz,gain_db,phase_deg</code>.</li>
+</ul>
+
+<!-- ======================================================== 9 -->
+<h1><span class="n">9</span>Сигнален генератор</h1>
+<figure class="dev"><img src="../img/gen_bg.png" alt=""><figcaption>Генератор: форма, преглед, състояние на изхода, параметри</figcaption></figure>
+<table class="keys">
+  <tr><th>Бутон</th><th>Действие</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>форма на сигнала</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>честота (повторното натискане — следваща цифра)</td></tr>
+  <tr><td><kbd>F3</kbd> / <kbd>AUTO</kbd></td><td>коефициент на запълване (за меандър)</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>амплитуда</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>промяна на избраната стойност / цифра</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>избор на цифра или параметър</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>включване / изключване на изхода</td></tr>
+  <tr><td><kbd>CH1</kbd> дълго</td><td>меню sweep и FM</td></tr>
+</table>
+<p>Форми: синус, меандър, трион, полувълна, пълна вълна, стъпало нагоре / надолу, експоненциален ръст / спад, постоянно ниво, мулти аудио, импулс sink, Лоренц, триъгълник, шум, произволна (ARB).</p>
+<h2>Sweep и честотна модулация</h2>
+<p>Меню (<kbd>CH1</kbd> дълго): режим на sweep (изкл. / линеен / логаритмичен), време на sweep, начална и крайна честота; FM — форма на модулиращия сигнал (синус, триъгълник, меандър) и неговата честота. Етикетите SWP и FM в заглавието показват, че режимът е активен.</p>
+<h2>Произволна форма от CSV</h2>
+<p>Поставете в корена на диска на уреда файл <code>име.csv</code> (име до 8 знака, не повече от 8 файла) с един период на сигнала: 1–2048 цели числа 0…255, по едно на ред. Изберете формата ARB — полето за честота става избор на файл (▲▼).</p>
+<p><b>По USB (u9)</b>: формата може да се предаде без копиране на файлове — от приложението (раздел <b>Генератор</b>, блок <b>Произволна форма (ARB)</b>, CSV или LTspice PWL) или с командата</p>
+<pre>python3 tools/openscope.py arb wave.csv --points 1024 --save</pre>
+<p>Стойностите се мащабират до 0…255, генераторът веднага превключва на ARB (на екрана — „USB“). <code>--save</code> записва формата на диска като <code>ARB_nn.CSV</code> и тя се появява сред файловете.</p>
+
+<!-- ======================================================== 10 -->
+<h1><span class="n">10</span>Настройки</h1>
+<table>
+  <tr><th>Ред</th><th>Стойности</th></tr>
+  <tr><td>01 ЗВУК</td><td>сила на звука: изкл. и 4 нива</td></tr>
+  <tr><td>02 ЯРКОСТ</td><td>5 нива на подсветката</td></tr>
+  <tr><td>03 НАЧ. ЕКРАН</td><td>екран след включване: меню, мултицет, осцилоскоп, генератор</td></tr>
+  <tr><td>04 АВТОСЪН</td><td>изкл., 10, 20 или 30 мин без действия</td></tr>
+  <tr><td>05 ЕЗИК</td><td>English, Українська, Български, Français, Italiano, Español, Bahasa Indonesia (таблиците с преводи — <code>i18n/</code>)</td></tr>
+  <tr><td>06 ЗАРЕЖДАЧ</td><td>експорт на резервно копие на зареждащата програма на диска (<code>boot_hw4.bin</code> + CRC32 в <code>.txt</code>); нищо не изтрива</td></tr>
+  <tr><td>07 ФЪРМУЕР</td><td>версия и хардуерна цел</td></tr>
+</table>
+<p>Настройките, последната функция на мултицета и параметрите на генератора се пазят във флаш паметта и се възстановяват след изключване.</p>
+<h2>Батерия</h2>
+<p>Иконата на батерията показва заряда и зареждането. Когато зарядът е 10 % или по-малко в три поредни измервания (≈ 30 с), иконата започва да мига и прозвучава един кратък сигнал. Предупреждението изчезва при 15 % или когато уредът бъде поставен на зареждане.</p>
+
+<!-- ======================================================== 11 -->
+<h1><span class="n">11</span>Файлове на диска на уреда</h1>
+<p>Докато работи OpenScope, уредът се свързва с компютъра като USB диск. Файловете се номерират 00…99; след 99 уредът търси свободен номер.</p>
+<table>
+  <tr><th>Файл</th><th>Откъде</th><th>Съдържание</th></tr>
+  <tr><td><code>IMG_nn.BMP</code></td><td><kbd>SAVE</kbd> дълго</td><td>екранна снимка 320×240, 16 бита</td></tr>
+  <tr><td><code>WAV_nn.CSV</code></td><td><kbd>SAVE</kbd> дълго на осцилоскопа</td><td><code>index,time_us,ch1_mV,ch2_mV</code>, 2048 точки, в заглавието — стъпка на дискретизация и V/div</td></tr>
+  <tr><td><code>BOD_nn.CSV</code></td><td><kbd>SAVE</kbd> дълго върху графиката Bode</td><td><code>freq_hz,gain_db,phase_deg</code></td></tr>
+  <tr><td><code>LOG_nn.CSV</code></td><td>запис на данни</td><td><code>index,time_s,value,unit</code></td></tr>
+  <tr><td><code>*.csv</code></td><td>вие</td><td>произволни форми за генератора</td></tr>
+</table>
+<p class="small">Преди да извадите кабела, „извадете“ диска в операционната система, за да може компютърът да довърши записа на файловете.</p>
+
+<!-- ======================================================== 12 -->
+<h1 class="page"><span class="n">12</span>Управление по USB</h1>
+<p>Освен диска уредът създава виртуален сериен порт „OpenScope Remote“ (VID 0x2E3C, PID 0x5720). Не е нужен драйвер; на macOS портът се казва <code>/dev/cu.usbmodemOS0…</code>, скоростта няма значение.</p>
+<h2>Формат</h2>
+<ul>
+  <li>Една команда — един ред (до 95 байта), отговорът — един ред. Регистърът на буквите няма значение.</li>
+  <li>Грешките започват с <code>ERR</code>. Двоичните отговори са блокове <code>#&lt;n&gt;&lt;дължина&gt;&lt;байтове&gt;</code>.</li>
+  <li>Редовете, започващи с <code>=</code>, са поточни отчитания (<code>MEAS:STREAM ON</code>); те не се вмъкват в отговорите.</li>
+</ul>
+<h2>Команди</h2>
+<table>
+  <tr><th>Команда</th><th>Отговор / действие</th></tr>
+  <tr><td><code>*IDN?</code></td><td><code>OpenScope,F2C23T,HW4.0,v2026.10.1-u9</code></td></tr>
+  <tr><td><code>HELP</code></td><td>списък на командите</td></tr>
+  <tr><td><code>SYS?</code></td><td>натоварване на CPU, време за рендиране, интервал между кадрите на осцилоскопа, батерия</td></tr>
+  <tr><td><code>SCREEN?</code> / <code>SCREEN DMM|SCOPE|GEN|MENU|SETTINGS</code></td><td>текущ екран / преминаване</td></tr>
+  <tr><td><code>MEAS?</code></td><td><code>12.345 V DCV HOLD</code> — това, което е на екрана</td></tr>
+  <tr><td><code>MEAS:ALL?</code></td><td><code>стойност;единица;функция;флагове;min;avg;max;ед.;n;DMM|OTHER</code></td></tr>
+  <tr><td><code>MEAS:RAW?</code></td><td>текущо показание на чипа без HOLD/REL</td></tr>
+  <tr><td><code>MEAS:STREAM ON|OFF</code></td><td>поток от отчитания <code>=…</code></td></tr>
+  <tr><td><code>MEAS:MODE &lt;функция&gt;</code></td><td>AUTO DCV ACV RES DIODE CAP LIVE TEMP AC10A DC10A ACMA DCMA</td></tr>
+  <tr><td><code>MEAS:HOLD|REL|LOCK ON|OFF</code></td><td>HOLD, REL, фиксиране на обхвата</td></tr>
+  <tr><td><code>MEAS:STAT?</code> / <code>MEAS:STAT:RESET</code></td><td>статистика / нулиране</td></tr>
+  <tr><td><code>MEAS:TOL &lt;%&gt;|OFF</code> / <code>MEAS:TOL?</code></td><td>допуск при сортиране / <code>TOL=5% DEV=+0.66% SORT=PASS</code> (u9)</td></tr>
+  <tr><td><code>MEAS:ESERIES?</code> / <code>MEAS:BREAKS?</code></td><td><code>E24=4.7k E96=4.64k</code> / брой прекъсвания (u9)</td></tr>
+  <tr><td><code>LOG?</code> / <code>LOG:START [с]</code> / <code>LOG:STOP</code></td><td>запис на данни в уреда</td></tr>
+  <tr><td><code>GEN?</code></td><td><code>WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0</code></td></tr>
+  <tr><td><code>GEN:WAVE|FREQ|DUTY|AMP|OUT</code></td><td>генератор: <code>GEN:FREQ 2.5k</code>, <code>GEN:AMP 1.5</code>, <code>GEN:OUT ON</code></td></tr>
+  <tr><td><code>ARB:LOAD n</code> / <code>ARB:DATA hex</code> / <code>ARB:END</code> / <code>ARB:SAVE</code> / <code>ARB?</code></td><td>зареждане на произволна форма: до 40 отчета на ред, два hex знака на отчет (u9)</td></tr>
+  <tr><td><code>SCOPE:RUN</code> / <code>SCOPE:STOP</code> / <code>SCOPE:RUN?</code></td><td>заснемане на осцилоскопа</td></tr>
+  <tr><td><code>WAVE?</code></td><td>CSV блок на последния кадър</td></tr>
+  <tr><td><code>BODE?</code></td><td>CSV блок с резултатите от Bode</td></tr>
+  <tr><td><code>SCREENSHOT?</code> / <code>SCREENSHOT:RLE?</code></td><td>екранна снимка: BMP 150 КБ / компресирана 10–40 КБ</td></tr>
+  <tr><td><code>KEY &lt;бутон&gt; [LONG]</code></td><td>натискане на бутон: MENU OK UP DOWN LEFT RIGHT F1…F4 AUTO SAVE CH1 CH2</td></tr>
+  <tr><td><code>BOOTLOADER CONFIRM</code></td><td>преминаване в режим на обновяване (HW4.0)</td></tr>
+</table>
+<p>Флагове на <code>MEAS:ALL?</code>: <code>H</code> HOLD, <code>R</code> REL, <code>L</code> фиксиран обхват, <code>W</code> ≥ 30 В, <code>D</code> опасно напрежение. Пълното описание на протокола е във файла <code>docs/REMOTE.md</code>.</p>
+<pre>&gt; MEAS:STREAM ON
+&lt; OK
+&lt; =12.345;V;DCV;;;;;;0;DMM
+&lt; =12.346;V;DCV;;;;;;0;DMM</pre>
+
+<!-- ======================================================== 13 -->
+<h1><span class="n">13</span>Помощната програма openscope.py</h1>
+<p>Инструмент за команден ред за macOS, Linux и Windows (на Windows е нужен <code>pip install pyserial</code>). Отваря само порта на OpenScope, така че не рестартира други устройства (например Arduino).</p>
+<pre>python3 tools/openscope.py idn
+python3 tools/openscope.py meas --watch 0.5 --log readings.csv
+python3 tools/openscope.py stream --log readings.csv      # всяко отчитане (u8+)
+python3 tools/openscope.py mode DCV
+python3 tools/openscope.py stats --reset
+python3 tools/openscope.py gen --wave sine --freq 1k --amp 2.5 --on
+python3 tools/openscope.py screenshot screen.png           # компресиран трансфер (u8+)
+python3 tools/openscope.py screen SCOPE &amp;&amp; python3 tools/openscope.py wave capture.csv
+python3 tools/openscope.py bode bode.csv
+python3 tools/openscope.py log start 5 | log status | log stop
+python3 tools/openscope.py arb wave.csv --save          # произволна форма по USB (u9)
+python3 tools/openscope.py sort 5                       # допуск 5 %, номинал E24/E96 (u9)
+python3 tools/openscope.py key SAVE --long
+python3 tools/openscope.py sys
+python3 tools/openscope.py shell                           # интерактивно</pre>
+
+<!-- ======================================================== 14 -->
+<h1 class="page"><span class="n">14</span>Приложението OpenScope (macOS, Windows, Linux)</h1>
+<p>Приложение за компютър: главен прозорец с раздели и уиджет в системния трей (лентата с менюта на macOS, областта за известия на Windows, AppIndicator на Linux). Уредът се намира автоматично по USB идентификаторите си и се свързва отново, когато бъде включен; не са нужни драйвери.</p>
+<h2>Инсталиране</h2>
+<table>
+  <tr><th>Система</th><th>Файл от страницата Releases</th></tr>
+  <tr><td>macOS 11+ (Apple Silicon и Intel)</td><td><code>OpenScope_*_universal.dmg</code> — плъзнете в „Applications“. Приложението не е подписано: при първото стартиране — десен бутон → <b>Open</b>.</td></tr>
+  <tr><td>Windows 10/11</td><td><code>OpenScope_*_x64-setup.exe</code> (инсталатор) или <code>.msi</code>.</td></tr>
+  <tr><td>Linux</td><td><code>OpenScope_*_amd64.AppImage</code> (без инсталиране) или <code>.deb</code>. За да се отваря портът на уреда без root, копирайте правилото <code>60-openscope.rules</code> в <code>/etc/udev/rules.d/</code>.</td></tr>
+</table>
+<p>Самостоятелно компилиране: <code>make app</code> (нужни са Rust чрез rustup и Node.js). Без уред: превключвателят <b>Демо уред</b> в долната част на страничния панел (вграден симулатор, който говори същия протокол). Език — менюто 🌐 горе вдясно, седем езика. Раздели: <b>⌘1</b>–<b>⌘6</b> (на Windows и Linux — <b>Ctrl+1</b>–<b>6</b>). Разделите мултицет, осцилоскоп и генератор превключват и екрана на уреда; ако натиснете бутони на самия уред, приложението го следва.</p>
+<h2>Уиджет в трея</h2>
+<div class="pair">
+  <figure class="app"><img src="../img/app_widget_bg.png" alt=""><figcaption>Уиджет: състояние, батерия, показание, бързи действия</figcaption></figure>
+  <div>
+    <p>До иконата — текущото показание (<code>12.35 V</code>), <code>OSC</code> на осцилоскопа; без уред — само иконата (на Windows показанието се вижда в подсказката). Щракване отваря уиджета:</p>
+    <ul>
+      <li>„Уредът е свързан“ / „Няма уред“, модел, фърмуер, заряд на батерията;</li>
+      <li>голямо показание с HOLD / REL / LOCK;</li>
+      <li>екран на уреда, функции на мултицета, HOLD, REL, обхват, нулиране на статистиката;</li>
+      <li>изход, форма и честота на генератора (<code>2.5k</code> + Enter);</li>
+      <li>RUN/STOP на осцилоскопа, старт/стоп на записа в уреда;</li>
+      <li>„Отвори OpenScope“, „Изход“.</li>
+    </ul>
+    <p>Затварянето на главния прозорец не спира приложението — иконата остава, връзката с уреда, сървърите и записът също продължават.</p>
+    <div class="note"><b>Не виждате иконата?</b>На MacBook с изрез macOS скрива най-левите икони, когато менюто на активното приложение е дълго. Като държите <kbd>⌘</kbd>, плъзнете иконата на OpenScope по-надясно. В GNOME е нужно разширението „AppIndicator and KStatusNotifierItem Support“.</div>
+  </div>
+</div>
+
+<h2>Мултицет</h2>
+<figure class="app"><img src="../img/app_dmm_bg.png" alt=""><figcaption>Голямо показание, функции, HOLD/REL/обхват, статистика, тренд, сортиране, аларми, запис</figcaption></figure>
+<ul>
+  <li><b>Тренд</b> за 30 с / 2 мин / 10 мин / цялото време; <b>Хистограма</b> (n, μ, σ); <b>Алан</b> — девиация σ(τ) в логаритмичен мащаб и дрейф за час.</li>
+  <li><b>Сортиране на компоненти</b> (фърмуер u9+): допуск около REL, резултат ГОДЕН / НИСКО / ВИСОКО, най-близки E24 / E96, брояч на прекъсвания.</li>
+  <li><b>Аларми</b> „под / над“ с представки (<code>4.9</code>, <code>10k</code>, <code>250m</code>), хистерезис 1 %, звук и системно известие.</li>
+  <li><b>Запис</b> в CSV с бележки и маркери; <b>Тест за разряд на батерия</b> — mAh и Wh, прекъсване при зададено напрежение, CSV.</li>
+</ul>
+
+<h2>Осцилоскоп</h2>
+<figure class="app"><img src="../img/app_scope_bg.png" alt=""><figcaption>Сигнал на живо, измервания CH1/CH2, маска „годен/брак“, еталонни сигнали, експорт</figcaption></figure>
+<ul>
+  <li><b>На живо</b> — непрекъснато заснемане (<code>WAVE?</code>), <b>Заснеми</b> (⌘R) — един кадър, <b>RUN/STOP</b> — заснемане на уреда.</li>
+  <li><b>Сигнал / Спектър / Bode</b>: осцилограма, FFT (Hann, dBV) с пика, амплитудно-фазова характеристика от уреда с оценка на −3 дБ.</li>
+  <li><b>Маска „годен / брак“</b>: <b>Запомни образец</b> — лента ± допуск около сигнала; всеки кадър се отчита като ГОДЕН или БРАК, мястото на първото излизане е отбелязано с червена линия.</li>
+  <li><b>Еталонни сигнали</b> REF A / REF B върху живия сигнал, експорт / импорт в JSON. <b>Експорт</b>: CSV, LTspice PWL CH1 / CH2, Bode CSV.</li>
+</ul>
+<figure class="app"><img src="../img/app_decoder_bg.png" alt=""><figcaption>UART декодер: байтове над сигнала, текст на кадрите</figcaption></figure>
+<ul>
+  <li><b>Декодер</b>: UART (скорост автоматично или ръчно, 8N1/8E1/8O1, инверсия; данни на CH1), I²C (SCL = CH1, SDA = CH2), SPI (CLK = CH1, MOSI = CH2, режим 0–3). Ограничение — 2048 точки на кадър.</li>
+  <li><b>XY / V-I</b>: CH1 — напрежение върху компонента, CH2 — върху шунта към маса (съпротивлението се задава); бутонът стартира синус 50 Гц. Вид (резистор, диод, ценеров диод…), съпротивление, колена. Компонентът трябва да е без захранване!</li>
+  <li><b>Мощност CH1 × CH2</b>: сонда ×1/×10, коефициент на тока за CH2 (А/В); P<sub>ср</sub>, P<sub>пик</sub>, V<sub>rms</sub>, I<sub>rms</sub>, S, фактор на мощността, енергия.</li>
+</ul>
+
+<h2>Генератор</h2>
+<figure class="app"><img src="../img/app_gen_bg.png" alt=""><figcaption>Форма, честота, амплитуда, запълване, изход, готови настройки, произволна форма, серво тестер</figcaption></figure>
+<ul>
+  <li>Параметрите се прилагат с бутона <b>Приложи</b> (⌘↩); готови настройки: 1 кГц синус 1 Vpp, 50 Гц, 10 кГц меандър, ШИМ 25 кГц 30 %, 1 МГц, шум.</li>
+  <li><b>Произволна форма (ARB)</b>: LTspice PWL или CSV → преглед → <b>Качи</b> в генератора (фърмуер u9+); честота от файла, „запис на диска на уреда“ като <code>ARB_nn.CSV</code>.</li>
+  <li><b>Серво тестер</b>: импулс 0.5–2.5 мс, център / граници, люлеене; честотата на кадрите 40–60 Гц се избира за цял процент запълване.</li>
+</ul>
+
+<h2>Панел</h2>
+<figure class="app"><img src="../img/app_panel_bg.png" alt=""><figcaption>Виртуален преден панел: екранът на уреда на живо и всички бутони</figcaption></figure>
+<p>Екранът на уреда се предава на живо (компресиран трансфер при u8+). Бутоните работят като на уреда; задържане &gt; 0.7 с — дълго натискане. Клавиатура: стрелки, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2 (с Shift — дълго). <b>Запази PNG</b> — екранна снимка.</p>
+
+<h2>Система</h2>
+<figure class="app"><img src="../img/app_system_bg.png" alt=""><figcaption>Уред, запис в уреда, обновяване на фърмуера, HTTP API, SCPI, MQTT</figcaption></figure>
+<ul>
+  <li>Модел, фърмуер, порт, режим на отчитанията (поток или запитване), батерия, натоварване на CPU, време за рендиране.</li>
+  <li><b>Записване на уреда</b>: интервал, старт, стоп и запазване на <code>LOG_nn.CSV</code>.</li>
+  <li><b>Обновяване на фърмуера</b>: избор на образ с проверка (стек, вектор за нулиране, адрес, версия); уредът сам преминава в режим на обновяване, системата иска парола на администратор или UAC, образът се записва директно в секторите на диска <b>FNIRSI IAP</b>; етапите и напредъкът се виждат в прозореца.</li>
+  <li><b>SCPI сървър</b> (TCP 5025, <code>TCPIP::127.0.0.1::5025::SOCKET</code>) за PyVISA, LabVIEW: само 127.0.0.1, докато не се разреши достъп от мрежата; отговаря се само на заявки с <code>?</code>, грешки — чрез <code>SYST:ERR?</code>, <code>BOOTLOADER</code> се отказва.</li>
+  <li><b>MQTT</b>: всяко отчитане като JSON в <code>&lt;префикс&gt;/reading</code>, състояние в <code>/status</code> и <code>/online</code>; TLS, потребител и парола (паролата не се запазва), автоматично повторно свързване.</li>
+</ul>
+
+<!-- ======================================================== 15 -->
+<h1 class="page"><span class="n">15</span>Тестови скриптове</h1>
+<p>Разделът <b>Тестове</b> изпълнява кратък скрипт и проверява показанията — например изходен контрол на платка: захранващи напрежения, съпротивления, реакция на сигнал от генератора.</p>
+<figure class="app"><img src="../img/app_tests_bg.png" alt=""><figcaption>Редактор на скрипта, резултати по стъпки, CSV отчет</figcaption></figure>
+<table>
+  <tr><th>Стъпка</th><th>Какво прави</th></tr>
+  <tr><td><code>mode DCV</code></td><td>функция на мултицета</td></tr>
+  <tr><td><code>screen SCOPE</code></td><td>екран на уреда</td></tr>
+  <tr><td><code>wait 500ms</code>, <code>wait 2s</code></td><td>пауза</td></tr>
+  <tr><td><code>expect 4.9..5.1 V</code></td><td>изчакване на показание в границите (до 3 с)</td></tr>
+  <tr><td><code>expect 10k ±1% Ω within 5s</code></td><td>номинал ± допуск (в % или в единици), собствено време за изчакване</td></tr>
+  <tr><td><code>expect OPEN</code></td><td>очакван текст на екрана (прекъсване, претоварване)</td></tr>
+  <tr><td><code>gen wave SINE</code>, <code>gen freq 1k</code>, <code>gen amp 2.5</code>, <code>gen duty 50</code>, <code>gen out on</code></td><td>генератор</td></tr>
+  <tr><td><code>key F1 long</code></td><td>натискане на бутон</td></tr>
+  <tr><td><code>send MEAS:REL ON</code></td><td>произволна команда от протокола</td></tr>
+  <tr><td><code>note "платка 17"</code></td><td>текст в отчета</td></tr>
+  <tr><td><code># …</code></td><td>коментар</td></tr>
+</table>
+<p>Единици: V, mV, A, mA, µA/uA, Ω/ohm, kΩ, MΩ, F, µF/uF, nF, pF, °C. Числата приемат представките k, M, m, µ/u, n, p. Синтактичните грешки се показват с номер на ред преди стартирането. Скриптът спира при грешка на уреда; <b>CSV отчет</b> записва резултатите с датата и версията на фърмуера.</p>
+<pre># Шина 5 В и издърпващ резистор 10 kΩ
+note "платка под тест"
+mode DCV
+wait 1s
+expect 4.9..5.1 V within 3s
+mode RES
+expect 10k ±5% Ω within 4s</pre>
+
+<!-- ======================================================== 16 -->
+<h1><span class="n">16</span>Локален API</h1>
+<p><b>Система → Локален HTTP API</b> включва HTTP сървър на <code>127.0.0.1</code> (порт по подразбиране 8765). Достъп до него имат само програми на този компютър: Grafana, Home Assistant, Node-RED, Python скриптове.</p>
+<table>
+  <tr><th>Адрес</th><th>Съдържание</th></tr>
+  <tr><td><code>GET /api/reading</code></td><td>последно отчитане: стойност, единица, функция, флагове, стойност в SI (<code>v</code>, <code>base</code>), състояние на праговете</td></tr>
+  <tr><td><code>GET /api/state</code></td><td>отчитане, версия на уреда, батерия, екран</td></tr>
+  <tr><td><code>GET /api/events</code></td><td>поток Server-Sent Events: събитие <code>reading</code> за всяко отчитане</td></tr>
+  <tr><td><code>GET /metrics</code></td><td>формат Prometheus: <code>openscope_reading{unit,mode}</code>, батерия, CPU</td></tr>
+  <tr><td><code>POST /api/command</code></td><td>команда от протокола <code>{"command":"MEAS:MODE DCV"}</code>; само при включено „разреши управление“ и с токен</td></tr>
+</table>
+<pre>curl http://127.0.0.1:8765/api/reading
+curl http://127.0.0.1:8765/metrics
+curl -N http://127.0.0.1:8765/api/events
+curl -X POST -H 'Authorization: Bearer &lt;токен&gt;' -H 'Content-Type: application/json' \
+     -d '{"command":"GEN:OUT ON"}' http://127.0.0.1:8765/api/command</pre>
+<h3>Home Assistant</h3>
+<pre>sensor:
+  - platform: rest
+    resource: http://127.0.0.1:8765/api/reading
+    name: OpenScope
+    value_template: "{{ value_json.reading.v }}"
+    json_attributes_path: "$.reading"
+    json_attributes: [unit, mode, base]</pre>
+<div class="note"><b>Сигурност</b>Сървърът слуша само на локалния адрес и отхвърля заявки с чужд заглавен ред Host (защита от DNS rebinding). Управлението е изключено по подразбиране; при всяко включване се генерира нов токен. Командата <code>BOOTLOADER</code> не може да бъде изпратена през API.</div>
+
+<!-- ======================================================== 17 -->
+<h1 class="page"><span class="n">17</span>Отстраняване на проблеми</h1>
+<table>
+  <tr><th>Проблем</th><th>Какво да направите</th></tr>
+  <tr><td>Уредът не се включва след записване на фърмуер</td><td>Бутон за нулиране под капачката на USB → <kbd>MENU</kbd> + захранване → запишете образа отново (глава 3).</td></tr>
+  <tr><td>След записването уредът се изключи</td><td>Това е нормално за зареждащата програма: натиснете бутона за захранване и новата версия ще стартира. Скриптът може да съобщи за изтекло време, макар записът да е успешен — проверете с <code>openscope.py idn</code>.</td></tr>
+  <tr><td>Копирането на „FNIRSI IAP“ от Mac не променя нищо</td><td>Записвайте от приложението (Система → Обновяване на фърмуера) или със <code>scripts/flash_macos.py</code>: Finder записва служебни файлове <code>._*</code>.</td></tr>
+  <tr><td>Linux: приложението не вижда уреда</td><td>Копирайте <code>60-openscope.rules</code> в <code>/etc/udev/rules.d/</code>, изпълнете <code>sudo udevadm control --reload</code> и свържете USB отново.</td></tr>
+  <tr><td>Приложението не вижда уреда</td><td>Уредът трябва да работи с OpenScope (не в зареждащата програма); опитайте друг USB кабел (с линии за данни); портът не трябва да е зает от друга програма (<code>openscope.py shell</code>, терминал).</td></tr>
+  <tr><td>„Няма заснет кадър“</td><td>Отворете осцилоскопа на уреда (разделът <b>Осцилоскоп</b> прави това сам) и изчакайте първия кадър.</td></tr>
+  <tr><td>„Няма резултати от Bode“</td><td>Стартирайте сканирането на уреда: осцилоскоп → <kbd>CH1</kbd> дълго → ГРАФИКА BODE.</td></tr>
+  <tr><td><code>ERR storage</code> при запазване на записа</td><td>Дискът на уреда е зает от компютъра или е пълен: извадете диска в операционната система, изтрийте старите файлове.</td></tr>
+  <tr><td>Уредът заспива по време на измерване</td><td>Настройки → АВТОСЪН → ИЗКЛ. По време на запис на данни и управление по USB уредът не заспива.</td></tr>
+  <tr><td>Батерията мига</td><td>Заряд ≤ 10 %: поставете уреда на зареждане.</td></tr>
+</table>
+
+<!-- ======================================================== 18 -->
+<h1><span class="n">18</span>Технически данни</h1>
+<table>
+  <tr><th>Параметър</th><th>Стойност</th></tr>
+  <tr><td>Микроконтролер</td><td>Artery AT32F403A (Cortex-M4F)</td></tr>
+  <tr><td>Адрес на програмата</td><td>0x08007000 (HW4.0), 0x08008000 (по-стари)</td></tr>
+  <tr><td>Размер на образа u9</td><td>≈ 175 КБ от 224 КБ (HW4.0)</td></tr>
+  <tr><td>Дисплей</td><td>320 × 240, RGB565</td></tr>
+  <tr><td>Кадър на осцилоскопа</td><td>2048 точки на канал</td></tr>
+  <tr><td>Генератор</td><td>1 Гц – 2 МГц, 0.1–3.3 Vpp, 2048 точки на период</td></tr>
+  <tr><td>Bode</td><td>до 80 точки, логаритмична честотна скала, усилване −60…+20 дБ, фаза ±180°</td></tr>
+  <tr><td>Запис на данни</td><td>384 отчитания на файл, интервал 1–3600 с</td></tr>
+  <tr><td>USB</td><td>композитно устройство: масова памет + CDC ACM (VID 0x2E3C, PID 0x5720)</td></tr>
+</table>
+<h2>За разработчици</h2>
+<pre>make release          # двата образа в dist/
+make check            # тестове на фърмуера, Python инструментите и приложението
+make manual           # това ръководство (docs/OpenScope-F2C23T-manual-bg.pdf)
+make -C tools/preview shots   # екранни снимки за ръководството</pre>
+<p class="small">OpenScope е проект с отворен код; тази версия се базира на upstream v2026.10.1. Шрифтове PT Mono — SIL Open Font License. Използвате на собствен риск.</p>
+
+</body>
+</html>
