@@ -1,17 +1,21 @@
-name: Build firmware
+name: CI
 
+# Every push: firmware images, host tests of the firmware and the tools,
+# and the desktop app's tests (Rust core, clippy, UI type check and build).
 on:
   push:
   pull_request:
 
 jobs:
-  build:
+  firmware:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
       - name: Install clang
         run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Host tests (firmware, tools, translations)
+        run: make test-i18n test test-tools
       - name: Build release binaries
         run: make release
       - name: Upload firmware artifacts
@@ -19,3 +23,25 @@ jobs:
         with:
           name: f2c23t-firmware
           path: dist/*
+
+  app:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/openscope/desktop/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/openscope
+      - name: Linux libraries for Tauri, the tray and the serial port
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev libxdo-dev patchelf
+      - name: Desktop app tests
+        run: make test-app

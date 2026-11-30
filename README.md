@@ -1,19 +1,64 @@
-# F2C23T Custom Firmware
+# Iskra — OpenScope mod for the FNIRSI 2C23T
 
-Custom firmware for the F2C23T handheld multimeter, oscilloscope, and signal generator.
+**Iskra** (Ukrainian *іскра*, "spark") is a mod of the OpenScope custom firmware for the FNIRSI
+2C23T handheld multimeter, oscilloscope and signal generator: a reworked engineering UI on the
+meter, seven languages, USB remote control, and the **OpenScope desktop app** for macOS, Windows
+and Linux — connect the meter with a USB cable and control everything from the computer.
 
-The goal of this repository is to provide an open, improved firmware base for the device with a cleaner UI, better controls, USB storage support, screenshots, in-app firmware updates, and separate builds for the known hardware revisions.
+![OpenScope desktop app — multimeter](docs/img/app_dmm_en.png)
 
-This firmware is still under active development. Use it at your own risk.
+## Download
 
-## Iskra — this mod: engineering UI, seven languages, desktop app for macOS / Linux / Windows
+Get the latest build from the [**Releases**](../../releases/latest) page:
 
-**Iskra** (Ukrainian *іскра*, "spark") is a mod of OpenScope: a reworked engineering UI on the
-meter, USB remote control, seven languages, and the OpenScope desktop app with a tray widget,
-servers (HTTP API, SCPI, MQTT) and firmware flashing on every OS.
+| | |
+|---|---|
+| **macOS 11+** (Apple Silicon + Intel) | `OpenScope_*_universal.dmg` — drag to Applications; first launch: right-click → **Open** (the app is not notarized) |
+| **Windows 10 / 11** | `OpenScope_*_x64-setup.exe` or `OpenScope_*_x64_en-US.msi` — no driver needed |
+| **Linux** | `OpenScope_*_amd64.AppImage` or `.deb`; copy `60-openscope.rules` to `/etc/udev/rules.d/` for serial access without root |
+| **Firmware** | `F2C23T-*-HW4.0-08007000.bin` (HW4.0, factory firmware 2.1.0) or `F2C23T-*-08008000.bin` (older hardware) |
 
-**User manual (Ukrainian, PDF):** [docs/OpenScope-F2C23T-manual-uk.pdf](docs/OpenScope-F2C23T-manual-uk.pdf)
-(source `docs/manual/manual.html`, rebuilt with `make manual`).
+## User manual
+
+| Language | PDF |
+|---|---|
+| English | [OpenScope-F2C23T-manual-en.pdf](docs/OpenScope-F2C23T-manual-en.pdf) |
+| Українська | [OpenScope-F2C23T-manual-uk.pdf](docs/OpenScope-F2C23T-manual-uk.pdf) |
+| Български | [OpenScope-F2C23T-manual-bg.pdf](docs/OpenScope-F2C23T-manual-bg.pdf) |
+| Français | [OpenScope-F2C23T-manual-fr.pdf](docs/OpenScope-F2C23T-manual-fr.pdf) |
+| Italiano | [OpenScope-F2C23T-manual-it.pdf](docs/OpenScope-F2C23T-manual-it.pdf) |
+| Español | [OpenScope-F2C23T-manual-es.pdf](docs/OpenScope-F2C23T-manual-es.pdf) |
+| Bahasa Indonesia | [OpenScope-F2C23T-manual-id.pdf](docs/OpenScope-F2C23T-manual-id.pdf) |
+
+Installation and flashing, every screen of the meter, the desktop app, USB remote control,
+test scripts, the local API and troubleshooting. Sources: `docs/manual/manual*.html`
+(`make manual` rebuilds the PDFs).
+
+## The desktop app
+
+The meter shows up as a USB serial port next to its drive; the app finds it by itself (no
+driver, no setup) and reconnects whenever it is switched on. Without a meter, turn on the
+built-in **demo meter**.
+
+| | |
+|---|---|
+| ![Multimeter](docs/img/app_dmm_en.png) | ![Oscilloscope](docs/img/app_scope_en.png) |
+| **Multimeter**: big reading, every function, HOLD / REL / range, statistics, trend, histogram, Allan deviation, component sorting, alarms, CSV recorder, battery discharge test | **Oscilloscope**: live capture, measurements, FFT, Bode, XY / V-I curve tracer, CH1×CH2 power, pass/fail mask, references, CSV / LTspice PWL export |
+| ![Bus decoder](docs/img/app_decoder_en.png) | ![Generator](docs/img/app_gen_en.png) |
+| **Decoders**: UART, I²C, SPI over the captured frame | **Generator**: 16 waveforms, presets, LTspice PWL / CSV → arbitrary waveform, servo tester |
+| ![Front panel](docs/img/app_panel_en.png) | ![System](docs/img/app_system_en.png) |
+| **Front panel**: the meter's screen live and all its keys (also from the keyboard) | **System**: meter info, its data logger, **firmware flashing**, HTTP API, SCPI server (PyVISA), MQTT |
+| ![Tests](docs/img/app_tests_en.png) | ![Tray widget](docs/img/app_widget_en.png) |
+| **Test scripts**: steps, limits, PASS/FAIL table, CSV report | **Tray widget**: the reading in the menu bar / notification area and quick controls |
+
+Seven languages (English, Українська, Български, Français, Italiano, Español, Bahasa Indonesia).
+Build it yourself with `make app` (Rust via rustup and Node.js); `make test-app` runs its tests.
+
+## The firmware
+
+| | | |
+|---|---|---|
+| ![Multimeter](docs/img/dmm_en.png) | ![Oscilloscope](docs/img/scope_en.png) | ![Generator](docs/img/gen_en.png) |
 
 **New in u9:** oscilloscope screen in the same engineering-panel style as the multimeter
 (header, theme graticule, softkey chips, Ukrainian labels, units like `500µs` / `20mV`);
@@ -21,23 +66,10 @@ multimeter extras: deviation from REL in %, component sorting with a tolerance (
 REL on: `PASS` / `LOW` / `HIGH` and a beep), nearest E24/E96 value with colour bands, an
 intermittent-continuity break counter; arbitrary waveforms uploaded over USB (`ARB:LOAD`…,
 `tools/openscope.py arb file.csv`); bootloader hand-over now gates the clocks and detaches USB.
-**OpenScope desktop app** ([apps/openscope](apps/openscope), macOS / Linux / Windows): Rust core
-(protocol, serial link, session, analysis, local servers, flasher) with a Tauri + Vue UI in the
-look of the original Swift app — multimeter (trend, histogram, Allan deviation, sorting, alarms,
-recorder, battery test), oscilloscope (live capture, FFT, Bode, XY / V-I tracer, CH1×CH2 power,
-UART / I²C / SPI decoders, pass/fail mask, references, CSV / LTspice PWL export), generator
-(presets, LTspice PWL / CSV → ARB, servo tester), front panel, test scripts and system (device
-logger, firmware flashing on all three OSes, HTTP API, SCPI on port 5025, MQTT), plus a tray item
-with the reading and a quick-control widget. `make app` builds the installer for the current OS
-(needs Rust via rustup and Node.js); a demo meter is built in (`--demo`).
 
 **New in u8:** multimeter data logger on the meter (hold CH1 → `LOG_nn.CSV`, 1–3600 s),
 pushed readings (`MEAS:STREAM`), compressed screenshots (`SCREENSHOT:RLE?`, 5–15× smaller),
 Bode results as CSV (`BODE?`, `BOD_nn.CSV`), low-battery warning, MATH/Bode menu in Ukrainian.
-**Desktop app 0.3:** oscilloscope tab (live capture, measurements, FFT, Bode, pass/fail mask,
-CSV / SPICE PWL / PNG export), generator panel, virtual front panel, test scripts, threshold
-alarms, log markers, always-on-top mini window, local HTTP API (Prometheus, SSE, Home Assistant)
-and firmware updates from the app.
 
 Branch `engineering-ui`, based on upstream v2026.10.1. Every screen is reworked:
 

@@ -1,0 +1,92 @@
+name: Release
+
+# A tag v* (or a manual run) builds the desktop app for macOS (universal),
+# Windows and Linux, the firmware images, and publishes them with the user
+# manuals as a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: sudo apt-get update && sudo apt-get install -y clang
+      - run: make release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: dist/*.bin
+
+  app:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            args: --target universal-apple-darwin
+            targets: aarch64-apple-darwin,x86_64-apple-darwin
+          - os: windows-latest
+            args: ""
+            targets: ""
+          - os: ubuntu-22.04
+            args: ""
+            targets: ""
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/openscope/desktop/package-lock.json
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: apps/openscope
+      - name: Linux libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libudev-dev libxdo-dev patchelf
+      - name: Install UI dependencies
+        working-directory: apps/openscope/desktop
+        run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: apps/openscope/desktop
+          tagName: ${{ github.ref_type == 'tag' && github.ref_name || 'nightly' }}
+          releaseName: "Iskra ${{ github.ref_type == 'tag' && github.ref_name || 'nightly' }}"
+          releaseBody: |
+            **OpenScope desktop app** for macOS (Apple Silicon + Intel), Windows and Linux, the
+            **firmware images** for the FNIRSI 2C23T and the **user manual** in seven languages.
+            See the README for installation and flashing.
+          releaseDraft: false
+          prerelease: ${{ github.ref_type != 'tag' }}
+          args: ${{ matrix.args }}
+
+  attach:
+    needs: [firmware, app]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: firmware
+          path: dist
+      - name: Firmware, udev rule and manuals on the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG=${{ github.ref_type == 'tag' && github.ref_name || 'nightly' }}
+          gh release upload "$TAG" dist/*.bin docs/OpenScope-F2C23T-manual-*.pdf apps/openscope/packaging/60-openscope.rules --clobber
