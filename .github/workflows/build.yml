@@ -7,15 +7,23 @@ on:
   pull_request:
 
 jobs:
+  # the host tests are written for the macOS toolchain (Apple clang and ld)
+  host-tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pillow
+        run: python3 -m pip install --break-system-packages pillow
+      - name: Host tests (firmware, tools, translations)
+        run: make test-i18n test test-tools
+
   firmware:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install clang and Pillow
-        run: sudo apt-get update && sudo apt-get install -y clang python3-pil
-      - name: Host tests (firmware, tools, translations)
-        run: make test-i18n test test-tools
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang
       - name: Build release binaries
         run: make release
       - name: Upload firmware artifacts
