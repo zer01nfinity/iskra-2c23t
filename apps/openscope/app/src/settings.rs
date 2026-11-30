@@ -24,7 +24,10 @@ pub struct Settings {
     pub mqtt_prefix: String,
     pub mqtt_tls: bool,
     pub mqtt_user: String,
+    /// Minimum seconds between MQTT reading publishes (0: every reading).
     pub mqtt_interval_s: f64,
+    /// The Tests section's script.
+    pub test_script: String,
 }
 
 impl Default for Settings {
@@ -47,12 +50,14 @@ impl Default for Settings {
             mqtt_tls: false,
             mqtt_user: String::new(),
             mqtt_interval_s: 1.0,
+            test_script: crate::views::tests::EXAMPLE.to_string(),
         }
     }
 }
 
 pub fn config_dir() -> Option<PathBuf> {
-    directories::ProjectDirs::from("ua", "OpenScope", "OpenScope").map(|d| d.config_dir().to_path_buf())
+    directories::ProjectDirs::from("ua", "OpenScope", "OpenScope")
+        .map(|d| d.config_dir().to_path_buf())
 }
 
 fn path() -> Option<PathBuf> {
