@@ -25,6 +25,7 @@ rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 lipo -create -output "$APP/Contents/MacOS/$NAME" \
   target/aarch64-apple-darwin/release/openscope target/x86_64-apple-darwin/release/openscope
+strip -x "$APP/Contents/MacOS/$NAME"
 
 ICONSET="$OUT/AppIcon.iconset"
 if [ ! -f "$OUT/AppIcon.icns" ] || [ packaging/make_icon.py -nt "$OUT/AppIcon.icns" ]; then

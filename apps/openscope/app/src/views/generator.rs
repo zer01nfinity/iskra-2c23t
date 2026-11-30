@@ -270,7 +270,7 @@ fn servo_panel(ui: &mut egui::Ui, model: &mut Model) {
         ui,
         Some(l!("Тестер серво", "Servo tester")),
         |ui| {
-            if ui.add_enabled(connected, egui::Checkbox::without_text(&mut on)).changed() {
+            if ui.add_enabled_ui(connected, |ui| theme::switch(ui, &mut on)).inner.changed() {
                 toggled = Some(on);
             }
         },

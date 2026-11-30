@@ -40,10 +40,6 @@ const MODES: [(&str, &str); 8] = [
 ];
 
 impl Widget {
-    pub fn refresh(&mut self, model: &mut Model) {
-        model.refresh_device_state();
-    }
-
     pub fn ui(&mut self, ui: &mut egui::Ui, model: &mut Model) -> Actions {
         let key = (model.st.connected(), model.st.screen.clone());
         if key != self.seen {
@@ -103,7 +99,7 @@ impl Widget {
         let r = if st.connected() { st.reading.as_ref() } else { None };
         let d = r.map(reading::describe);
         let resp = egui::Frame::new()
-            .fill(theme::WINDOW_BG)
+            .fill(ui.visuals().extreme_bg_color)
             .corner_radius(10)
             .inner_margin(egui::Margin { left: 14, right: 10, top: 8, bottom: 6 })
             .show(ui, |ui| {

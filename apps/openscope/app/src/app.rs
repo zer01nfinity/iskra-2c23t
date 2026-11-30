@@ -146,7 +146,10 @@ impl App {
         let mut builder = ViewportBuilder::default()
             .with_title("OpenScope")
             .with_inner_size([1260.0, 840.0])
-            .with_min_inner_size([1020.0, 680.0]);
+            .with_min_inner_size([1020.0, 680.0])
+            .with_fullsize_content_view(true)
+            .with_titlebar_shown(false)
+            .with_title_shown(false);
         if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../../packaging/icon.png")) {
             builder = builder.with_icon(std::sync::Arc::new(icon));
         }

@@ -251,12 +251,10 @@ pub fn ui(ui: &mut egui::Ui, model: &mut Model) {
 
 fn row(ui: &mut egui::Ui, k: &str, v: Option<String>) {
     ui.label(
-        RichText::new(k)
-            .font(theme::digits(12.5))
-            .color(theme::secondary(ui)),
+        RichText::new(k).color(theme::secondary(ui)),
     );
     ui.add(
-        egui::Label::new(RichText::new(v.unwrap_or_else(|| "—".into())).font(theme::digits(12.5)))
+        egui::Label::new(RichText::new(v.unwrap_or_else(|| "—".into())).monospace())
             .selectable(true),
     );
     ui.end_row();
@@ -269,7 +267,7 @@ fn device_panel(ui: &mut egui::Ui, model: &mut Model) {
     panel(ui, Some(l!("Прилад", "Meter")), |ui| {
         egui::Grid::new("device_rows")
             .num_columns(2)
-            .spacing([16.0, 5.0])
+            .spacing([16.0, 3.0])
             .show(ui, |ui| {
                 row(
                     ui,
@@ -455,7 +453,7 @@ fn switch(ui: &mut egui::Ui, on: bool, busy: bool) -> Option<bool> {
         return None;
     }
     let mut v = on;
-    ui.checkbox(&mut v, "").changed().then_some(v)
+    theme::switch(ui, &mut v).changed().then_some(v)
 }
 
 fn port_field(ui: &mut egui::Ui, port: &mut u16) -> bool {

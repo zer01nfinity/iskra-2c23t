@@ -55,7 +55,12 @@ fn main() -> eframe::Result {
     session.start_watching();
 
     let viewport = if options.single_window() {
-        egui::ViewportBuilder::default().with_title("OpenScope").with_inner_size([1260.0, 840.0])
+        egui::ViewportBuilder::default()
+            .with_title("OpenScope")
+            .with_inner_size([1260.0, 840.0])
+            .with_fullsize_content_view(true)
+            .with_titlebar_shown(false)
+            .with_title_shown(false)
     } else {
         // the root is the tray widget; the main window is a child (app.rs)
         egui::ViewportBuilder::default()

@@ -13,7 +13,7 @@ docker run --rm --platform linux/amd64 \
   -e CARGO_TARGET_DIR=/src/apps/openscope/target/linux \
   rust:1-bookworm bash -c '
     apt-get update -qq && apt-get install -y -qq libudev-dev libgtk-3-dev libxdo-dev libayatana-appindicator3-dev >/dev/null &&
-    cargo build --release -p openscope'
+    cargo build --release -p openscope && strip target/linux/release/openscope'
 STAGE="$OUT/openscope-$VERSION-linux-x86_64"
 rm -rf "$STAGE" && mkdir -p "$STAGE"
 cp target/linux/release/openscope "$STAGE/"

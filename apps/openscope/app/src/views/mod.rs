@@ -27,12 +27,21 @@ pub fn main_ui(ui: &mut egui::Ui, model: &mut Model) {
         }
     }
     egui::Panel::left("sections")
+        .show_separator_line(false)
         .resizable(false)
         .exact_size(190.0)
-        .frame(egui::Frame::new().fill(theme::SIDEBAR_BG).inner_margin(egui::Margin { left: 10, right: 10, top: 12, bottom: 10 }))
+        .frame(egui::Frame::new().fill(theme::SIDEBAR_BG).inner_margin(egui::Margin {
+            left: 10,
+            right: 10,
+            top: if cfg!(target_os = "macos") { 52 } else { 12 }, // under the traffic lights
+            bottom: 10,
+        }))
         .show(ui, |ui| sidebar(ui, model));
+    // on macOS this row sits in the (transparent) title bar, like a unified toolbar
     egui::Panel::top("toolbar")
-        .frame(egui::Frame::new().fill(theme::WINDOW_BG).inner_margin(egui::Margin { left: 16, right: 16, top: 10, bottom: 4 }))
+        .show_separator_line(false)
+        .exact_size(if cfg!(target_os = "macos") { 52.0 } else { 44.0 })
+        .frame(egui::Frame::new().fill(theme::WINDOW_BG).inner_margin(egui::Margin { left: 16, right: 16, top: 0, bottom: 0 }))
         .show(ui, |ui| toolbar(ui, model));
     egui::CentralPanel::default()
         .frame(egui::Frame::new().fill(theme::WINDOW_BG).inner_margin(egui::Margin { left: 16, right: 16, top: 6, bottom: 12 }))
@@ -54,7 +63,7 @@ fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
         let on = model.section() == s;
         let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 28.0), egui::Sense::click());
         if on {
-            ui.painter().rect_filled(rect, 6, theme::CONTROL_BG);
+            ui.painter().rect_filled(rect, 6, theme::SIDEBAR_SEL);
         } else if resp.hovered() {
             ui.painter().rect_filled(rect, 6, egui::Color32::from_white_alpha(8));
         }
@@ -70,7 +79,7 @@ fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
     ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
         ui.add_space(8.0);
         let mut demo = model.settings.demo;
-        if ui.checkbox(&mut demo, l!("Демо-прилад", "Demo meter")).changed() {
+        if theme::labeled_switch(ui, &mut demo, l!("Демо-прилад", "Demo meter")).changed() {
             model.set_demo(demo);
         }
         if let (Some(sys), true) = (&model.st.system, model.st.connected()) {
@@ -95,8 +104,17 @@ fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
 }
 
 fn toolbar(ui: &mut egui::Ui, model: &mut Model) {
-    ui.horizontal(|ui| {
-        ui.label(RichText::new(model.section().title()).font(theme::bold(17.0)));
+    // the empty toolbar moves the window, like a title bar
+    let bg = ui.interact(ui.max_rect(), ui.scope_id().with("drag"), egui::Sense::click_and_drag());
+    if bg.drag_started() {
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+    }
+    if bg.double_clicked() {
+        let max = ui.ctx().input(|i| i.viewport().maximized.unwrap_or(false));
+        ui.ctx().send_viewport_cmd(egui::ViewportCommand::Maximized(!max));
+    }
+    ui.horizontal_centered(|ui| {
+        ui.label(RichText::new(model.section().title()).font(theme::bold(15.0)));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let current = i18n::code();
             egui::ComboBox::from_id_salt("language")

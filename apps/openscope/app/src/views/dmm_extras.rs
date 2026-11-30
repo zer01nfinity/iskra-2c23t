@@ -223,7 +223,7 @@ fn alarms(ui: &mut egui::Ui, model: &mut Model) {
         ui,
         Some(l!("Пороги", "Alarms")),
         |ui| {
-            toggled = ui.add(egui::Checkbox::without_text(&mut enabled)).changed();
+            toggled = theme::switch(ui, &mut enabled).changed();
         },
         |ui| {
             let x = &mut model.dmm_extras;

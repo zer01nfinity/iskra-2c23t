@@ -100,7 +100,7 @@ pub fn ui(ui: &mut egui::Ui, model: &mut Model) {
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.checkbox(&mut model.panel.live, l!("Наживо", "Live"));
+                    theme::labeled_switch(ui, &mut model.panel.live, l!("Наживо", "Live"));
                     ui.label(RichText::new(i18n::fill(l!("%.1f кадр/с", "%.1f fps"), &[&model.panel.fps])).small().color(theme::secondary(ui)));
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         if ui.add_enabled(model.panel.image.is_some(), egui::Button::new(l!("Зберегти PNG", "Save PNG"))).clicked() {
