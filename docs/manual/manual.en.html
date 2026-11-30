@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OpenScope for FNIRSI 2C23T — User Manual</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  figure, .pair, table, pre, .warn, .note { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  :root { --ink: #1b1f24; --muted: #5b6672; --line: #d5dbe1; --accent: #d98a00; --cyan: #0b8fa3; --red: #c62828; --bg: #f5f7f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 21pt; margin: 8mm 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h1.page { break-before: page; margin-top: 0; }
+  h1 .n { color: var(--accent); margin-right: 3mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; color: #333; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  code, kbd, pre { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; }
+  code { background: var(--bg); padding: 0 1.2mm; border-radius: 1mm; }
+  kbd { display: inline-block; border: 1px solid #9aa4ae; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.4mm; background: #fff; font-size: 8.4pt; }
+  pre { background: var(--bg); border-left: 3px solid var(--accent); padding: 2.5mm 3mm; margin: 0 0 3.5mm; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--bg); font-weight: 700; }
+  tr { break-inside: avoid; }
+  td:first-child { white-space: nowrap; }
+  .note, .warn, .tip { border-radius: 1.5mm; padding: 2.5mm 3.5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .note { background: #eef6fb; border-left: 4px solid var(--cyan); }
+  .tip { background: #f1f8ef; border-left: 4px solid #3b9b3b; }
+  .warn { background: #fdf0ef; border-left: 4px solid var(--red); }
+  .warn b:first-child, .note b:first-child, .tip b:first-child { display: block; margin-bottom: 1mm; }
+  figure { margin: 0 0 4mm; text-align: center; break-inside: avoid; }
+  figure img { border: 1px solid #222; border-radius: 1mm; }
+  figure.dev img { width: 78mm; image-rendering: pixelated; }
+  figure.app img { width: 100%; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.2mm; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .pair figure.dev img { width: 100%; }
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 4mm 6mm; }
+  .cover .brand { font-size: 11pt; letter-spacing: 0.3em; color: var(--accent); font-weight: 700; }
+  .cover h0 { display: block; font-size: 34pt; font-weight: 800; line-height: 1.1; margin: 6mm 0 4mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); }
+  .cover .shots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .cover .shots img { width: 100%; border: 1px solid #222; border-radius: 1mm; image-rendering: pixelated; }
+  .cover .meta { font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3mm; display: flex; justify-content: space-between; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10pt; }
+  .toc div { break-inside: avoid; margin: 0 0 1.6mm; }
+  .toc b { color: var(--accent); display: inline-block; width: 7mm; }
+  .keys td:first-child { width: 30mm; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ======================================================== cover -->
+<section class="cover">
+  <div>
+    <div class="brand">◆ OPENSCOPE</div>
+    <h0>FNIRSI 2C23T<br>User Manual</h0>
+    <div class="sub">OpenScope firmware v2026.10.1-u10 · engineering-ui branch<br>multimeter · oscilloscope · signal generator · USB control · OpenScope for macOS</div>
+  </div>
+  <div class="shots">
+    <img src="../img/dmm_rec_en.png" alt="">
+    <img src="../img/scope_en.png" alt="">
+    <img src="../img/bode_en.png" alt="">
+  </div>
+  <div class="meta"><span>For hardware HW4.0 (0x08007000) and older revisions (0x08008000)</span><span>October 2026</span></div>
+</section>
+
+<!-- ======================================================== contents -->
+<h1 class="page">Contents</h1>
+<div class="toc">
+  <div><b>1</b>About the firmware</div>
+  <div><b>2</b>Safety</div>
+  <div><b>3</b>Installation and updates</div>
+  <div><b>4</b>Keys and navigation</div>
+  <div><b>5</b>Multimeter</div>
+  <div><b>6</b>On-device data log</div>
+  <div><b>7</b>Oscilloscope</div>
+  <div><b>8</b>Math, FFT, XY and Bode</div>
+  <div><b>9</b>Signal generator</div>
+  <div><b>10</b>Settings</div>
+  <div><b>11</b>Files on the meter's drive</div>
+  <div><b>12</b>USB control</div>
+  <div><b>13</b>The openscope.py utility</div>
+  <div><b>14</b>OpenScope app for macOS</div>
+  <div><b>15</b>Test scripts</div>
+  <div><b>16</b>Local API</div>
+  <div><b>17</b>Troubleshooting</div>
+  <div><b>18</b>Specifications</div>
+</div>
+
+<!-- ======================================================== 1 -->
+<h1 class="page"><span class="n">1</span>About the firmware</h1>
+<p>OpenScope is open-source firmware for the FNIRSI 2C23T handheld instrument (multimeter, two-channel oscilloscope and signal generator). This build (the <code>engineering-ui</code> branch) adds an engineering-style interface with translated menus, USB control from a computer and the native OpenScope app for macOS.</p>
+<h2>What's new in u9</h2>
+<ul>
+  <li><b>New oscilloscope look</b> — in the same style as the multimeter and the generator: a header with the OSC tag, a grid in theme colours, channel and timebase chips at the bottom, translated menu labels, units such as <code>20mV</code>, <code>500µs</code>.</li>
+  <li><b>Component sorting with tolerance</b>: REL on a reference part, ◀▶ set the tolerance 0.5–20 %, verdict PASS / LOW / HIGH with a beep.</li>
+  <li><b>REL in percent</b> — deviation from the reference below the reading.</li>
+  <li><b>Nearest E24/E96 value</b> and the resistor colour code.</li>
+  <li><b>Break counter</b> in continuity mode — catches an intermittent contact.</li>
+  <li><b>Arbitrary waveform over USB</b> (<code>ARB:LOAD</code>…): from CSV or LTspice PWL, without copying files.</li>
+  <li>More reliable button-free entry into the bootloader (USB is detached, peripheral clocks are restored as after power-on).</li>
+  <li><b>OpenScope app for macOS, Windows and Linux</b> (Rust + Tauri / Vue): tray widget with the reading and quick actions, UART/I²C/SPI decoders, V-I curve tracer, CH1×CH2 power, reference waveforms, servo tester, battery discharge test, histogram and Allan deviation, SCPI server (PyVISA), MQTT.</li>
+  <li>u10: oscilloscope keys follow one rule — F1–F4 act on the chip above them, MENU closes the menu, ▲▼ without a menu change V/div of the active channel.</li>
+</ul>
+<h2>In u8</h2>
+<ul>
+  <li><b>On-device data log</b>: the multimeter writes readings to <code>LOG_nn.CSV</code> files by itself (interval 1–3600 s) — no computer needed.</li>
+  <li><b>Streaming measurements</b> <code>MEAS:STREAM</code>: the meter pushes every new reading without polling.</li>
+  <li><b>Fast screenshot</b> <code>SCREENSHOT:RLE?</code>: 5–15× compression, so the virtual panel in the app refreshes several times per second.</li>
+  <li><b>Bode export</b>: sweep results as CSV — to the meter's drive (<code>BOD_nn.CSV</code>) and over USB (<code>BODE?</code>).</li>
+  <li><b>Low-battery warning</b> with confirmation and hysteresis.</li>
+  <li><b>Translated</b> oscilloscope Math/Bode menu and zero calibration dialog.</li>
+  <li>OpenScope Desktop 0.3: oscilloscope with FFT and a pass/fail mask, generator, virtual front panel, test scripts, alarm thresholds, mini window, local API, firmware update.</li>
+</ul>
+<h2>Features at a glance</h2>
+<table>
+  <tr><th>Mode</th><th>What it does</th></tr>
+  <tr><td>Multimeter</td><td>DC/AC voltage, resistance, diode and continuity, capacitance, live wire detector, temperature, mA and 10 A current; HOLD, REL, range lock, MIN/AVG/MAX, dBV/dBu, diode classification, dangerous voltage warning, logging to file</td></tr>
+  <tr><td>Oscilloscope</td><td>2 channels, trigger, cursors, measurements (Vpp, Vmax, Vmin, Vavg, Vrms, frequency), persistence, roll mode, channel math, FFT, XY, frequency response (Bode), BMP and CSV saving</td></tr>
+  <tr><td>Generator</td><td>16 waveforms (sine, square, sawtooth, triangle, noise, DC, arbitrary from CSV…), 1 Hz – 2 MHz, amplitude 0.1–3.3 Vpp, duty cycle, sweep and frequency modulation</td></tr>
+  <tr><td>USB</td><td>meter drive (screenshots, CSV, logs) + virtual serial port for control from a computer</td></tr>
+</table>
+
+<!-- ======================================================== 2 -->
+<h1><span class="n">2</span>Safety</h1>
+<div class="warn"><b>Dangerous voltage</b>This is an inexpensive handheld meter. Do not use it on circuits where the voltage may exceed the limits specified by the manufacturer for your probes and jacks. The firmware shows warnings (yellow at ≥ 30 V, red at DC ≥ 60 V or AC ≥ 30 V), but it does not make the meter safer than its hardware category.</div>
+<ul>
+  <li>Change the function only with the probes disconnected. Use the dedicated jack for 10 A; the firmware tells you when a probe is in the wrong jack.</li>
+  <li>The oscilloscope input is not galvanically isolated from USB: <b>do not connect the oscilloscope to 230 V mains</b> while the meter is cabled to a computer.</li>
+  <li>The generator output is up to 3.3 Vpp. Do not apply external voltage to it.</li>
+  <li>The firmware does not modify the meter's bootloader: after any failed flashing the meter can be recovered (chapter 3).</li>
+</ul>
+
+<!-- ======================================================== 3 -->
+<h1 class="page"><span class="n">3</span>Installation and updates</h1>
+<h2>Which image you need</h2>
+<table>
+  <tr><th>File</th><th>For the meter</th></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</code></td><td>HW4.0 — units shipped with factory firmware 2.1.0</td></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-08008000.bin</code></td><td>older hardware revisions</td></tr>
+</table>
+<p>The running version is shown in <b>Settings → 07 FIRMWARE</b> (version number and hardware target).</p>
+
+<h2>First start in update mode</h2>
+<ol>
+  <li>Switch the meter off.</li>
+  <li>Hold <kbd>MENU</kbd> and, without releasing it, press the power button. The screen shows <i>boot loader 0%</i>.</li>
+  <li>Connect USB. The computer sees a drive named <b>FNIRSI IAP</b>.</li>
+</ol>
+
+<h2>Flashing from macOS</h2>
+<p>On macOS, simply copying the file to the <b>FNIRSI IAP</b> drive does not work: Finder adds hidden service files and the bootloader ignores the image. Use the script that writes the image directly to the drive's sectors:</p>
+<pre>python3 scripts/flash_macos.py dist/F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</pre>
+<p>The script waits for the bootloader drive to appear and asks you to confirm the write with Touch ID or your password (administrator rights are needed to write a raw disk). If the meter already runs OpenScope u4 or newer, the script switches it into update mode over USB by itself — no buttons to press.</p>
+<div class="tip"><b>From the app (macOS, Windows, Linux)</b>OpenScope → <b>System → Firmware update</b>: choose an image and click <b>Flash</b>. The app checks the image, switches the meter into update mode, the system asks for the administrator password (macOS, Linux) or a UAC confirmation (Windows), and the image is written directly to the sectors of the <b>FNIRSI IAP</b> drive.</div>
+
+<h2>Windows and Linux without the app</h2>
+<p>Copy the <code>.bin</code> to the <b>FNIRSI IAP</b> drive and wait until the meter writes it and restarts.</p>
+
+<h2>Entering the bootloader without buttons</h2>
+<p>The USB command <code>BOOTLOADER CONFIRM</code> (HW4.0 only) erases the first page of the application and hands control to the bootloader without switching the meter off. It is used by the flashing script and by the firmware update in the app (<b>Flash</b>).</p>
+
+<div class="warn"><b>Do not use the "from drive" update on HW4.0</b>Copying the image to the working OpenScope drive ("NO NAME") on HW4.0 can hang the meter. Update only through the bootloader, as described above.</div>
+
+<h2>Recovery</h2>
+<p>If the meter does not turn on or has frozen: press the reset button in the hole under the rubber USB cover, then <kbd>MENU</kbd> + power, and flash the image again. Verified rollback images are in <code>dist/rollback/</code>.</p>
+
+<!-- ======================================================== 4 -->
+<h1 class="page"><span class="n">4</span>Keys and navigation</h1>
+<h2>Global actions</h2>
+<table class="keys">
+  <tr><th>Key</th><th>Action</th></tr>
+  <tr><td><kbd>MENU</kbd></td><td>main menu (mode selection); inside a menu — next item</td></tr>
+  <tr><td><kbd>F1</kbd>…<kbd>F4</kbd> long</td><td>jump directly: F1 multimeter, F2 oscilloscope, F3 generator, F4 settings — from anywhere</td></tr>
+  <tr><td><kbd>SAVE</kbd> long</td><td>screenshot <code>IMG_nn.BMP</code>; on the oscilloscope also the data (<code>WAV_nn.CSV</code> or <code>BOD_nn.CSV</code>)</td></tr>
+  <tr><td>arrows</td><td>in menus: ▲▼ select a row, ◀▶ change the value; holding speeds up the change</td></tr>
+</table>
+<p>A long press is about 0.7 s. Arrow auto-repeat: first step after 0.42 s, then faster and faster (0.16 → 0.08 → 0.04 s).</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/menu_en.png" alt=""><figcaption>Main menu</figcaption></figure>
+  <figure class="dev"><img src="../img/settings_en.png" alt=""><figcaption>Settings</figcaption></figure>
+</div>
+
+<!-- ======================================================== 5 -->
+<h1 class="page"><span class="n">5</span>Multimeter</h1>
+<figure class="dev"><img src="../img/dmm_en.png" alt=""><figcaption>Multimeter: function, reading, statistics; the bottom row shows the F1–F4 function groups</figcaption></figure>
+<h2>Keys</h2>
+<table class="keys">
+  <tr><th>Key</th><th>Action</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>V / Ω: DC voltage → AC voltage → resistance</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>TEST: diode / continuity → capacitance</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>SENSE: live wire detector → temperature</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>CURRENT: 10 A AC/DC, mA AC/DC</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>all functions in turn; <kbd>▲</kbd><kbd>▼</kbd> — within the current group</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>HOLD — freeze the reading</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>REL — relative mode (shows the difference from the current value)</td></tr>
+  <tr><td><kbd>CH1</kbd></td><td>range lock: the unit and number of digits stay fixed; out of range shows <code>OL</code></td></tr>
+  <tr><td><kbd>CH2</kbd></td><td>reset MIN / AVG / MAX statistics</td></tr>
+  <tr><td><kbd>CH1</kbd> long</td><td>start / stop the data log (chapter 6)</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>automatic function selection</td></tr>
+</table>
+<h2>What the screen shows</h2>
+<ul>
+  <li>The number — exactly the digits reported by the multimeter chip, with no zeros added.</li>
+  <li><b>MIN / AVG / MAX</b> and the number of readings n. Statistics carry over between mV and V during autoranging instead of restarting; after 8 readings near zero they reset by themselves.</li>
+  <li><b>AC voltage</b>: additionally dBV and dBu.</li>
+  <li><b>Diode</b>: junction type (short / Schottky-germanium / silicon / two junctions / LED) and a short beep with a different tone for each type. Continuity turns the panel green.</li>
+  <li><b>Warnings</b>: ≥ 30 V — yellow, DC ≥ 60 V or AC ≥ 30 V — red; live wire — red with a beep.</li>
+  <li>HOLD, REL and range lock are shown in the status line; REL and range lock are mutually exclusive (turning REL on releases the lock).</li>
+</ul>
+<h2>Standard values, sorting, breaks</h2>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_eseries_en.png" alt=""><figcaption>Resistance: nearest E24 and E96 values and colour bands</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_breaks_en.png" alt=""><figcaption>Continuity: break counter</figcaption></figure>
+</div>
+<ul>
+  <li><b>Standard value</b>: in the resistance function, below the reading — the nearest E24 (5 %) and E96 (1 %) values and the E24 colour bands. Handy for sorting resistors without a magnifier.</li>
+  <li><b>REL in %</b>: with REL on, the deviation from the reference is shown below the reading, e.g. <code>Δ +0.66%</code>.</li>
+  <li><b>Breaks</b>: in the diode/continuity function, after the first contact every "contact → open" transition is counted as a break (tag <b>BREAKS n</b>). Wiggle the cable or connector — a bad contact shows up at once. <kbd>CH2</kbd> resets the counter. The meter checks the state with every reading (several times per second), so a very short break may slip through.</li>
+</ul>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_sort_pass_en.png" alt=""><figcaption>Within tolerance: green reading and PASS</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_sort_fail_en.png" alt=""><figcaption>Out of tolerance: red reading and HIGH</figcaption></figure>
+</div>
+<p><b>Sorting with tolerance</b>:</p>
+<ol>
+  <li>Measure the reference part and press <kbd>SAVE</kbd> (REL).</li>
+  <li><kbd>◀</kbd> <kbd>▶</kbd> select the tolerance: off, 0.5, 1, 2, 5, 10, 20 % (hint "◄► TOL"). While REL is on, these keys do not change the function.</li>
+  <li>Probe the other parts: within tolerance the reading is green with the <b>PASS</b> tag and a short beep; outside it is red with <b>LOW</b> or <b>HIGH</b>.</li>
+</ol>
+<p>From a computer: <code>MEAS:TOL 5</code>, <code>MEAS:TOL?</code>, <code>MEAS:ESERIES?</code>, <code>MEAS:BREAKS?</code>, or <code>python3 tools/openscope.py sort 5</code>.</p>
+
+<!-- ======================================================== 6 -->
+<h1><span class="n">6</span>On-device data log</h1>
+<p>The meter can record multimeter readings to a file by itself — for example, to watch a battery discharge or a power supply drift while no computer is connected.</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_log_overlay_en.png" alt=""><figcaption>Recording started</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_rec_en.png" alt=""><figcaption>While recording, <b>REC</b> is lit in the header</figcaption></figure>
+</div>
+<ol>
+  <li>Select a multimeter function.</li>
+  <li>Hold <kbd>CH1</kbd> — "DATA LOG · RECORDING" appears, and a red <b>REC</b> tag is shown in the header.</li>
+  <li>To stop and save, hold <kbd>CH1</kbd> again. Leaving the multimeter also stops recording and saves the file.</li>
+</ol>
+<ul>
+  <li>The interval from the keys is 1 s; from a computer it can be set to 1–3600 s (<code>LOG:START 10</code> or the <b>System</b> section of the app).</li>
+  <li>What is on the screen is recorded: with HOLD — the frozen value, with REL — the difference.</li>
+  <li>Every 384 readings the meter saves a <code>LOG_nn.CSV</code> file and continues in the next one; time in the files runs continuously from the start of recording.</li>
+  <li>The meter does not go to sleep while recording (auto sleep is suspended).</li>
+</ul>
+<pre># OpenScope F2C23T DMM log v2026.10.1-u8, mode DCV, interval 1 s
+index,time_s,value,unit
+0,0,12.345,V
+1,1,12.346,V
+2,2,OPEN,</pre>
+
+<!-- ======================================================== 7 -->
+<h1 class="page"><span class="n">7</span>Oscilloscope</h1>
+<figure class="dev"><img src="../img/scope_en.png" alt=""><figcaption>Oscilloscope: CH1 (yellow), CH2 (cyan), trigger level with edge; at the bottom — chips for CH1 V/div, time/div, trigger mode and state (RUN / HOLD / ROLL), CH2 V/div</figcaption></figure>
+<div class="pair">
+  <figure class="dev"><img src="../img/scope_ch_menu_en.png" alt=""><figcaption>Channel menu (CH1): on/off, probe, AC/DC input, V/div</figcaption></figure>
+  <figure class="dev"><img src="../img/scope_trig_menu_en.png" alt=""><figcaption>Trigger menu: source, edge, mode, level</figcaption></figure>
+</div>
+<h2>Keys with no menu open</h2>
+<table class="keys">
+  <tr><th>Key</th><th>Action</th></tr>
+  <tr><td><kbd>OK</kbd></td><td>RUN / HOLD — stop or resume acquisition</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>timebase (time/div)</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>V/div of the active channel (its chip at the bottom is outlined in the channel colour)</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>MOVE — vertical (▲▼) and horizontal (◀▶) position, zero reset</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>cursors</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>trigger: source, edge, mode, level</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>measurements: Vpp, Vmax, Vmin, Vavg, Vrms, frequency for each channel</td></tr>
+  <tr><td><kbd>CH1</kbd> / <kbd>CH2</kbd></td><td>channel menu (opens on V/div); press again to close</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>auto setup; in the channel menu — channel autorange; in the trigger menu — level to the middle of the signal</td></tr>
+  <tr><td><kbd>AUTO</kbd> long</td><td>zero calibration (disconnect the probe)</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>persistence (trace accumulation)</td></tr>
+  <tr><td><kbd>CH1</kbd> long</td><td>Math / FFT / XY / Bode menu (chapter 8)</td></tr>
+  <tr><td><kbd>MENU</kbd></td><td>main menu</td></tr>
+</table>
+<h2>With a menu open</h2>
+<p>All menus work the same way: <kbd>F1</kbd>–<kbd>F4</kbd> act on the chip drawn above the key — the first press selects it, the next press changes its value. <kbd>▲</kbd> <kbd>▼</kbd> change the selected chip, <kbd>◀</kbd> <kbd>▶</kbd> move between chips, <kbd>OK</kbd> is the same as pressing the key again. <kbd>MENU</kbd> closes the menu; the menu also closes by itself after a few seconds of inactivity. The DELTA chip in the cursor menu only displays the difference.</p>
+<p>At slow timebases (50 ms/div and slower) the oscilloscope switches to ROLL mode (continuous strip). At 5–20 ms/div the frame updates more slowly than one screen lasts: the FPGA always records 2048 points, while the screen shows 300 (about 2 s at 20 ms/div).</p>
+<figure class="dev"><img src="../img/scope_cal_en.png" alt=""><figcaption>Channel zero calibration (AUTO long)</figcaption></figure>
+<h2>Saving</h2>
+<p><kbd>SAVE</kbd> long saves a screenshot <code>IMG_nn.BMP</code> and the frame <code>WAV_nn.CSV</code> (2048 points: <code>index,time_us,ch1_mV,ch2_mV</code>).</p>
+
+<!-- ======================================================== 8 -->
+<h1><span class="n">8</span>Math, FFT, XY and Bode</h1>
+<p>On the oscilloscope, hold <kbd>CH1</kbd>. ▲▼ — row, ◀▶ — value, <kbd>OK</kbd> — edit a number, <kbd>MENU</kbd> or <kbd>CH1</kbd> long — close.</p>
+<figure class="dev"><img src="../img/scope_math_menu_en.png" alt=""><figcaption>MATH / BODE MENU</figcaption></figure>
+<table>
+  <tr><th>Row</th><th>Values</th></tr>
+  <tr><td>PLOT MODE</td><td>OFF, FFT CH1, FFT CH2, XY MODE, BODE PLOT</td></tr>
+  <tr><td>FFT WINDOW</td><td>Hann, Hamming, Blackman, rectangular</td></tr>
+  <tr><td>FFT DISPLAY</td><td>normal, averaging, max hold</td></tr>
+  <tr><td>MATH MODE / MATH OP</td><td>CH1 + CH2, CH1 − CH2, CH2 − CH1</td></tr>
+  <tr><td>HIDE TRACES</td><td>hide CH1, CH2 or both traces (to see only the math or the spectrum)</td></tr>
+</table>
+<h2>Frequency response (Bode)</h2>
+<p>The generator outputs a sine of varying frequency, CH1 measures the circuit input (reference), CH2 the output. The meter plots gain (dB) and phase (degrees) for each frequency.</p>
+<ol>
+  <li>Connect the generator output to the input of the circuit under test and to CH1, and the circuit output to CH2.</li>
+  <li>In the menu choose <b>BODE PLOT</b>, set START FREQ, STOP FREQ and STEPS (up to 80). The sweep starts at once; <b>SWEEP → RE-SWEEP</b> runs it again.</li>
+  <li>After the last point "BODE DONE" appears.</li>
+</ol>
+<div class="pair">
+  <figure class="dev"><img src="../img/bode_en.png" alt=""><figcaption>First-order low-pass filter: −3 dB at the cut-off frequency, phase down to −90°</figcaption></figure>
+  <figure class="dev"><img src="../img/bode_menu_en.png" alt=""><figcaption>Sweep parameters</figcaption></figure>
+</div>
+<ul>
+  <li>Both channels must be on; if a channel is turned off, the sweep stops.</li>
+  <li>If there is no signal on CH1, the point is recorded as −60 dB after a short wait — the sweep does not hang.</li>
+  <li>During the sweep the generator belongs to it: generator changes over USB are rejected (<code>ERR busy</code>).</li>
+  <li><kbd>SAVE</kbd> long on the Bode plot saves <code>BOD_nn.CSV</code>: <code>freq_hz,gain_db,phase_deg</code>.</li>
+</ul>
+
+<!-- ======================================================== 9 -->
+<h1><span class="n">9</span>Signal generator</h1>
+<figure class="dev"><img src="../img/gen_en.png" alt=""><figcaption>Generator: waveform, preview, output state, parameters</figcaption></figure>
+<table class="keys">
+  <tr><th>Key</th><th>Action</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>waveform</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>frequency (press again for the next digit)</td></tr>
+  <tr><td><kbd>F3</kbd> / <kbd>AUTO</kbd></td><td>duty cycle (for square)</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>amplitude</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>change the selected value / digit</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>select a digit or parameter</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>output on / off</td></tr>
+  <tr><td><kbd>CH1</kbd> long</td><td>sweep and FM menu</td></tr>
+</table>
+<p>Waveforms: sine, square, sawtooth, half wave, full wave, step up / down, exponential rise / fall, DC level, multi audio, sink pulse, Lorentz, triangle, noise, arbitrary (ARB).</p>
+<h2>Sweep and frequency modulation</h2>
+<p>Menu (<kbd>CH1</kbd> long): sweep mode (off / linear / log), sweep time, start and stop frequencies; FM — modulating waveform (sine, triangle, square) and its frequency. The SWP and FM tags in the header show that the mode is active.</p>
+<h2>Arbitrary waveform from CSV</h2>
+<p>Put a file <code>name.csv</code> (name up to 8 characters, no more than 8 files) in the root of the meter's drive containing one period of the signal: 1–2048 integers 0…255, one per line. Select the ARB waveform — the frequency field becomes a file selector (▲▼).</p>
+<p><b>Over USB (u9)</b>: a waveform can be sent without copying files — from the app (<b>Generator</b> section, <b>Arbitrary waveform (ARB)</b> block, CSV or LTspice PWL) or with the command</p>
+<pre>python3 tools/openscope.py arb wave.csv --points 1024 --save</pre>
+<p>The values are scaled to 0…255 and the generator switches to ARB immediately (the screen shows "USB"). <code>--save</code> stores the waveform on the drive as <code>ARB_nn.CSV</code>, and it appears among the files.</p>
+
+<!-- ======================================================== 10 -->
+<h1><span class="n">10</span>Settings</h1>
+<table>
+  <tr><th>Row</th><th>Values</th></tr>
+  <tr><td>01 BEEP</td><td>volume: off and 4 levels</td></tr>
+  <tr><td>02 BRIGHTNESS</td><td>5 backlight levels</td></tr>
+  <tr><td>03 START SCREEN</td><td>screen after power-on: menu, multimeter, oscilloscope, generator</td></tr>
+  <tr><td>04 AUTO SLEEP</td><td>off, 10, 20 or 30 min of inactivity</td></tr>
+  <tr><td>05 LANGUAGE</td><td>English, Українська, Български, Français, Italiano, Español, Bahasa Indonesia (translation tables in <code>i18n/</code>)</td></tr>
+  <tr><td>06 BOOTLOADER</td><td>exports a backup of the bootloader to the drive (<code>boot_hw4.bin</code> + CRC32 in a <code>.txt</code>); erases nothing</td></tr>
+  <tr><td>07 FIRMWARE</td><td>version and hardware target</td></tr>
+</table>
+<p>Settings, the last multimeter function and the generator parameters are stored in flash memory and restored after power-off.</p>
+<h2>Battery</h2>
+<p>The battery icon shows the charge level and charging. When the charge stays at 10 % or below for three consecutive readings (≈ 30 s), the icon starts blinking and a single short beep sounds. The warning clears at 15 % or when the meter is put on charge.</p>
+
+<!-- ======================================================== 11 -->
+<h1><span class="n">11</span>Files on the meter's drive</h1>
+<p>While OpenScope is running, the meter connects to the computer as a USB drive. Files are numbered 00…99; after 99 the meter looks for a free number.</p>
+<table>
+  <tr><th>File</th><th>Source</th><th>Contents</th></tr>
+  <tr><td><code>IMG_nn.BMP</code></td><td><kbd>SAVE</kbd> long</td><td>screenshot 320×240, 16 bit</td></tr>
+  <tr><td><code>WAV_nn.CSV</code></td><td><kbd>SAVE</kbd> long on the oscilloscope</td><td><code>index,time_us,ch1_mV,ch2_mV</code>, 2048 points, sample interval and V/div in the header</td></tr>
+  <tr><td><code>BOD_nn.CSV</code></td><td><kbd>SAVE</kbd> long on the Bode plot</td><td><code>freq_hz,gain_db,phase_deg</code></td></tr>
+  <tr><td><code>LOG_nn.CSV</code></td><td>data log</td><td><code>index,time_s,value,unit</code></td></tr>
+  <tr><td><code>*.csv</code></td><td>you</td><td>arbitrary waveforms for the generator</td></tr>
+</table>
+<p class="small">Before unplugging the cable, eject the drive in the operating system so the computer finishes writing the files.</p>
+
+<!-- ======================================================== 12 -->
+<h1 class="page"><span class="n">12</span>USB control</h1>
+<p>Next to the drive, the meter creates a virtual serial port "OpenScope Remote" (VID 0x2E3C, PID 0x5720). No driver is required; on macOS the port is named <code>/dev/cu.usbmodemOS0…</code>, the baud rate does not matter.</p>
+<h2>Format</h2>
+<ul>
+  <li>One command per line (up to 95 bytes), one line per response. Case-insensitive.</li>
+  <li>Errors start with <code>ERR</code>. Binary responses are blocks <code>#&lt;n&gt;&lt;length&gt;&lt;bytes&gt;</code>.</li>
+  <li>Lines starting with <code>=</code> are streamed readings (<code>MEAS:STREAM ON</code>); they never interleave with responses.</li>
+</ul>
+<h2>Commands</h2>
+<table>
+  <tr><th>Command</th><th>Response / action</th></tr>
+  <tr><td><code>*IDN?</code></td><td><code>OpenScope,F2C23T,HW4.0,v2026.10.1-u9</code></td></tr>
+  <tr><td><code>HELP</code></td><td>list of commands</td></tr>
+  <tr><td><code>SYS?</code></td><td>CPU load, render time, oscilloscope frame interval, battery</td></tr>
+  <tr><td><code>SCREEN?</code> / <code>SCREEN DMM|SCOPE|GEN|MENU|SETTINGS</code></td><td>current screen / switch</td></tr>
+  <tr><td><code>MEAS?</code></td><td><code>12.345 V DCV HOLD</code> — what is on the screen</td></tr>
+  <tr><td><code>MEAS:ALL?</code></td><td><code>value;unit;function;flags;min;avg;max;unit;n;DMM|OTHER</code></td></tr>
+  <tr><td><code>MEAS:RAW?</code></td><td>live chip reading without HOLD/REL</td></tr>
+  <tr><td><code>MEAS:STREAM ON|OFF</code></td><td>stream of readings <code>=…</code></td></tr>
+  <tr><td><code>MEAS:MODE &lt;function&gt;</code></td><td>AUTO DCV ACV RES DIODE CAP LIVE TEMP AC10A DC10A ACMA DCMA</td></tr>
+  <tr><td><code>MEAS:HOLD|REL|LOCK ON|OFF</code></td><td>HOLD, REL, range lock</td></tr>
+  <tr><td><code>MEAS:STAT?</code> / <code>MEAS:STAT:RESET</code></td><td>statistics / reset</td></tr>
+  <tr><td><code>MEAS:TOL &lt;%&gt;|OFF</code> / <code>MEAS:TOL?</code></td><td>sorting tolerance / <code>TOL=5% DEV=+0.66% SORT=PASS</code> (u9)</td></tr>
+  <tr><td><code>MEAS:ESERIES?</code> / <code>MEAS:BREAKS?</code></td><td><code>E24=4.7k E96=4.64k</code> / number of breaks (u9)</td></tr>
+  <tr><td><code>LOG?</code> / <code>LOG:START [s]</code> / <code>LOG:STOP</code></td><td>on-device data log</td></tr>
+  <tr><td><code>GEN?</code></td><td><code>WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0</code></td></tr>
+  <tr><td><code>GEN:WAVE|FREQ|DUTY|AMP|OUT</code></td><td>generator: <code>GEN:FREQ 2.5k</code>, <code>GEN:AMP 1.5</code>, <code>GEN:OUT ON</code></td></tr>
+  <tr><td><code>ARB:LOAD n</code> / <code>ARB:DATA hex</code> / <code>ARB:END</code> / <code>ARB:SAVE</code> / <code>ARB?</code></td><td>load an arbitrary waveform: up to 40 samples per line, two hex characters per sample (u9)</td></tr>
+  <tr><td><code>SCOPE:RUN</code> / <code>SCOPE:STOP</code> / <code>SCOPE:RUN?</code></td><td>oscilloscope acquisition</td></tr>
+  <tr><td><code>WAVE?</code></td><td>CSV block of the last frame</td></tr>
+  <tr><td><code>BODE?</code></td><td>CSV block of the Bode results</td></tr>
+  <tr><td><code>SCREENSHOT?</code> / <code>SCREENSHOT:RLE?</code></td><td>screenshot: BMP 150 KB / compressed 10–40 KB</td></tr>
+  <tr><td><code>KEY &lt;key&gt; [LONG]</code></td><td>press a key: MENU OK UP DOWN LEFT RIGHT F1…F4 AUTO SAVE CH1 CH2</td></tr>
+  <tr><td><code>BOOTLOADER CONFIRM</code></td><td>enter update mode (HW4.0)</td></tr>
+</table>
+<p><code>MEAS:ALL?</code> flags: <code>H</code> HOLD, <code>R</code> REL, <code>L</code> range lock, <code>W</code> ≥ 30 V, <code>D</code> dangerous voltage. The full protocol description is in <code>docs/REMOTE.md</code>.</p>
+<pre>&gt; MEAS:STREAM ON
+&lt; OK
+&lt; =12.345;V;DCV;;;;;;0;DMM
+&lt; =12.346;V;DCV;;;;;;0;DMM</pre>
+
+<!-- ======================================================== 13 -->
+<h1><span class="n">13</span>The openscope.py utility</h1>
+<p>A command-line tool for macOS, Linux and Windows (on Windows, <code>pip install pyserial</code> is required). It opens only the OpenScope port, so it does not reset other devices (an Arduino, for example).</p>
+<pre>python3 tools/openscope.py idn
+python3 tools/openscope.py meas --watch 0.5 --log readings.csv
+python3 tools/openscope.py stream --log readings.csv      # every reading (u8+)
+python3 tools/openscope.py mode DCV
+python3 tools/openscope.py stats --reset
+python3 tools/openscope.py gen --wave sine --freq 1k --amp 2.5 --on
+python3 tools/openscope.py screenshot screen.png           # compressed transfer (u8+)
+python3 tools/openscope.py screen SCOPE &amp;&amp; python3 tools/openscope.py wave capture.csv
+python3 tools/openscope.py bode bode.csv
+python3 tools/openscope.py log start 5 | log status | log stop
+python3 tools/openscope.py arb wave.csv --save          # arbitrary waveform over USB (u9)
+python3 tools/openscope.py sort 5                       # 5 % tolerance, E24/E96 value (u9)
+python3 tools/openscope.py key SAVE --long
+python3 tools/openscope.py sys
+python3 tools/openscope.py shell                           # interactive</pre>
+
+<!-- ======================================================== 14 -->
+<h1 class="page"><span class="n">14</span>OpenScope app (macOS, Windows, Linux)</h1>
+<p>A desktop application: a main window with sections and a tray widget (menu bar on macOS, notification area on Windows, AppIndicator on Linux). The meter is found automatically by its USB IDs and reconnected when it is switched on; no drivers are needed.</p>
+<h2>Installation</h2>
+<table>
+  <tr><th>System</th><th>File from the Releases page</th></tr>
+  <tr><td>macOS 11+ (Apple Silicon and Intel)</td><td><code>OpenScope_*_universal.dmg</code> — drag into Applications. The app is not signed: on first launch, right-click → <b>Open</b>.</td></tr>
+  <tr><td>Windows 10/11</td><td><code>OpenScope_*_x64-setup.exe</code> (installer) or <code>.msi</code>.</td></tr>
+  <tr><td>Linux</td><td><code>OpenScope_*_amd64.AppImage</code> (no installation) or <code>.deb</code>. To open the meter's port without root, copy the rule <code>60-openscope.rules</code> to <code>/etc/udev/rules.d/</code>.</td></tr>
+</table>
+<p>To build it yourself: <code>make app</code> (requires Rust via rustup and Node.js). Without a meter: the <b>Demo meter</b> switch at the bottom of the sidebar (a built-in simulator that speaks the same protocol). Language — the 🌐 menu at the top right, seven languages. Sections: <b>⌘1</b>–<b>⌘6</b> (on Windows and Linux — <b>Ctrl+1</b>–<b>6</b>). The multimeter, oscilloscope and generator sections also switch the meter's screen; if you press keys on the meter itself, the app follows it.</p>
+<h2>Tray widget</h2>
+<div class="pair">
+  <figure class="app"><img src="../img/app_widget_en.png" alt=""><figcaption>Widget: status, battery, reading, quick actions</figcaption></figure>
+  <div>
+    <p>Next to the icon — the current reading (<code>12.35 V</code>), <code>OSC</code> on the oscilloscope; without a meter — just the icon (on Windows the reading is shown in the tooltip). A click opens the widget:</p>
+    <ul>
+      <li>"Meter connected" / "No meter", model, firmware, battery charge;</li>
+      <li>large reading with HOLD / REL / LOCK;</li>
+      <li>meter screen, multimeter functions, HOLD, REL, range, statistics reset;</li>
+      <li>generator output, waveform and frequency (<code>2.5k</code> + Enter);</li>
+      <li>oscilloscope RUN/STOP, start/stop of the on-device log;</li>
+      <li>"Open OpenScope", "Quit".</li>
+    </ul>
+    <p>Closing the main window does not stop the app — the icon stays, and so do the connection to the meter, the servers and recording.</p>
+    <div class="note"><b>Can't see the icon?</b>On MacBooks with a notch, macOS hides the leftmost icons when the active app's menu is long. Hold <kbd>⌘</kbd> and drag the OpenScope icon further to the right. On GNOME the "AppIndicator and KStatusNotifierItem Support" extension is required.</div>
+  </div>
+</div>
+
+<h2>Multimeter</h2>
+<figure class="app"><img src="../img/app_dmm_en.png" alt=""><figcaption>Large reading, functions, HOLD/REL/range, statistics, trend, sorting, alarms, recording</figcaption></figure>
+<ul>
+  <li><b>Trend</b> over 30 s / 2 min / 10 min / all; <b>Histogram</b> (n, μ, σ); <b>Allan</b> — deviation σ(τ) on a log scale and drift per hour.</li>
+  <li><b>Component sorting</b> (firmware u9+): tolerance around REL, verdict PASS / LOW / HIGH, nearest E24 / E96, break counter.</li>
+  <li><b>Alarms</b> "below / above" with prefixes (<code>4.9</code>, <code>10k</code>, <code>250m</code>), 1 % hysteresis, sound and system notification.</li>
+  <li><b>Recording</b> to CSV with notes and marks; <b>Battery discharge test</b> — mAh and Wh, voltage cut-off, CSV.</li>
+</ul>
+
+<h2>Oscilloscope</h2>
+<figure class="app"><img src="../img/app_scope_en.png" alt=""><figcaption>Live signal, CH1/CH2 measurements, pass/fail mask, reference waveforms, export</figcaption></figure>
+<ul>
+  <li><b>Live</b> — continuous acquisition (<code>WAVE?</code>), <b>Capture</b> (⌘R) — a single frame, <b>RUN/STOP</b> — acquisition on the meter.</li>
+  <li><b>Signal / Spectrum / Bode</b>: waveform, FFT (Hann, dBV) with the peak, frequency response from the meter with the −3 dB estimate.</li>
+  <li><b>Pass / fail mask</b>: <b>Learn</b> — a ± tolerance band around the signal; every frame is counted as PASS or FAIL, the first violation is marked with a red line.</li>
+  <li><b>References</b> REF A / REF B over the live trace, JSON export / import. <b>Export</b>: CSV, LTspice PWL CH1 / CH2, Bode CSV.</li>
+</ul>
+<figure class="app"><img src="../img/app_decoder_en.png" alt=""><figcaption>UART decoder: bytes above the signal, frame text</figcaption></figure>
+<ul>
+  <li><b>Decoder</b>: UART (automatic or manual baud rate, 8N1/8E1/8O1, inversion; data on CH1), I²C (SCL = CH1, SDA = CH2), SPI (CLK = CH1, MOSI = CH2, mode 0–3). Limited to the 2048 points of a frame.</li>
+  <li><b>XY / V-I</b>: CH1 — voltage across the part, CH2 — across the shunt to ground (shunt resistance is configurable); the button starts a 50 Hz sine. Kind (resistor, diode, Zener…), resistance, knees. The part must be unpowered!</li>
+  <li><b>Power CH1 × CH2</b>: ×1/×10 probe, CH2 current factor (A/V); P<sub>avg</sub>, P<sub>peak</sub>, V<sub>rms</sub>, I<sub>rms</sub>, S, power factor, energy.</li>
+</ul>
+
+<h2>Generator</h2>
+<figure class="app"><img src="../img/app_gen_en.png" alt=""><figcaption>Waveform, frequency, amplitude, duty cycle, output, presets, arbitrary waveform, servo tester</figcaption></figure>
+<ul>
+  <li>Parameters are applied with <b>Apply</b> (⌘↩); presets: 1 kHz sine 1 Vpp, 50 Hz, 10 kHz square, PWM 25 kHz 30 %, 1 MHz, noise.</li>
+  <li><b>Arbitrary waveform (ARB)</b>: LTspice PWL or CSV → preview → <b>Upload</b> to the generator (firmware u9+); frequency from the file, "save to the meter's drive" as <code>ARB_nn.CSV</code>.</li>
+  <li><b>Servo tester</b>: 0.5–2.5 ms pulse, center / limits, sweep; the frame rate of 40–60 Hz is chosen for a whole-percent duty cycle.</li>
+</ul>
+
+<h2>Front panel</h2>
+<figure class="app"><img src="../img/app_panel_en.png" alt=""><figcaption>Virtual front panel: live meter screen and all keys</figcaption></figure>
+<p>The meter's screen is streamed live (compressed transfer on u8+). The keys work as on the meter; holding &gt; 0.7 s is a long press. Keyboard: arrows, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2 (with Shift — long press). <b>Save PNG</b> saves a screenshot.</p>
+
+<h2>System</h2>
+<figure class="app"><img src="../img/app_system_en.png" alt=""><figcaption>Meter, on-device logger, firmware update, HTTP API, SCPI, MQTT</figcaption></figure>
+<ul>
+  <li>Model, firmware, port, reading mode (stream or polling), battery, CPU load, render time.</li>
+  <li><b>Logger on the meter</b>: interval, start, stop and saving of <code>LOG_nn.CSV</code>.</li>
+  <li><b>Firmware update</b>: image selection with checks (stack, reset vector, address, version); the meter switches into update mode by itself, the system asks for an administrator password or UAC, and the image is written directly to the sectors of the <b>FNIRSI IAP</b> drive; the stages and progress are shown in the window.</li>
+  <li><b>SCPI server</b> (TCP 5025, <code>TCPIP::127.0.0.1::5025::SOCKET</code>) for PyVISA, LabVIEW: 127.0.0.1 only unless network access is allowed; only queries with <code>?</code> are answered, errors via <code>SYST:ERR?</code>, <code>BOOTLOADER</code> is refused.</li>
+  <li><b>MQTT</b>: every reading as JSON in <code>&lt;prefix&gt;/reading</code>, state in <code>/status</code> and <code>/online</code>; TLS, user name and password (the password is not saved), automatic reconnect.</li>
+</ul>
+
+<!-- ======================================================== 15 -->
+<h1 class="page"><span class="n">15</span>Test scripts</h1>
+<p>The <b>Tests</b> section runs a short script and checks the readings — for example, an end-of-line check of a board: supply voltages, resistances, response to a generator signal.</p>
+<figure class="app"><img src="../img/app_tests_en.png" alt=""><figcaption>Script editor, per-step results, CSV report</figcaption></figure>
+<table>
+  <tr><th>Step</th><th>What it does</th></tr>
+  <tr><td><code>mode DCV</code></td><td>multimeter function</td></tr>
+  <tr><td><code>screen SCOPE</code></td><td>meter screen</td></tr>
+  <tr><td><code>wait 500ms</code>, <code>wait 2s</code></td><td>pause</td></tr>
+  <tr><td><code>expect 4.9..5.1 V</code></td><td>wait for a reading within the limits (up to 3 s)</td></tr>
+  <tr><td><code>expect 10k ±1% Ω within 5s</code></td><td>nominal ± tolerance (in % or in units), custom timeout</td></tr>
+  <tr><td><code>expect OPEN</code></td><td>expected text on the screen (open circuit, overload)</td></tr>
+  <tr><td><code>gen wave SINE</code>, <code>gen freq 1k</code>, <code>gen amp 2.5</code>, <code>gen duty 50</code>, <code>gen out on</code></td><td>generator</td></tr>
+  <tr><td><code>key F1 long</code></td><td>press a key</td></tr>
+  <tr><td><code>send MEAS:REL ON</code></td><td>any protocol command</td></tr>
+  <tr><td><code>note "board 17"</code></td><td>text in the report</td></tr>
+  <tr><td><code># …</code></td><td>comment</td></tr>
+</table>
+<p>Units: V, mV, A, mA, µA/uA, Ω/ohm, kΩ, MΩ, F, µF/uF, nF, pF, °C. Numbers accept the prefixes k, M, m, µ/u, n, p. Syntax errors are shown with the line number before the run. The script stops on a meter error; <b>CSV report</b> saves the results with the date and firmware version.</p>
+<pre># 5 V rail and 10 kΩ pull-up
+note "board under test"
+mode DCV
+wait 1s
+expect 4.9..5.1 V within 3s
+mode RES
+expect 10k ±5% Ω within 4s</pre>
+
+<!-- ======================================================== 16 -->
+<h1><span class="n">16</span>Local API</h1>
+<p><b>System → Local HTTP API</b> enables an HTTP server on <code>127.0.0.1</code> (default port 8765). Only programs on this computer can reach it: Grafana, Home Assistant, Node-RED, Python scripts.</p>
+<table>
+  <tr><th>Endpoint</th><th>Contents</th></tr>
+  <tr><td><code>GET /api/reading</code></td><td>latest reading: value, unit, function, flags, SI value (<code>v</code>, <code>base</code>), alarm state</td></tr>
+  <tr><td><code>GET /api/state</code></td><td>reading, meter version, battery, screen</td></tr>
+  <tr><td><code>GET /api/events</code></td><td>Server-Sent Events stream: a <code>reading</code> event for every reading</td></tr>
+  <tr><td><code>GET /metrics</code></td><td>Prometheus format: <code>openscope_reading{unit,mode}</code>, battery, CPU</td></tr>
+  <tr><td><code>POST /api/command</code></td><td>protocol command <code>{"command":"MEAS:MODE DCV"}</code>; only with "allow control" enabled and a token</td></tr>
+</table>
+<pre>curl http://127.0.0.1:8765/api/reading
+curl http://127.0.0.1:8765/metrics
+curl -N http://127.0.0.1:8765/api/events
+curl -X POST -H 'Authorization: Bearer &lt;token&gt;' -H 'Content-Type: application/json' \
+     -d '{"command":"GEN:OUT ON"}' http://127.0.0.1:8765/api/command</pre>
+<h3>Home Assistant</h3>
+<pre>sensor:
+  - platform: rest
+    resource: http://127.0.0.1:8765/api/reading
+    name: OpenScope
+    value_template: "{{ value_json.reading.v }}"
+    json_attributes_path: "$.reading"
+    json_attributes: [unit, mode, base]</pre>
+<div class="note"><b>Security</b>The server listens on the local address only and rejects requests with a foreign Host header (DNS-rebinding protection). Control is disabled by default; a new token is generated each time it is enabled. The <code>BOOTLOADER</code> command cannot be sent through the API.</div>
+
+<!-- ======================================================== 17 -->
+<h1 class="page"><span class="n">17</span>Troubleshooting</h1>
+<table>
+  <tr><th>Problem</th><th>What to do</th></tr>
+  <tr><td>The meter does not turn on after flashing</td><td>Reset button under the USB cover → <kbd>MENU</kbd> + power → flash the image again (chapter 3).</td></tr>
+  <tr><td>The meter switched off after flashing</td><td>This is normal for the bootloader: press the power button and the new version starts. The script may report a timeout even though the write succeeded — check with <code>openscope.py idn</code>.</td></tr>
+  <tr><td>Copying to "FNIRSI IAP" from a Mac changes nothing</td><td>Flash from the app (System → Firmware update) or with <code>scripts/flash_macos.py</code>: Finder writes <code>._*</code> service files.</td></tr>
+  <tr><td>Linux: the app does not see the meter</td><td>Copy <code>60-openscope.rules</code> to <code>/etc/udev/rules.d/</code>, run <code>sudo udevadm control --reload</code> and reconnect USB.</td></tr>
+  <tr><td>The app does not see the meter</td><td>The meter must be running OpenScope (not the bootloader); try another USB cable (with data lines); make sure the port is not held by another program (<code>openscope.py shell</code>, a terminal).</td></tr>
+  <tr><td>"No captured frame"</td><td>Open the oscilloscope on the meter (the <b>Oscilloscope</b> section does this by itself) and wait for the first frame.</td></tr>
+  <tr><td>"No Bode results"</td><td>Start the sweep on the meter: oscilloscope → <kbd>CH1</kbd> long → BODE PLOT.</td></tr>
+  <tr><td><code>ERR storage</code> when saving the log</td><td>The meter's drive is busy (held by the computer) or full: eject the drive in the operating system, delete old files.</td></tr>
+  <tr><td>The meter goes to sleep during measurements</td><td>Settings → AUTO SLEEP → OFF. The meter does not sleep while logging or under USB control.</td></tr>
+  <tr><td>The battery icon blinks</td><td>Charge ≤ 10 %: put the meter on charge.</td></tr>
+</table>
+
+<!-- ======================================================== 18 -->
+<h1><span class="n">18</span>Specifications</h1>
+<table>
+  <tr><th>Parameter</th><th>Value</th></tr>
+  <tr><td>Microcontroller</td><td>Artery AT32F403A (Cortex-M4F)</td></tr>
+  <tr><td>Application address</td><td>0x08007000 (HW4.0), 0x08008000 (older)</td></tr>
+  <tr><td>u9 image size</td><td>≈ 175 KB of 224 KB (HW4.0)</td></tr>
+  <tr><td>Display</td><td>320 × 240, RGB565</td></tr>
+  <tr><td>Oscilloscope frame</td><td>2048 points per channel</td></tr>
+  <tr><td>Generator</td><td>1 Hz – 2 MHz, 0.1–3.3 Vpp, 2048 points per period</td></tr>
+  <tr><td>Bode</td><td>up to 80 points, log frequency scale, gain −60…+20 dB, phase ±180°</td></tr>
+  <tr><td>Data log</td><td>384 readings per file, interval 1–3600 s</td></tr>
+  <tr><td>USB</td><td>composite device: mass storage + CDC ACM (VID 0x2E3C, PID 0x5720)</td></tr>
+</table>
+<h2>For developers</h2>
+<pre>make release          # both images in dist/
+make check            # firmware, Python tools and app tests
+make manual           # this manual (docs/OpenScope-F2C23T-manual-en.pdf)
+make -C tools/preview shots   # screenshots for the manual</pre>
+<p class="small">OpenScope is an open-source project; this build is based on upstream v2026.10.1. PT Mono fonts — SIL Open Font License. Use at your own risk.</p>
+
+</body>
+</html>
