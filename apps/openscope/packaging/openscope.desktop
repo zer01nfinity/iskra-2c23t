@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=OpenScope
+Comment=Companion for the FNIRSI 2C23T multimeter and oscilloscope
+Exec=openscope
+Icon=openscope
+Categories=Development;Electronics;
+Terminal=false

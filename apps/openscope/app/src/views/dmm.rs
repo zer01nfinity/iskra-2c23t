@@ -67,16 +67,17 @@ fn readout(ui: &mut egui::Ui, model: &Model) {
     let st = &model.st;
     let r = if st.connected() { st.reading.clone() } else { None };
     let d = r.as_ref().map(reading::describe);
+    let top = ui.cursor().min;
     panel(ui, None, |ui| {
         ui.horizontal(|ui| {
-            ui.label(RichText::new(d.as_ref().map_or("—", |d| d.title.as_str())).font(theme::digits(28.0)).strong().color(theme::AMBER));
+            ui.label(RichText::new(d.as_ref().map_or("—", |d| d.title.as_str())).font(theme::digits(28.0)).color(theme::AMBER));
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let text = if r.as_ref().is_some_and(|r| r.flags.lock) {
                     l!("ДІАПАЗОН ЗАФІКСОВАНО", "RANGE LOCKED")
                 } else {
                     l!("АВТОДІАПАЗОН", "AUTO RANGE")
                 };
-                ui.label(RichText::new(text).small().strong().color(theme::secondary(ui)));
+                ui.label(RichText::new(text).font(theme::bold(11.0)).color(theme::secondary(ui)).extra_letter_spacing(1.0));
             });
         });
         if let Some(alert) = d.as_ref().and_then(|d| d.alert.clone()) {
@@ -87,9 +88,9 @@ fn readout(ui: &mut egui::Ui, model: &Model) {
             }
         }
         ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 140.0), Layout::right_to_left(Align::Center), |ui| {
-            ui.label(RichText::new(d.as_ref().map_or("", |d| d.unit.as_str())).size(44.0).strong().color(theme::AMBER));
+            ui.label(RichText::new(d.as_ref().map_or("", |d| d.unit.as_str())).font(theme::bold(44.0)).color(theme::AMBER));
             let color = reading::tone_color(d.as_ref().map(|d| d.tone), ui.visuals().strong_text_color(), theme::secondary(ui));
-            ui.label(RichText::new(d.as_ref().map_or("----", |d| d.text.as_str())).font(theme::digits(104.0)).strong().color(color));
+            ui.label(RichText::new(d.as_ref().map_or("----", |d| d.text.as_str())).font(theme::digits(110.0)).color(color));
         });
         ui.horizontal(|ui| {
             if let Some(aux) = reading::aux_text(d.as_ref().and_then(|d| d.aux.as_ref())) {
@@ -102,6 +103,8 @@ fn readout(ui: &mut egui::Ui, model: &Model) {
             });
         });
     });
+    let rect = egui::Rect::from_min_max(top, egui::pos2(top.x + 10.0, ui.min_rect().bottom()));
+    theme::accent_bar(ui, rect, theme::AMBER);
 }
 
 fn functions(ui: &mut egui::Ui, model: &Model) {
@@ -152,7 +155,7 @@ fn stats(ui: &mut egui::Ui, model: &Model) {
         ui,
         Some(l!("Статистика", "Statistics")),
         |ui| {
-            if ui.add_enabled(connected, egui::Button::new(RichText::new(l!("скинути", "reset")).small()).frame(false)).clicked() {
+            if ui.add_enabled(connected, egui::Button::new(RichText::new(l!("скинути", "reset")).small().color(theme::LINK)).frame(false)).clicked() {
                 model.run(cmd::STATS_RESET);
             }
         },
@@ -172,25 +175,23 @@ fn stats(ui: &mut egui::Ui, model: &Model) {
 
 fn stat(ui: &mut egui::Ui, label: &str, value: &str) {
     ui.label(RichText::new(label).small().color(theme::secondary(ui)));
-    ui.label(RichText::new(value).font(theme::digits(17.0)));
+    ui.with_layout(Layout::right_to_left(Align::Center), |ui| ui.label(RichText::new(value).font(theme::digits(17.0))));
 }
 
 /// Trend of the readings with a time window.
 fn chart(ui: &mut egui::Ui, model: &mut Model) {
     panel(ui, None, |ui| {
         ui.horizontal(|ui| {
-            for (k, t) in [
+            let kinds = [
                 (ChartKind::Trend, l!("Тренд", "Trend")),
                 (ChartKind::Histogram, l!("Гістограма", "Histogram")),
                 (ChartKind::Allan, l!("Аллан", "Allan")),
-            ] {
-                ui.selectable_value(&mut model.dmm.chart, k, t);
-            }
+            ];
+            theme::segmented(ui, &mut model.dmm.chart, &kinds, 280.0);
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if model.dmm.chart == ChartKind::Trend {
-                    for (w, t) in [(0.0, l!("усе", "all")), (600.0, l!("10 хв", "10 min")), (120.0, l!("2 хв", "2 min")), (30.0, "30 c")] {
-                        ui.selectable_value(&mut model.dmm.window, w, t);
-                    }
+                    let windows = [(30.0, "30 c"), (120.0, l!("2 хв", "2 min")), (600.0, l!("10 хв", "10 min")), (0.0, l!("усе", "all"))];
+                    theme::segmented(ui, &mut model.dmm.window, &windows, 240.0);
                 }
             });
         });
@@ -237,24 +238,37 @@ fn decimate(s: &[Sample], n: usize) -> Vec<[f64; 2]> {
 fn trend(ui: &mut egui::Ui, samples: &[Sample]) {
     let base = samples.last().map(|s| s.base.clone()).unwrap_or_default();
     let same: Vec<Sample> = samples.iter().filter(|s| s.base == base).cloned().collect();
-    let points = decimate(&same, 1200);
-    let t0 = points.first().map_or(0.0, |p| p[0]);
-    let pts: Vec<[f64; 2]> = points.iter().map(|p| [p[0] - t0, p[1]]).collect();
-    let empty = pts.is_empty();
+    let pts = decimate(&same, 1200);
+    if pts.is_empty() {
+        ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 300.0), Layout::centered_and_justified(egui::Direction::TopDown), |ui| {
+            ui.label(RichText::new(l!("Немає показань", "No readings yet")).color(theme::secondary(ui)));
+        });
+        return;
+    }
+    // a steady value still gets a readable axis
+    let (lo, hi) = pts.iter().fold((f64::MAX, f64::MIN), |(a, b), p| (a.min(p[1]), b.max(p[1])));
+    let pad = ((hi - lo) * 0.08).max(hi.abs() * 0.002).max(1e-12);
     let base2 = base.clone();
     Plot::new("trend")
-        .height(280.0)
+        .height(ui.available_height().max(300.0))
+        .show_background(false)
         .allow_drag(false)
         .allow_zoom(false)
         .allow_scroll(false)
+        .allow_boxed_zoom(false)
+        .show_x(false)
+        .show_grid(egui::Vec2b::new(false, true))
+        .grid_spacing(40.0..=160.0)
+        .include_y(lo - pad)
+        .include_y(hi + pad)
+        .y_axis_min_width(64.0)
         .y_axis_formatter(move |m, _| units::si(Some(m.value), &base2, 4, false))
-        .x_axis_formatter(|m, _| format!("{:.0} s", m.value))
+        .x_axis_formatter(|m, _| {
+            chrono::DateTime::from_timestamp_millis((m.value * 1000.0) as i64)
+                .map(|t| t.with_timezone(&chrono::Local).format("%H:%M:%S").to_string())
+                .unwrap_or_default()
+        })
         .show(ui, |p| {
-            if !empty {
-                p.line(Line::new("v", PlotPoints::from(pts)).color(theme::AMBER).width(1.6));
-            }
+            p.line(Line::new("v", PlotPoints::from(pts)).color(theme::AMBER).width(2.0));
         });
-    if empty {
-        ui.label(RichText::new(l!("Немає показань", "No readings yet")).color(theme::secondary(ui)));
-    }
 }

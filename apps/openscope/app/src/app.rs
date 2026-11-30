@@ -33,16 +33,25 @@ impl Options {
 
 /// The widget inside a window, for screenshots of it.
 fn widget_preview(ui: &mut egui::Ui, widget: &mut views::widget::Widget, model: &mut Model) {
-    egui::CentralPanel::default().show(ui, |ui| {
-        ui.add_space(30.0);
-        ui.horizontal(|ui| {
-            ui.add_space(30.0);
-            egui::Frame::new().inner_margin(14).corner_radius(10).fill(ui.visuals().extreme_bg_color).show(ui, |ui| {
-                ui.set_width(WIDGET_SIZE[0] - 28.0);
-                widget.ui(ui, model);
-            });
-        });
+    egui::CentralPanel::default().frame(egui::Frame::new().fill(egui::Color32::from_gray(40))).show(ui, |ui| {
+        let rect = egui::Rect::from_min_size(egui::pos2(30.0, 30.0), egui::vec2(WIDGET_SIZE[0], WIDGET_SIZE[1]));
+        ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| widget_frame(ui, |ui| {
+            widget.ui(ui, model);
+        }));
     });
+}
+
+/// The widget's popover look: rounded, a hairline border.
+fn widget_frame(ui: &mut egui::Ui, add: impl FnOnce(&mut egui::Ui)) {
+    egui::Frame::new()
+        .fill(theme::PANEL_BG)
+        .stroke(egui::Stroke::new(1.0, egui::Color32::from_white_alpha(24)))
+        .corner_radius(12)
+        .inner_margin(14)
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            add(ui);
+        });
 }
 
 pub struct App {
@@ -205,7 +214,8 @@ impl eframe::App for App {
         if self.first_frame && !self.options.single_window() {
             [0.0; 4] // the root is shown for one frame by eframe; keep it invisible
         } else {
-            visuals.panel_fill.to_normalized_gamma_f32()
+            let _ = visuals;
+            [0.0; 4] // the widget draws its own rounded background
         }
     }
 
@@ -233,7 +243,7 @@ impl eframe::App for App {
             } else if self.widget_focused {
                 self.hide_widget(&ctx);
             }
-            egui::Frame::new().inner_margin(14).fill(ui.visuals().panel_fill).show(ui, |ui| {
+            widget_frame(ui, |ui| {
                 let actions = self.widget.ui(ui, &mut self.model);
                 if actions.open_main {
                     self.main_open = true;

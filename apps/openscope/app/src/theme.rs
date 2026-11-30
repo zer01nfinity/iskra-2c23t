@@ -16,39 +16,78 @@ pub const YELLOW: Color32 = Color32::from_rgb(255, 214, 10);
 pub const CH1: Color32 = Color32::from_rgb(245, 196, 66);
 pub const CH2: Color32 = CYAN;
 
+/// macOS-like dark palette (the system's "secondary" backgrounds).
+pub const WINDOW_BG: Color32 = Color32::from_rgb(0x16, 0x16, 0x17);
+pub const SIDEBAR_BG: Color32 = Color32::from_rgb(0x26, 0x26, 0x28);
+pub const PANEL_BG: Color32 = Color32::from_rgb(0x24, 0x24, 0x26);
+pub const CONTROL_BG: Color32 = Color32::from_rgb(0x3a, 0x3a, 0x3c);
+pub const CONTROL_HOVER: Color32 = Color32::from_rgb(0x48, 0x48, 0x4a);
+pub const SEGMENT_ON: Color32 = Color32::from_rgb(0x63, 0x63, 0x66);
+pub const TEXT: Color32 = Color32::from_rgb(0xf2, 0xf2, 0xf4);
+pub const TEXT_WEAK: Color32 = Color32::from_rgb(0x98, 0x98, 0x9e);
+pub const LINK: Color32 = Color32::from_rgb(0x4a, 0x9e, 0xff);
+
 pub fn setup(ctx: &egui::Context) {
+    crate::fonts::install(ctx);
+    ctx.set_theme(egui::Theme::Dark);
     ctx.all_styles_mut(|style| {
         style.spacing.item_spacing = Vec2::new(8.0, 8.0);
-        style.spacing.button_padding = Vec2::new(10.0, 5.0);
-        style.spacing.interact_size.y = 26.0;
-        style.visuals.widgets.inactive.corner_radius = CornerRadius::same(7);
-        style.visuals.widgets.hovered.corner_radius = CornerRadius::same(7);
-        style.visuals.widgets.active.corner_radius = CornerRadius::same(7);
-        style.visuals.widgets.noninteractive.corner_radius = CornerRadius::same(7);
-        style.visuals.window_corner_radius = CornerRadius::same(12);
-        style.text_styles.insert(egui::TextStyle::Body, FontId::proportional(14.0));
-        style.text_styles.insert(egui::TextStyle::Button, FontId::proportional(14.0));
+        style.spacing.button_padding = Vec2::new(10.0, 4.0);
+        style.spacing.interact_size.y = 24.0;
+        let v = &mut style.visuals;
+        v.panel_fill = WINDOW_BG;
+        v.window_fill = PANEL_BG;
+        v.extreme_bg_color = Color32::from_rgb(0x1c, 0x1c, 0x1e);
+        v.faint_bg_color = Color32::from_rgb(0x2c, 0x2c, 0x2e);
+        v.override_text_color = None;
+        v.hyperlink_color = LINK;
+        v.selection.bg_fill = Color32::from_rgb(0x0a, 0x5f, 0xd6);
+        v.selection.stroke = Stroke::new(1.0, TEXT);
+        for (w, fill) in [
+            (&mut v.widgets.noninteractive, PANEL_BG),
+            (&mut v.widgets.inactive, CONTROL_BG),
+            (&mut v.widgets.hovered, CONTROL_HOVER),
+            (&mut v.widgets.active, SEGMENT_ON),
+            (&mut v.widgets.open, CONTROL_BG),
+        ] {
+            w.corner_radius = CornerRadius::same(6);
+            w.bg_fill = fill;
+            w.weak_bg_fill = fill;
+            w.bg_stroke = Stroke::NONE;
+            w.expansion = 0.0;
+        }
+        v.widgets.noninteractive.fg_stroke = Stroke::new(1.0, TEXT);
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, Color32::from_white_alpha(14));
+        v.widgets.inactive.fg_stroke = Stroke::new(1.0, TEXT);
+        v.widgets.hovered.fg_stroke = Stroke::new(1.0, TEXT);
+        v.widgets.active.fg_stroke = Stroke::new(1.0, TEXT);
+        v.window_corner_radius = CornerRadius::same(12);
+        v.window_stroke = Stroke::new(1.0, Color32::from_white_alpha(20));
+        style.text_styles.insert(egui::TextStyle::Body, FontId::proportional(13.0));
+        style.text_styles.insert(egui::TextStyle::Button, FontId::new(13.0, FontFamily::Name(crate::fonts::SEMIBOLD.into())));
         style.text_styles.insert(egui::TextStyle::Small, FontId::proportional(11.0));
-        style.text_styles.insert(egui::TextStyle::Heading, FontId::proportional(20.0));
+        style.text_styles.insert(egui::TextStyle::Monospace, FontId::monospace(12.5));
+        style.text_styles.insert(egui::TextStyle::Heading, FontId::new(18.0, FontFamily::Name(crate::fonts::SEMIBOLD.into())));
     });
 }
 
-/// Monospaced digits for readings.
+/// Semibold system font.
+pub fn bold(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name(crate::fonts::SEMIBOLD.into()))
+}
+
+/// Bold monospaced digits for readings (SF Mono on macOS).
 pub fn digits(size: f32) -> FontId {
-    FontId::new(size, FontFamily::Monospace)
+    FontId::new(size, FontFamily::Name(crate::fonts::MONO_BOLD.into()))
 }
 
 /// Text color for secondary labels.
-pub fn secondary(ui: &Ui) -> Color32 {
-    ui.visuals().weak_text_color()
+pub fn secondary(_ui: &Ui) -> Color32 {
+    TEXT_WEAK
 }
 
-fn panel_fill(ui: &Ui) -> Color32 {
-    if ui.visuals().dark_mode {
-        Color32::from_rgb(28, 31, 37)
-    } else {
-        Color32::from_rgb(245, 245, 247)
-    }
+fn panel_fill(_ui: &Ui) -> Color32 {
+    PANEL_BG
 }
 
 /// Rounded panel with an optional title in small caps.
@@ -83,31 +122,35 @@ pub fn panel_with<R>(
         .inner
 }
 
-pub fn section_title(ui: &Ui, title: &str) -> RichText {
-    RichText::new(title.to_uppercase()).size(10.5).strong().color(secondary(ui)).extra_letter_spacing(1.2)
+pub fn section_title(_ui: &Ui, title: &str) -> RichText {
+    RichText::new(title.to_uppercase()).font(bold(10.5)).color(TEXT_WEAK).extra_letter_spacing(1.0)
 }
 
 /// Toggle-like chip used for meter functions and flags.
 pub fn chip(ui: &mut Ui, title: &str, subtitle: Option<&str>, on: bool, accent: Color32, width: f32) -> Response {
-    let height = if subtitle.is_some() { 40.0 } else { 28.0 };
+    let height = if subtitle.is_some() { 38.0 } else { 26.0 };
+    let width = width.max(8.0);
     let (rect, resp) = ui.allocate_exact_size(Vec2::new(width, height), Sense::click());
     let painter = ui.painter_at(rect);
     let dark = ui.visuals().dark_mode;
-    let base = if dark { Color32::from_white_alpha(16) } else { Color32::from_black_alpha(12) };
+    let _ = dark;
+    let enabled = ui.is_enabled();
     let fill = if on {
         accent
-    } else if resp.hovered() {
-        if dark {
-            Color32::from_white_alpha(28)
-        } else {
-            Color32::from_black_alpha(22)
-        }
+    } else if resp.hovered() && enabled {
+        CONTROL_HOVER
     } else {
-        base
+        CONTROL_BG
     };
     painter.rect_filled(rect, CornerRadius::same(7), fill);
-    let fg = if on { Color32::BLACK } else { ui.visuals().text_color() };
-    let sub_fg = if on { Color32::from_black_alpha(170) } else { secondary(ui) };
+    let fg = if on {
+        Color32::BLACK
+    } else if enabled {
+        TEXT
+    } else {
+        TEXT_WEAK
+    };
+    let sub_fg = if on { Color32::from_black_alpha(170) } else { TEXT_WEAK };
     let center = rect.center();
     match subtitle {
         Some(sub) => {
@@ -115,13 +158,13 @@ pub fn chip(ui: &mut Ui, title: &str, subtitle: Option<&str>, on: bool, accent: 
                 center - Vec2::new(0.0, 7.0),
                 egui::Align2::CENTER_CENTER,
                 title,
-                FontId::proportional(13.0),
+                bold(13.0),
                 fg,
             );
             painter.text(center + Vec2::new(0.0, 10.0), egui::Align2::CENTER_CENTER, sub, FontId::proportional(9.5), sub_fg);
         }
         None => {
-            painter.text(center, egui::Align2::CENTER_CENTER, title, FontId::proportional(13.0), fg);
+            painter.text(center, egui::Align2::CENTER_CENTER, title, bold(13.0), fg);
         }
     }
     resp.on_hover_cursor(egui::CursorIcon::PointingHand)
@@ -130,7 +173,7 @@ pub fn chip(ui: &mut Ui, title: &str, subtitle: Option<&str>, on: bool, accent: 
 /// A row of equal chips filling the width.
 pub fn chip_width(ui: &Ui, count: usize) -> f32 {
     let gap = ui.spacing().item_spacing.x;
-    ((ui.available_width() - gap * (count.saturating_sub(1)) as f32) / count.max(1) as f32).floor()
+    ((ui.available_width() - gap * (count.saturating_sub(1)) as f32) / count.max(1) as f32).floor().max(8.0)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -167,4 +210,38 @@ pub fn badge(ui: &mut Ui, state: Conn, text: &str) -> Response {
 /// Thin outline around a rect (focus rings, selected items).
 pub fn outline(ui: &Ui, rect: egui::Rect, color: Color32) {
     ui.painter().rect_stroke(rect, CornerRadius::same(7), Stroke::new(1.5, color), StrokeKind::Inside);
+}
+
+/// A segmented control (like macOS's): one rounded track, the selected
+/// segment lighter. Returns true when the value changed.
+pub fn segmented<T: PartialEq + Clone>(ui: &mut Ui, value: &mut T, options: &[(T, &str)], width: f32) -> bool {
+    let h = 24.0;
+    let width = width.min(ui.available_width()).max(40.0);
+    let (rect, _) = ui.allocate_exact_size(Vec2::new(width, h), Sense::hover());
+    ui.painter().rect_filled(rect, CornerRadius::same(7), Color32::from_rgb(0x2c, 0x2c, 0x2e));
+    let n = options.len().max(1) as f32;
+    let seg = (rect.width() - 4.0) / n;
+    let mut changed = false;
+    for (i, (v, label)) in options.iter().enumerate() {
+        let r = egui::Rect::from_min_size(egui::pos2(rect.left() + 2.0 + i as f32 * seg, rect.top() + 2.0), Vec2::new(seg, h - 4.0));
+        let resp = ui.interact(r, ui.id().with(("seg", i, label)), Sense::click());
+        let on = *value == *v;
+        if on {
+            ui.painter().rect_filled(r, CornerRadius::same(5), SEGMENT_ON);
+        } else if resp.hovered() {
+            ui.painter().rect_filled(r, CornerRadius::same(5), Color32::from_white_alpha(10));
+        }
+        ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, *label, if on { bold(12.5) } else { FontId::proportional(12.5) }, TEXT);
+        if resp.clicked() && !on {
+            *value = v.clone();
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// A colored accent bar on the left edge of a panel (the reading panels).
+pub fn accent_bar(ui: &Ui, rect: egui::Rect, color: Color32) {
+    let bar = egui::Rect::from_min_max(egui::pos2(rect.left(), rect.top() + 12.0), egui::pos2(rect.left() + 4.0, rect.bottom() - 12.0));
+    ui.painter().rect_filled(bar, CornerRadius::same(2), color);
 }

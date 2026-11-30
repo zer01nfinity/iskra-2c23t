@@ -26,9 +26,17 @@ pub fn main_ui(ui: &mut egui::Ui, model: &mut Model) {
             model.set_section(s);
         }
     }
-    egui::Panel::left("sections").resizable(false).exact_size(200.0).show(ui, |ui| sidebar(ui, model));
-    egui::Panel::top("toolbar").show(ui, |ui| toolbar(ui, model));
-    egui::CentralPanel::default().show(ui, |ui| {
+    egui::Panel::left("sections")
+        .resizable(false)
+        .exact_size(190.0)
+        .frame(egui::Frame::new().fill(theme::SIDEBAR_BG).inner_margin(egui::Margin { left: 10, right: 10, top: 12, bottom: 10 }))
+        .show(ui, |ui| sidebar(ui, model));
+    egui::Panel::top("toolbar")
+        .frame(egui::Frame::new().fill(theme::WINDOW_BG).inner_margin(egui::Margin { left: 16, right: 16, top: 10, bottom: 4 }))
+        .show(ui, |ui| toolbar(ui, model));
+    egui::CentralPanel::default()
+        .frame(egui::Frame::new().fill(theme::WINDOW_BG).inner_margin(egui::Margin { left: 16, right: 16, top: 6, bottom: 12 }))
+        .show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match model.section() {
             Section::Dmm => dmm::ui(ui, model),
             Section::Scope => scope::ui(ui, model),
@@ -42,17 +50,23 @@ pub fn main_ui(ui: &mut egui::Ui, model: &mut Model) {
 }
 
 fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
-    ui.add_space(10.0);
-    ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
-        ui.spacing_mut().button_padding = egui::vec2(10.0, 7.0);
-        for s in Section::ALL {
-            let on = model.section() == s;
-            let text = RichText::new(format!("{}   {}", s.icon(), s.title())).size(14.0);
-            if ui.add(egui::Button::selectable(on, text)).clicked() {
-                model.set_section(s);
-            }
+    for s in Section::ALL {
+        let on = model.section() == s;
+        let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 28.0), egui::Sense::click());
+        if on {
+            ui.painter().rect_filled(rect, 6, theme::CONTROL_BG);
+        } else if resp.hovered() {
+            ui.painter().rect_filled(rect, 6, egui::Color32::from_white_alpha(8));
         }
-    });
+        let fg = if on { theme::TEXT } else { egui::Color32::from_rgb(0xd8, 0xd8, 0xdc) };
+        let icon_color = if on { s.accent() } else { theme::TEXT_WEAK };
+        ui.painter().text(rect.left_center() + egui::vec2(12.0, 0.0), egui::Align2::LEFT_CENTER, s.icon(), egui::FontId::proportional(15.0), icon_color);
+        ui.painter().text(rect.left_center() + egui::vec2(36.0, 0.0), egui::Align2::LEFT_CENTER, s.title(), egui::FontId::proportional(13.5), fg);
+        if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
+            model.set_section(s);
+        }
+        ui.add_space(2.0);
+    }
     ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
         ui.add_space(8.0);
         let mut demo = model.settings.demo;
@@ -70,7 +84,7 @@ fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
         match &model.st.idn {
             Some(idn) => {
                 ui.label(RichText::new(&idn.version).small().color(theme::secondary(ui)));
-                ui.label(RichText::new(format!("{} {}", idn.model, idn.hw)).small().strong());
+                ui.label(RichText::new(format!("{} {}", idn.model, idn.hw)).font(theme::bold(11.5)));
             }
             None => {
                 ui.label(RichText::new(l!("Шукаю прилад…", "Looking for the meter…")).small().color(theme::secondary(ui)));
@@ -82,8 +96,7 @@ fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
 
 fn toolbar(ui: &mut egui::Ui, model: &mut Model) {
     ui.horizontal(|ui| {
-        ui.add_space(6.0);
-        ui.label(RichText::new(model.section().title()).size(18.0).strong());
+        ui.label(RichText::new(model.section().title()).font(theme::bold(17.0)));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
             let current = i18n::code();
             egui::ComboBox::from_id_salt("language")

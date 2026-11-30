@@ -3,6 +3,7 @@
 // and a tray item with the reading and quick controls (it stays when the
 // window closes).
 mod app;
+mod fonts;
 mod i18n;
 mod i18n_table;
 mod model;

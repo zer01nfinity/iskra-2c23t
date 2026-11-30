@@ -85,11 +85,12 @@ impl Widget {
         }
         ui.separator();
         ui.horizontal(|ui| {
-            if ui.link(l!("Відкрити OpenScope", "Open OpenScope")).clicked() {
+            let link = |t: &str| egui::Button::new(RichText::new(t).color(theme::AMBER)).frame(false);
+            if ui.add(link(l!("Відкрити OpenScope", "Open OpenScope"))).clicked() {
                 actions.open_main = true;
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                if ui.link(l!("Вийти", "Quit")).clicked() {
+                if ui.add(link(l!("Вийти", "Quit"))).clicked() {
                     actions.quit = true;
                 }
             });
@@ -101,51 +102,43 @@ impl Widget {
         let st = &model.st;
         let r = if st.connected() { st.reading.as_ref() } else { None };
         let d = r.map(reading::describe);
-        egui::Frame::new()
-            .fill(ui.visuals().faint_bg_color)
+        let resp = egui::Frame::new()
+            .fill(theme::WINDOW_BG)
             .corner_radius(10)
-            .inner_margin(egui::Margin { left: 12, right: 10, top: 8, bottom: 8 })
+            .inner_margin(egui::Margin { left: 14, right: 10, top: 8, bottom: 6 })
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                let rect = ui.max_rect();
-                ui.painter().rect_filled(
-                    egui::Rect::from_min_size(rect.min - egui::vec2(12.0, -4.0), egui::vec2(3.0, rect.height() - 8.0)),
-                    0,
-                    theme::AMBER,
-                );
                 ui.horizontal(|ui| {
-                    ui.label(RichText::new(d.as_ref().map_or("—", |d| d.title.as_str())).small().strong().color(theme::AMBER));
+                    ui.label(RichText::new(d.as_ref().map_or("—", |d| d.title.as_str())).font(theme::bold(11.0)).color(theme::AMBER));
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         if let Some(r) = r {
-                            ui.label(RichText::new(reading::flags_text(r)).small().strong().color(theme::CYAN));
+                            ui.label(RichText::new(reading::flags_text(r)).font(theme::bold(10.5)).color(theme::CYAN));
                         }
                     });
                 });
-                ui.with_layout(Layout::right_to_left(Align::Max), |ui| {
-                    ui.label(RichText::new(d.as_ref().map_or("", |d| d.unit.as_str())).size(17.0).strong().color(theme::AMBER));
-                    let color = reading::tone_color(d.as_ref().map(|d| d.tone), ui.visuals().strong_text_color(), theme::secondary(ui));
-                    ui.label(RichText::new(d.as_ref().map_or("----", |d| d.text.as_str())).font(theme::digits(38.0)).strong().color(color));
+                ui.allocate_ui_with_layout(egui::vec2(ui.available_width(), 48.0), Layout::right_to_left(Align::Max), |ui| {
+                    ui.label(RichText::new(d.as_ref().map_or("", |d| d.unit.as_str())).font(theme::bold(17.0)).color(theme::AMBER));
+                    let color = reading::tone_color(d.as_ref().map(|d| d.tone), theme::TEXT, theme::secondary(ui));
+                    ui.label(RichText::new(d.as_ref().map_or("----", |d| d.text.as_str())).font(theme::digits(38.0)).color(color));
                 });
                 if r.is_some_and(|r| !r.dmm) {
                     ui.label(RichText::new(l!("на приладі інший екран", "another screen on the meter")).small().color(theme::CYAN));
                 }
-            });
+            })
+            .response;
+        theme::accent_bar(ui, resp.rect.translate(egui::vec2(3.0, -4.0)).expand2(egui::vec2(0.0, 0.0)), theme::AMBER);
     }
 
     fn screens(&self, ui: &mut egui::Ui, model: &Model) {
-        let screen = model.st.screen.clone();
-        let w = chip_width(ui, 3);
-        ui.horizontal(|ui| {
-            for (tag, title) in [
-                ("DMM", l!("Мультиметр", "Meter")),
-                ("SCOPE", l!("Осцилограф", "Scope")),
-                ("GEN", l!("Генератор", "Generator")),
-            ] {
-                if chip(ui, title, None, screen == tag, theme::ORANGE, w).clicked() {
-                    model.run(cmd::set_screen(tag));
-                }
-            }
-        });
+        let mut screen = model.st.screen.clone();
+        let options = [
+            ("DMM".to_string(), l!("Мультиметр", "Meter")),
+            ("SCOPE".to_string(), l!("Осцилограф", "Scope")),
+            ("GEN".to_string(), l!("Генератор", "Generator")),
+        ];
+        if theme::segmented(ui, &mut screen, &options, ui.available_width()) {
+            model.run(cmd::set_screen(&screen));
+        }
     }
 
     fn dmm(&self, ui: &mut egui::Ui, model: &Model) {
@@ -205,7 +198,8 @@ impl Widget {
     }
 
     fn quick(&mut self, ui: &mut egui::Ui, model: &mut Model) {
-        let w = chip_width(ui, 2);
+        let n = usize::from(model.st.screen == "SCOPE") + usize::from(model.st.caps.u8);
+        let w = chip_width(ui, n.max(1));
         ui.horizontal(|ui| {
             if model.st.screen == "SCOPE" {
                 let run = model.scope_running == Some(true);

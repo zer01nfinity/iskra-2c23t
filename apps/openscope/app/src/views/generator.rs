@@ -385,6 +385,8 @@ fn arb(ui: &mut egui::Ui, model: &mut Model) {
                     .include_y(0.0)
                     .include_y(255.0)
                     .show_axes(false)
+                    .show_background(false)
+                    .show_grid(false)
                     .allow_drag(false)
                     .allow_zoom(false)
                     .allow_scroll(false)

@@ -1,0 +1,4 @@
+# OpenScope (FNIRSI 2C23T running the OpenScope firmware): let the logged-in
+# user open the meter's serial port without root.
+# Install: sudo cp 60-openscope.rules /etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2e3c", ATTRS{idProduct}=="5720", TAG+="uaccess", MODE="0660"
