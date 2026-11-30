@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>OpenScope untuk FNIRSI 2C23T — panduan pengguna</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  figure, .pair, table, pre, .warn, .note { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  :root { --ink: #1b1f24; --muted: #5b6672; --line: #d5dbe1; --accent: #d98a00; --cyan: #0b8fa3; --red: #c62828; --bg: #f5f7f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 21pt; margin: 8mm 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h1.page { break-before: page; margin-top: 0; }
+  h1 .n { color: var(--accent); margin-right: 3mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; color: #333; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  code, kbd, pre { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; }
+  code { background: var(--bg); padding: 0 1.2mm; border-radius: 1mm; }
+  kbd { display: inline-block; border: 1px solid #9aa4ae; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.4mm; background: #fff; font-size: 8.4pt; }
+  pre { background: var(--bg); border-left: 3px solid var(--accent); padding: 2.5mm 3mm; margin: 0 0 3.5mm; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--bg); font-weight: 700; }
+  tr { break-inside: avoid; }
+  td:first-child { white-space: nowrap; }
+  .note, .warn, .tip { border-radius: 1.5mm; padding: 2.5mm 3.5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .note { background: #eef6fb; border-left: 4px solid var(--cyan); }
+  .tip { background: #f1f8ef; border-left: 4px solid #3b9b3b; }
+  .warn { background: #fdf0ef; border-left: 4px solid var(--red); }
+  .warn b:first-child, .note b:first-child, .tip b:first-child { display: block; margin-bottom: 1mm; }
+  figure { margin: 0 0 4mm; text-align: center; break-inside: avoid; }
+  figure img { border: 1px solid #222; border-radius: 1mm; }
+  figure.dev img { width: 78mm; image-rendering: pixelated; }
+  figure.app img { width: 100%; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.2mm; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .pair figure.dev img { width: 100%; }
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 4mm 6mm; }
+  .cover .brand { font-size: 11pt; letter-spacing: 0.3em; color: var(--accent); font-weight: 700; }
+  .cover h0 { display: block; font-size: 34pt; font-weight: 800; line-height: 1.1; margin: 6mm 0 4mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); }
+  .cover .shots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .cover .shots img { width: 100%; border: 1px solid #222; border-radius: 1mm; image-rendering: pixelated; }
+  .cover .meta { font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3mm; display: flex; justify-content: space-between; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10pt; }
+  .toc div { break-inside: avoid; margin: 0 0 1.6mm; }
+  .toc b { color: var(--accent); display: inline-block; width: 7mm; }
+  .keys td:first-child { width: 30mm; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ======================================================== cover -->
+<section class="cover">
+  <div>
+    <div class="brand">◆ OPENSCOPE</div>
+    <h0>FNIRSI 2C23T<br>panduan pengguna</h0>
+    <div class="sub">Firmware OpenScope v2026.10.1-u10 · cabang engineering-ui<br>multimeter · osiloskop · generator · kontrol USB · OpenScope untuk macOS</div>
+  </div>
+  <div class="shots">
+    <img src="../img/dmm_rec_id.png" alt="">
+    <img src="../img/scope_id.png" alt="">
+    <img src="../img/bode_id.png" alt="">
+  </div>
+  <div class="meta"><span>Untuk versi perangkat keras HW4.0 (0x08007000) dan yang lebih lama (0x08008000)</span><span>Oktober 2026</span></div>
+</section>
+
+<!-- ======================================================== contents -->
+<h1 class="page">Daftar isi</h1>
+<div class="toc">
+  <div><b>1</b>Tentang firmware</div>
+  <div><b>2</b>Keselamatan</div>
+  <div><b>3</b>Instalasi dan pembaruan</div>
+  <div><b>4</b>Tombol dan navigasi</div>
+  <div><b>5</b>Multimeter</div>
+  <div><b>6</b>Log pengukuran di alat</div>
+  <div><b>7</b>Osiloskop</div>
+  <div><b>8</b>Math, FFT, XY dan Bode</div>
+  <div><b>9</b>Generator sinyal</div>
+  <div><b>10</b>Pengaturan</div>
+  <div><b>11</b>File di drive alat</div>
+  <div><b>12</b>Kontrol lewat USB</div>
+  <div><b>13</b>Utilitas openscope.py</div>
+  <div><b>14</b>Aplikasi OpenScope untuk macOS</div>
+  <div><b>15</b>Skrip pengujian</div>
+  <div><b>16</b>API lokal</div>
+  <div><b>17</b>Pemecahan masalah</div>
+  <div><b>18</b>Data teknis</div>
+</div>
+
+<!-- ======================================================== 1 -->
+<h1 class="page"><span class="n">1</span>Tentang firmware</h1>
+<p>OpenScope adalah firmware terbuka untuk alat saku FNIRSI 2C23T (multimeter, osiloskop dua kanal, dan generator sinyal). Build ini (cabang <code>engineering-ui</code>) menambahkan antarmuka teknik dalam beberapa bahasa (termasuk bahasa Indonesia), kontrol USB dari komputer, dan aplikasi native OpenScope untuk macOS.</p>
+<h2>Yang baru di versi u9</h2>
+<ul>
+  <li><b>Tampilan osiloskop baru</b>, bergaya sama dengan multimeter dan generator: judul dengan tag OSK, grid berwarna tema, chip kanal dan basis waktu di bawah, menu berlabel bahasa Indonesia, satuan <code>20mV</code>, <code>500µs</code>.</li>
+  <li><b>Penyortiran komponen dengan toleransi</b>: REL pada komponen acuan, ◀▶ untuk toleransi 0.5–20 %, hasil LULUS / RENDAH / TINGGI dan bunyi.</li>
+  <li><b>REL dalam persen</b>: deviasi dari acuan di bawah pembacaan.</li>
+  <li><b>Nilai E24/E96 terdekat</b> dan kode warna resistor.</li>
+  <li><b>Penghitung putus</b> pada uji kontinuitas: menangkap kontak yang «hilang-timbul».</li>
+  <li><b>Gelombang sembarang lewat USB</b> (<code>ARB:LOAD</code>…): dari CSV atau LTspice PWL, tanpa menyalin file.</li>
+  <li>Masuk ke bootloader tanpa tombol kini lebih andal (USB diputus, clock periferal seperti setelah dinyalakan).</li>
+  <li><b>Aplikasi OpenScope untuk macOS, Windows, dan Linux</b> (Rust + Tauri / Vue): widget di tray dengan pembacaan dan aksi cepat, dekoder UART/I²C/SPI, pelacak kurva V-I, daya CH1×CH2, sinyal referensi, penguji servo, uji pengosongan baterai, histogram dan deviasi Allan, server SCPI (PyVISA), MQTT.</li>
+  <li>u10: tombol osiloskop mengikuti satu aturan: F1–F4 bekerja pada chip di atasnya, MENU menutup menu, ▲▼ tanpa menu mengubah V/div kanal aktif.</li>
+</ul>
+<h2>Di versi u8</h2>
+<ul>
+  <li><b>Log pengukuran di alat</b>: multimeter sendiri menulis pembacaan ke file <code>LOG_nn.CSV</code> (interval 1–3600 s), tanpa komputer.</li>
+  <li><b>Pengukuran streaming</b> <code>MEAS:STREAM</code>: alat mengirim setiap pembacaan baru tanpa perlu polling.</li>
+  <li><b>Tangkapan layar cepat</b> <code>SCREENSHOT:RLE?</code>: kompresi 5–15 kali, panel virtual di aplikasi diperbarui beberapa kali per detik.</li>
+  <li><b>Ekspor Bode</b>: hasil sweep dalam CSV, ke drive alat (<code>BOD_nn.CSV</code>) dan lewat USB (<code>BODE?</code>).</li>
+  <li><b>Peringatan baterai lemah</b> dengan konfirmasi dan histeresis.</li>
+  <li><b>Menu Math/Bode</b> osiloskop dan dialog kalibrasi nol kini diterjemahkan.</li>
+  <li>OpenScope Desktop 0.3: osiloskop dengan FFT dan mask lulus / gagal, generator, panel depan virtual, skrip pengujian, ambang dengan alarm, jendela mini, API lokal, pembaruan firmware.</li>
+</ul>
+<h2>Ringkasan fitur</h2>
+<table>
+  <tr><th>Mode</th><th>Kemampuan</th></tr>
+  <tr><td>Multimeter</td><td>tegangan DC/AC, hambatan, dioda dan kontinuitas, kapasitansi, pendeteksi fase, suhu, arus mA dan 10 A; HOLD, REL, kunci rentang, MIN/RATA/MAKS, dBV/dBu, klasifikasi dioda, peringatan tegangan berbahaya, log ke file</td></tr>
+  <tr><td>Osiloskop</td><td>2 kanal, pemicu, kursor, pengukuran (Vpp, Vmax, Vmin, Vavg, Vrms, frekuensi), persistensi, mode roll, math antarkanal, FFT, XY, respons frekuensi (Bode), simpan BMP dan CSV</td></tr>
+  <tr><td>Generator</td><td>16 bentuk gelombang (sinus, kotak, gergaji, segitiga, derau, DC, sembarang dari CSV…), frekuensi 1 Hz – 2 MHz, amplitudo 0.1–3.3 Vpp, siklus kerja, sweep dan modulasi frekuensi</td></tr>
+  <tr><td>USB</td><td>drive alat (tangkapan layar, CSV, log) + port serial virtual untuk kontrol dari komputer</td></tr>
+</table>
+
+<!-- ======================================================== 2 -->
+<h1><span class="n">2</span>Keselamatan</h1>
+<div class="warn"><b>Tegangan berbahaya</b>Alat ini adalah multimeter saku yang murah. Jangan gunakan pada rangkaian yang tegangannya bisa melebihi batas yang ditetapkan pabrikan untuk probe dan soketnya. Firmware menampilkan peringatan (kuning pada ≥ 30 V, merah pada DC ≥ 60 V atau AC ≥ 30 V), tetapi tidak membuat alat lebih aman daripada kategori perangkat kerasnya.</div>
+<ul>
+  <li>Ganti fungsi hanya saat probe terlepas. Untuk arus 10 A gunakan soket tersendiri; firmware memberi tahu jika probe berada di soket yang salah.</li>
+  <li>Input osiloskop tidak terisolasi galvanis dari USB: <b>jangan sambungkan osiloskop ke listrik jala-jala 230 V</b> selama alat terhubung ke komputer dengan kabel.</li>
+  <li>Output generator hingga 3.3 Vpp. Jangan berikan tegangan dari luar ke output ini.</li>
+  <li>Firmware tidak mengubah bootloader alat: setelah flashing gagal apa pun, alat selalu dapat dipulihkan (bab 3).</li>
+</ul>
+
+<!-- ======================================================== 3 -->
+<h1 class="page"><span class="n">3</span>Instalasi dan pembaruan</h1>
+<h2>Image yang dibutuhkan</h2>
+<table>
+  <tr><th>File</th><th>Untuk alat</th></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</code></td><td>HW4.0: alat yang dikirim dengan firmware pabrik 2.1.0</td></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-08008000.bin</code></td><td>versi perangkat keras yang lebih lama</td></tr>
+</table>
+<p>Versi yang sedang berjalan terlihat di <b>PENGATURAN → 07 FIRMWARE</b> (nomor versi dan target perangkat keras).</p>
+
+<h2>Menyalakan dalam mode pembaruan</h2>
+<ol>
+  <li>Matikan alat.</li>
+  <li>Tahan <kbd>MENU</kbd> dan, tanpa melepasnya, tekan tombol daya. Layar menampilkan <i>boot loader 0%</i>.</li>
+  <li>Sambungkan USB. Komputer akan melihat drive <b>FNIRSI IAP</b>.</li>
+</ol>
+
+<h2>Flashing dari macOS</h2>
+<p>Di macOS, sekadar menyalin file ke drive <b>FNIRSI IAP</b> tidak berhasil: Finder menambahkan file tambahan dan bootloader mengabaikan image. Gunakan skrip yang menulis image langsung ke sektor drive:</p>
+<pre>python3 scripts/flash_macos.py dist/F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</pre>
+<p>Skrip menunggu drive bootloader muncul lalu meminta konfirmasi penulisan dengan Touch ID atau kata sandi (hak administrator diperlukan untuk menulis ke disk mentah). Jika alat sudah menjalankan OpenScope u4 atau lebih baru, skrip sendiri memindahkannya ke mode pembaruan lewat USB: tidak perlu menekan tombol.</p>
+<div class="tip"><b>Dari aplikasi (macOS, Windows, Linux)</b>OpenScope → bagian <b>Sistem → Pembaruan firmware</b>: pilih image, tekan <b>Flash</b>. Aplikasi memeriksa image, memindahkan alat ke mode pembaruan, sistem meminta kata sandi administrator (macOS, Linux) atau konfirmasi UAC (Windows), dan image ditulis langsung ke sektor drive <b>FNIRSI IAP</b>.</div>
+
+<h2>Windows dan Linux tanpa aplikasi</h2>
+<p>Salin <code>.bin</code> ke drive <b>FNIRSI IAP</b> dan tunggu sampai alat menulisnya lalu memulai ulang.</p>
+
+<h2>Masuk ke bootloader tanpa tombol</h2>
+<p>Perintah <code>BOOTLOADER CONFIRM</code> lewat USB (hanya HW4.0) menghapus halaman pertama program dan menyerahkan kendali ke bootloader tanpa mematikan alat. Perintah ini dipakai oleh skrip flashing dan tombol <b>BOOTLOADER</b> di aplikasi.</p>
+
+<div class="warn"><b>Jangan gunakan pembaruan «dari drive» pada HW4.0</b>Menyalin image ke drive kerja OpenScope («NO NAME») pada HW4.0 dapat membuat alat macet. Perbarui hanya lewat bootloader seperti dijelaskan di atas.</div>
+
+<h2>Pemulihan</h2>
+<p>Jika alat tidak menyala atau «hang»: tekan tombol reset di lubang di bawah tutup karet USB, lalu <kbd>MENU</kbd> + daya, dan flash ulang image. Image teruji untuk rollback ada di <code>dist/rollback/</code>.</p>
+
+<!-- ======================================================== 4 -->
+<h1 class="page"><span class="n">4</span>Tombol dan navigasi</h1>
+<h2>Aksi global</h2>
+<table class="keys">
+  <tr><th>Tombol</th><th>Aksi</th></tr>
+  <tr><td><kbd>MENU</kbd></td><td>menu utama (pilih mode); di dalam menu, item berikutnya</td></tr>
+  <tr><td><kbd>F1</kbd>…<kbd>F4</kbd> tahan</td><td>langsung pindah: F1 multimeter, F2 osiloskop, F3 generator, F4 pengaturan, dari layar mana pun</td></tr>
+  <tr><td><kbd>SAVE</kbd> tahan</td><td>tangkapan layar <code>IMG_nn.BMP</code>; di osiloskop juga data (<code>WAV_nn.CSV</code> atau <code>BOD_nn.CSV</code>)</td></tr>
+  <tr><td>panah</td><td>di menu: ▲▼ memilih baris, ◀▶ mengubah nilai; menahan tombol mempercepat perubahan</td></tr>
+</table>
+<p>Tekan lama: sekitar 0.7 s. Pengulangan otomatis panah: langkah pertama setelah 0.42 s, lalu makin cepat (0.16 → 0.08 → 0.04 s).</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/menu_id.png" alt=""><figcaption>Menu utama</figcaption></figure>
+  <figure class="dev"><img src="../img/settings_id.png" alt=""><figcaption>Pengaturan</figcaption></figure>
+</div>
+
+<!-- ======================================================== 5 -->
+<h1 class="page"><span class="n">5</span>Multimeter</h1>
+<figure class="dev"><img src="../img/dmm_id.png" alt=""><figcaption>Multimeter: fungsi, pembacaan, statistik; baris bawah menampilkan grup fungsi F1–F4</figcaption></figure>
+<h2>Tombol</h2>
+<table class="keys">
+  <tr><th>Tombol</th><th>Aksi</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>V / Ω: tegangan DC → tegangan AC → hambatan</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>UJI: dioda / kontinuitas → kapasitansi</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>SENSOR: pendeteksi fase → suhu</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>ARUS: 10 A AC/DC, mA AC/DC</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>semua fungsi berurutan; <kbd>▲</kbd><kbd>▼</kbd>, di dalam grup saat ini</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>HOLD: membekukan pembacaan</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>REL: mode relatif (menampilkan selisih dari nilai saat ini)</td></tr>
+  <tr><td><kbd>CH1</kbd></td><td>kunci rentang: satuan dan jumlah digit tetap; di luar rentang, <code>OL</code></td></tr>
+  <tr><td><kbd>CH2</kbd></td><td>reset statistik MIN / RATA / MAKS</td></tr>
+  <tr><td><kbd>CH1</kbd> tahan</td><td>mulai / hentikan log pengukuran (bab 6)</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>pemilihan fungsi otomatis</td></tr>
+</table>
+<h2>Isi layar</h2>
+<ul>
+  <li>Angka: persis digit yang dilaporkan chip multimeter, tanpa tambahan nol.</li>
+  <li><b>MIN / RATA / MAKS</b> dan jumlah pengukuran n. Statistik berpindah antara mV dan V selama rentang otomatis tanpa dimulai ulang; setelah 8 pengukuran di sekitar nol, statistik direset sendiri.</li>
+  <li><b>Tegangan AC</b>: juga dBV dan dBu.</li>
+  <li><b>Dioda</b>: jenis sambungan (korslet / Schottky-germanium / sambungan silikon / dua sambungan / LED) dan bunyi pendek dengan nada berbeda untuk tiap jenis. Pada kontinuitas panel menjadi hijau.</li>
+  <li><b>Peringatan</b>: ≥ 30 V kuning, DC ≥ 60 V atau AC ≥ 30 V merah; fase, sinyal merah.</li>
+  <li>HOLD, REL, dan kunci rentang terlihat di baris status; REL dan kunci rentang saling meniadakan (menyalakan REL melepas kunci rentang).</li>
+</ul>
+<h2>Nilai standar, penyortiran, putus</h2>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_eseries_id.png" alt=""><figcaption>Hambatan: nilai E24 dan E96 terdekat serta gelang warna</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_breaks_id.png" alt=""><figcaption>Kontinuitas: penghitung putus</figcaption></figure>
+</div>
+<ul>
+  <li><b>Nilai standar</b>: pada fungsi hambatan, di bawah pembacaan tampil nilai terdekat seri E24 (5 %) dan E96 (1 %) serta kode E24 dalam gelang warna. Praktis untuk memilah resistor tanpa kaca pembesar.</li>
+  <li><b>REL dalam %</b>: dengan REL menyala, di bawah pembacaan tampil deviasi dari acuan, misalnya <code>Δ +0.66%</code>.</li>
+  <li><b>Putus</b>: pada fungsi dioda/kontinuitas, setelah kontak pertama setiap perubahan «terhubung → terputus» dihitung sebagai putus (tag <b>PUTUS n</b>). Goyangkan kabel atau konektor: kontak buruk langsung terlihat. <kbd>CH2</kbd> mereset penghitung. Alat memeriksa status pada setiap pembacaan (beberapa kali per detik), sehingga putus yang sangat singkat bisa terlewat.</li>
+</ul>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_sort_pass_id.png" alt=""><figcaption>Dalam toleransi: pembacaan hijau dan LULUS</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_sort_fail_id.png" alt=""><figcaption>Di luar toleransi: pembacaan merah dan TINGGI</figcaption></figure>
+</div>
+<p><b>Penyortiran dengan toleransi</b>:</p>
+<ol>
+  <li>Ukur komponen acuan dan tekan <kbd>SAVE</kbd> (REL).</li>
+  <li><kbd>◀</kbd> <kbd>▶</kbd> memilih toleransi: mati, 0.5, 1, 2, 5, 10, 20 % (petunjuk «◄► TOL»). Selama REL menyala, tombol ini tidak mengganti fungsi.</li>
+  <li>Tempelkan probe ke komponen lain: dalam toleransi pembacaan hijau dengan tag <b>LULUS</b> dan bunyi pendek; di luar toleransi, merah dengan tag <b>RENDAH</b> atau <b>TINGGI</b>.</li>
+</ol>
+<p>Dari komputer: <code>MEAS:TOL 5</code>, <code>MEAS:TOL?</code>, <code>MEAS:ESERIES?</code>, <code>MEAS:BREAKS?</code>, atau <code>python3 tools/openscope.py sort 5</code>.</p>
+
+<!-- ======================================================== 6 -->
+<h1><span class="n">6</span>Log pengukuran di alat</h1>
+<p>Alat dapat menulis sendiri pembacaan multimeter ke file, misalnya untuk memantau pengosongan aki atau drift catu daya saat komputer tidak tersambung.</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_log_overlay_id.png" alt=""><figcaption>Mulai merekam</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_rec_id.png" alt=""><figcaption>Selama merekam, judul menampilkan <b>REC</b></figcaption></figure>
+</div>
+<ol>
+  <li>Pilih fungsi multimeter.</li>
+  <li>Tahan <kbd>CH1</kbd>: muncul «LOG DATA · MEREKAM», dan di judul tampil tag merah <b>REC</b>.</li>
+  <li>Untuk berhenti dan menyimpan, tahan lagi <kbd>CH1</kbd>. Keluar dari multimeter juga menghentikan perekaman dan menyimpan file.</li>
+</ol>
+<ul>
+  <li>Interval dari tombol adalah 1 s; dari komputer dapat diatur 1–3600 s (<code>LOG:START 10</code> atau bagian <b>Sistem</b> di aplikasi).</li>
+  <li>Yang direkam adalah isi layar: dengan HOLD, nilai yang dibekukan; dengan REL, selisihnya.</li>
+  <li>Setiap 384 pengukuran alat menyimpan file <code>LOG_nn.CSV</code> dan melanjutkan ke file berikutnya; waktu di file berlanjut sejak awal perekaman.</li>
+  <li>Selama merekam alat tidak tidur (auto tidur dinonaktifkan).</li>
+</ul>
+<pre># OpenScope F2C23T DMM log v2026.10.1-u8, mode DCV, interval 1 s
+index,time_s,value,unit
+0,0,12.345,V
+1,1,12.346,V
+2,2,OPEN,</pre>
+
+<!-- ======================================================== 7 -->
+<h1 class="page"><span class="n">7</span>Osiloskop</h1>
+<figure class="dev"><img src="../img/scope_id.png" alt=""><figcaption>Osiloskop: CH1 (kuning), CH2 (biru muda), level pemicu dengan tepi; di bawah, chip CH1 V/div, waktu/divisi, mode pemicu dan status (RUN / HOLD / ROLL), CH2 V/div</figcaption></figure>
+<div class="pair">
+  <figure class="dev"><img src="../img/scope_ch_menu_id.png" alt=""><figcaption>Menu kanal (CH1): nyala/mati, probe, input AC/DC, V/div</figcaption></figure>
+  <figure class="dev"><img src="../img/scope_trig_menu_id.png" alt=""><figcaption>Menu pemicu: sumber, tepi, mode, level</figcaption></figure>
+</div>
+<h2>Tombol tanpa menu terbuka</h2>
+<table class="keys">
+  <tr><th>Tombol</th><th>Aksi</th></tr>
+  <tr><td><kbd>OK</kbd></td><td>RUN / HOLD: menghentikan atau melanjutkan akuisisi</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>basis waktu (time/div)</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>V/div kanal aktif (chip-nya di bawah dilingkari warna kanal)</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>GESER: posisi kanal vertikal (▲▼) dan horizontal (◀▶), reset nol</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>kursor</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>pemicu: sumber, tepi, mode, level</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>pengukuran: Vpp, Vmax, Vmin, Vavg, Vrms, frekuensi untuk tiap kanal</td></tr>
+  <tr><td><kbd>CH1</kbd> / <kbd>CH2</kbd></td><td>menu kanal (terbuka di V/div); tekan sekali lagi untuk menutup</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>atur otomatis; di menu kanal, rentang otomatis kanal; di menu pemicu, level ke tengah sinyal</td></tr>
+  <tr><td><kbd>AUTO</kbd> tahan</td><td>kalibrasi nol (lepaskan probe)</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>persistensi (akumulasi jejak)</td></tr>
+  <tr><td><kbd>CH1</kbd> tahan</td><td>menu Math / FFT / XY / Bode (bab 8)</td></tr>
+  <tr><td><kbd>MENU</kbd></td><td>menu utama</td></tr>
+</table>
+<h2>Dengan menu terbuka</h2>
+<p>Semua menu bekerja sama: <kbd>F1</kbd>–<kbd>F4</kbd> bekerja pada chip yang tergambar di atas tombol; tekanan pertama memilihnya, tekanan berikutnya mengubah nilainya. <kbd>▲</kbd> <kbd>▼</kbd> mengubah chip yang dipilih, <kbd>◀</kbd> <kbd>▶</kbd> berpindah antarchip, <kbd>OK</kbd> sama dengan tekanan berikutnya. <kbd>MENU</kbd> menutup menu; menu juga tertutup sendiri setelah beberapa detik tanpa aktivitas. Chip «DELTA» di menu kursor hanya menampilkan selisih.</p>
+<p>Pada basis waktu lambat (mulai 50 ms/div) osiloskop beralih ke mode ROLL (pita berjalan). Pada 5–20 ms/div gambar diperbarui lebih lambat daripada durasi satu layar: FPGA selalu merekam 2048 titik, sedangkan layar menampilkan 300 (sekitar 2 s pada 20 ms/div).</p>
+<figure class="dev"><img src="../img/scope_cal_id.png" alt=""><figcaption>Kalibrasi nol kanal (AUTO tahan)</figcaption></figure>
+<h2>Menyimpan</h2>
+<p><kbd>SAVE</kbd> tahan menyimpan tangkapan layar <code>IMG_nn.BMP</code> dan frame <code>WAV_nn.CSV</code> (2048 titik: <code>index,time_us,ch1_mV,ch2_mV</code>).</p>
+
+<!-- ======================================================== 8 -->
+<h1><span class="n">8</span>Math, FFT, XY dan Bode</h1>
+<p>Di osiloskop, tahan <kbd>CH1</kbd>. ▲▼ memilih baris, ◀▶ nilai, <kbd>OK</kbd> mengedit angka, <kbd>MENU</kbd> atau <kbd>CH1</kbd> tahan menutup menu.</p>
+<figure class="dev"><img src="../img/scope_math_menu_id.png" alt=""><figcaption>Menu «MENU MATH / BODE»</figcaption></figure>
+<table>
+  <tr><th>Baris</th><th>Nilai</th></tr>
+  <tr><td>MODE PLOT</td><td>MATI, FFT CH1, FFT CH2, MODE XY, PLOT BODE</td></tr>
+  <tr><td>JENDELA FFT</td><td>Hann, Hamming, Blackman, persegi</td></tr>
+  <tr><td>TAMPILAN FFT</td><td>NORMAL, RATA-RATA, MAX HOLD</td></tr>
+  <tr><td>MODE MATH / OPERASI</td><td>CH1 + CH2, CH1 − CH2, CH2 − CH1</td></tr>
+  <tr><td>SEMBUNYIKAN</td><td>menyembunyikan jejak CH1, CH2, atau keduanya (agar hanya math atau spektrum yang terlihat)</td></tr>
+</table>
+<h2>Respons frekuensi (Bode)</h2>
+<p>Generator mengeluarkan sinus berfrekuensi variabel, CH1 mengukur input rangkaian (sinyal referensi), CH2 mengukur output. Alat menggambar penguatan (dB) dan fase (derajat) untuk setiap frekuensi.</p>
+<ol>
+  <li>Sambungkan output generator ke input rangkaian yang diuji dan ke CH1, output rangkaian ke CH2.</li>
+  <li>Di menu pilih <b>PLOT BODE</b>, atur FREK AWAL, FREK AKHIR, dan LANGKAH (hingga 80). Sweep langsung dimulai; <b>SWEEP → ULANGI</b> menjalankannya lagi.</li>
+  <li>Setelah titik terakhir muncul «BODE SELESAI».</li>
+</ol>
+<div class="pair">
+  <figure class="dev"><img src="../img/bode_id.png" alt=""><figcaption>Filter lolos-rendah orde satu: −3 dB pada frekuensi potong, fase hingga −90°</figcaption></figure>
+  <figure class="dev"><img src="../img/bode_menu_id.png" alt=""><figcaption>Parameter sweep</figcaption></figure>
+</div>
+<ul>
+  <li>Kedua kanal harus menyala; jika satu kanal mati, sweep berhenti.</li>
+  <li>Jika tidak ada sinyal di CH1, titik dicatat sebagai −60 dB setelah jeda singkat: sweep tidak macet.</li>
+  <li>Selama sweep generator dipakai olehnya: perubahan generator lewat USB ditolak (<code>ERR busy</code>).</li>
+  <li><kbd>SAVE</kbd> tahan pada plot Bode menyimpan <code>BOD_nn.CSV</code>: <code>freq_hz,gain_db,phase_deg</code>.</li>
+</ul>
+
+<!-- ======================================================== 9 -->
+<h1><span class="n">9</span>Generator sinyal</h1>
+<figure class="dev"><img src="../img/gen_id.png" alt=""><figcaption>Generator: bentuk gelombang, pratinjau, status output, parameter</figcaption></figure>
+<table class="keys">
+  <tr><th>Tombol</th><th>Aksi</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>bentuk gelombang</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>frekuensi (tekan lagi: digit berikutnya)</td></tr>
+  <tr><td><kbd>F3</kbd> / <kbd>AUTO</kbd></td><td>siklus kerja (untuk gelombang kotak)</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>amplitudo</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>mengubah nilai / digit yang dipilih</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>memilih digit atau parameter</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>menyalakan / mematikan output</td></tr>
+  <tr><td><kbd>CH1</kbd> tahan</td><td>menu sweep dan FM</td></tr>
+</table>
+<p>Bentuk gelombang: sinus, kotak, gergaji, gelombang setengah, gelombang penuh, tangga naik / turun, eksponensial naik / turun, level DC, multitone, pulsa sinc, Lorentz, segitiga, derau, sembarang (ARB).</p>
+<h2>Sweep dan modulasi frekuensi</h2>
+<p>Menu (<kbd>CH1</kbd> tahan): mode sweep (mati / linear / logaritmik), waktu sweep, frekuensi awal dan akhir; FM: bentuk sinyal pemodulasi (sinus, segitiga, kotak) dan frekuensinya. Tag SWP dan FM di judul menandakan mode aktif.</p>
+<h2>Gelombang sembarang dari CSV</h2>
+<p>Letakkan di root drive alat file <code>nama.csv</code> (nama hingga 8 karakter, maksimal 8 file) berisi satu periode sinyal: 1–2048 bilangan bulat 0…255, satu per baris. Pilih bentuk ARB: kolom frekuensi berubah menjadi pemilihan file (▲▼).</p>
+<p><b>Lewat USB (u9)</b>: gelombang dapat dikirim tanpa menyalin file, dari aplikasi (bagian Generator, blok «Gelombang sembarang (ARB)», CSV atau LTspice PWL) atau dengan perintah</p>
+<pre>python3 tools/openscope.py arb wave.csv --points 1024 --save</pre>
+<p>Nilai diskalakan ke 0…255, dan generator langsung beralih ke ARB (layar menampilkan «USB»). <code>--save</code> menyimpan gelombang ke drive sebagai <code>ARB_nn.CSV</code>, dan file itu muncul di daftar file.</p>
+
+<!-- ======================================================== 10 -->
+<h1><span class="n">10</span>Pengaturan</h1>
+<table>
+  <tr><th>Baris</th><th>Nilai</th></tr>
+  <tr><td>01 BUNYI</td><td>volume: MATI dan 4 tingkat</td></tr>
+  <tr><td>02 KECERAHAN</td><td>5 tingkat lampu latar</td></tr>
+  <tr><td>03 LAYAR AWAL</td><td>layar setelah dinyalakan: menu, multimeter, osiloskop, generator</td></tr>
+  <tr><td>04 AUTO TIDUR</td><td>MATI, 10, 20, atau 30 menit tanpa aktivitas</td></tr>
+  <tr><td>05 BAHASA</td><td>English, Українська, Български, Français, Italiano, Español, Bahasa Indonesia (tabel terjemahan di <code>i18n/</code>)</td></tr>
+  <tr><td>06 BOOTLOADER</td><td>mengekspor cadangan bootloader ke drive (<code>boot_hw4.bin</code> + CRC32 dalam <code>.txt</code>); tidak menghapus apa pun</td></tr>
+  <tr><td>07 FIRMWARE</td><td>versi dan target perangkat keras</td></tr>
+</table>
+<p>Pengaturan, fungsi multimeter terakhir, dan parameter generator disimpan di memori flash dan dipulihkan setelah alat dimatikan.</p>
+<h2>Baterai</h2>
+<p>Ikon baterai menunjukkan tingkat isi dan status pengisian. Jika isi baterai bertahan di 10 % atau kurang selama tiga pengukuran berturut-turut (≈ 30 s), ikon mulai berkedip dan terdengar satu bunyi pendek. Peringatan hilang pada 15 % atau saat alat diisi daya.</p>
+
+<!-- ======================================================== 11 -->
+<h1><span class="n">11</span>File di drive alat</h1>
+<p>Saat OpenScope berjalan, alat terhubung ke komputer sebagai drive USB. File diberi nomor 00…99; setelah 99 alat mencari nomor yang kosong.</p>
+<table>
+  <tr><th>File</th><th>Asal</th><th>Isi</th></tr>
+  <tr><td><code>IMG_nn.BMP</code></td><td><kbd>SAVE</kbd> tahan</td><td>tangkapan layar 320×240, 16 bit</td></tr>
+  <tr><td><code>WAV_nn.CSV</code></td><td><kbd>SAVE</kbd> tahan di osiloskop</td><td><code>index,time_us,ch1_mV,ch2_mV</code>, 2048 titik; header memuat interval sampel dan V/div</td></tr>
+  <tr><td><code>BOD_nn.CSV</code></td><td><kbd>SAVE</kbd> tahan pada plot Bode</td><td><code>freq_hz,gain_db,phase_deg</code></td></tr>
+  <tr><td><code>LOG_nn.CSV</code></td><td>log pengukuran</td><td><code>index,time_s,value,unit</code></td></tr>
+  <tr><td><code>*.csv</code></td><td>Anda</td><td>gelombang sembarang untuk generator</td></tr>
+</table>
+<p class="small">Sebelum mencabut kabel, «eject» drive di sistem agar komputer selesai menulis file.</p>
+
+<!-- ======================================================== 12 -->
+<h1 class="page"><span class="n">12</span>Kontrol lewat USB</h1>
+<p>Selain drive, alat membuat port serial virtual «OpenScope Remote» (VID 0x2E3C, PID 0x5720). Tidak perlu driver; di macOS port bernama <code>/dev/cu.usbmodemOS0…</code>, dan baud rate tidak berpengaruh.</p>
+<h2>Format</h2>
+<ul>
+  <li>Satu perintah per baris (hingga 95 byte), satu baris jawaban. Huruf besar/kecil tidak dibedakan.</li>
+  <li>Galat diawali <code>ERR</code>. Jawaban biner berupa blok <code>#&lt;n&gt;&lt;panjang&gt;&lt;byte&gt;</code>.</li>
+  <li>Baris yang diawali <code>=</code> adalah pembacaan streaming (<code>MEAS:STREAM ON</code>); baris ini tidak pernah menyela jawaban.</li>
+</ul>
+<h2>Perintah</h2>
+<table>
+  <tr><th>Perintah</th><th>Jawaban / aksi</th></tr>
+  <tr><td><code>*IDN?</code></td><td><code>OpenScope,F2C23T,HW4.0,v2026.10.1-u9</code></td></tr>
+  <tr><td><code>HELP</code></td><td>daftar perintah</td></tr>
+  <tr><td><code>SYS?</code></td><td>beban CPU, waktu render, interval frame osiloskop, baterai</td></tr>
+  <tr><td><code>SCREEN?</code> / <code>SCREEN DMM|SCOPE|GEN|MENU|SETTINGS</code></td><td>layar saat ini / pindah layar</td></tr>
+  <tr><td><code>MEAS?</code></td><td><code>12.345 V DCV HOLD</code>: isi layar</td></tr>
+  <tr><td><code>MEAS:ALL?</code></td><td><code>nilai;satuan;fungsi;flag;min;avg;max;sat.;n;DMM|OTHER</code></td></tr>
+  <tr><td><code>MEAS:RAW?</code></td><td>pembacaan langsung chip tanpa HOLD/REL</td></tr>
+  <tr><td><code>MEAS:STREAM ON|OFF</code></td><td>aliran pembacaan <code>=…</code></td></tr>
+  <tr><td><code>MEAS:MODE &lt;fungsi&gt;</code></td><td>AUTO DCV ACV RES DIODE CAP LIVE TEMP AC10A DC10A ACMA DCMA</td></tr>
+  <tr><td><code>MEAS:HOLD|REL|LOCK ON|OFF</code></td><td>HOLD, REL, kunci rentang</td></tr>
+  <tr><td><code>MEAS:STAT?</code> / <code>MEAS:STAT:RESET</code></td><td>statistik / reset</td></tr>
+  <tr><td><code>MEAS:TOL &lt;%&gt;|OFF</code> / <code>MEAS:TOL?</code></td><td>toleransi penyortiran / <code>TOL=5% DEV=+0.66% SORT=PASS</code> (u9)</td></tr>
+  <tr><td><code>MEAS:ESERIES?</code> / <code>MEAS:BREAKS?</code></td><td><code>E24=4.7k E96=4.64k</code> / jumlah putus (u9)</td></tr>
+  <tr><td><code>LOG?</code> / <code>LOG:START [s]</code> / <code>LOG:STOP</code></td><td>log pengukuran di alat</td></tr>
+  <tr><td><code>GEN?</code></td><td><code>WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0</code></td></tr>
+  <tr><td><code>GEN:WAVE|FREQ|DUTY|AMP|OUT</code></td><td>generator: <code>GEN:FREQ 2.5k</code>, <code>GEN:AMP 1.5</code>, <code>GEN:OUT ON</code></td></tr>
+  <tr><td><code>ARB:LOAD n</code> / <code>ARB:DATA hex</code> / <code>ARB:END</code> / <code>ARB:SAVE</code> / <code>ARB?</code></td><td>mengunggah gelombang sembarang: hingga 40 sampel per baris, dua karakter hex per sampel (u9)</td></tr>
+  <tr><td><code>SCOPE:RUN</code> / <code>SCOPE:STOP</code> / <code>SCOPE:RUN?</code></td><td>akuisisi osiloskop</td></tr>
+  <tr><td><code>WAVE?</code></td><td>blok CSV frame terakhir</td></tr>
+  <tr><td><code>BODE?</code></td><td>blok CSV hasil Bode</td></tr>
+  <tr><td><code>SCREENSHOT?</code> / <code>SCREENSHOT:RLE?</code></td><td>tangkapan layar: BMP 150 KB / terkompresi 10–40 KB</td></tr>
+  <tr><td><code>KEY &lt;tombol&gt; [LONG]</code></td><td>menekan tombol: MENU OK UP DOWN LEFT RIGHT F1…F4 AUTO SAVE CH1 CH2</td></tr>
+  <tr><td><code>BOOTLOADER CONFIRM</code></td><td>masuk ke mode pembaruan (HW4.0)</td></tr>
+</table>
+<p>Flag <code>MEAS:ALL?</code>: <code>H</code> HOLD, <code>R</code> REL, <code>L</code> kunci rentang, <code>W</code> ≥ 30 V, <code>D</code> tegangan berbahaya. Deskripsi lengkap protokol ada di file <code>docs/REMOTE.md</code>.</p>
+<pre>&gt; MEAS:STREAM ON
+&lt; OK
+&lt; =12.345;V;DCV;;;;;;0;DMM
+&lt; =12.346;V;DCV;;;;;;0;DMM</pre>
+
+<!-- ======================================================== 13 -->
+<h1><span class="n">13</span>Utilitas openscope.py</h1>
+<p>Baris perintah untuk macOS, Linux, dan Windows (di Windows perlu <code>pip install pyserial</code>). Hanya membuka port OpenScope, sehingga tidak me-reset perangkat lain (misalnya Arduino).</p>
+<pre>python3 tools/openscope.py idn
+python3 tools/openscope.py meas --watch 0.5 --log readings.csv
+python3 tools/openscope.py stream --log readings.csv      # setiap pembacaan (u8+)
+python3 tools/openscope.py mode DCV
+python3 tools/openscope.py stats --reset
+python3 tools/openscope.py gen --wave sine --freq 1k --amp 2.5 --on
+python3 tools/openscope.py screenshot screen.png           # transfer terkompresi (u8+)
+python3 tools/openscope.py screen SCOPE &amp;&amp; python3 tools/openscope.py wave capture.csv
+python3 tools/openscope.py bode bode.csv
+python3 tools/openscope.py log start 5 | log status | log stop
+python3 tools/openscope.py arb wave.csv --save          # gelombang sembarang lewat USB (u9)
+python3 tools/openscope.py sort 5                       # toleransi 5 %, nilai E24/E96 (u9)
+python3 tools/openscope.py key SAVE --long
+python3 tools/openscope.py sys
+python3 tools/openscope.py shell                           # interaktif</pre>
+
+<!-- ======================================================== 14 -->
+<h1 class="page"><span class="n">14</span>Aplikasi OpenScope (macOS, Windows, Linux)</h1>
+<p>Aplikasi desktop: jendela utama dengan beberapa bagian dan widget di tray (bilah menu di macOS, area notifikasi di Windows, AppIndicator di Linux). Alat ditemukan sendiri lewat ID USB-nya dan tersambung ulang saat dinyalakan; tidak perlu driver.</p>
+<h2>Instalasi</h2>
+<table>
+  <tr><th>Sistem</th><th>File dari halaman Releases</th></tr>
+  <tr><td>macOS 11+ (Apple Silicon dan Intel)</td><td><code>OpenScope_*_universal.dmg</code>: seret ke «Applications». Aplikasi tidak ditandatangani: saat pertama kali, klik kanan → <b>Open</b>.</td></tr>
+  <tr><td>Windows 10/11</td><td><code>OpenScope_*_x64-setup.exe</code> (installer) atau <code>.msi</code>.</td></tr>
+  <tr><td>Linux</td><td><code>OpenScope_*_amd64.AppImage</code> (tanpa instalasi) atau <code>.deb</code>. Agar port alat dapat dibuka tanpa root, salin aturan <code>60-openscope.rules</code> ke <code>/etc/udev/rules.d/</code>.</td></tr>
+</table>
+<p>Build sendiri: <code>make app</code> (perlu Rust lewat rustup dan Node.js). Tanpa alat: sakelar <b>Meter demo</b> di bagian bawah bilah samping (simulator bawaan yang memakai protokol yang sama). Bahasa: menu 🌐 di kanan atas, tujuh bahasa. Bagian: <b>⌘1</b>–<b>⌘6</b> (di Windows dan Linux, <b>Ctrl+1</b>–<b>6</b>). Bagian Multimeter, Osiloskop, dan Generator juga mengganti layar alat; jika tombol di alat ditekan, aplikasi ikut berpindah.</p>
+<h2>Widget di tray</h2>
+<div class="pair">
+  <figure class="app"><img src="../img/app_widget_id.png" alt=""><figcaption>Widget: status, baterai, pembacaan, aksi cepat</figcaption></figure>
+  <div>
+    <p>Di samping ikon tampil pembacaan saat ini (<code>12.35 V</code>), atau <code>OSC</code> di osiloskop; tanpa alat, hanya ikon (di Windows pembacaan terlihat di tooltip). Klik membuka widget:</p>
+    <ul>
+      <li>«Meter terhubung / Tidak ada meter», model, firmware, isi baterai;</li>
+      <li>pembacaan besar dengan HOLD / REL / LOCK;</li>
+      <li>layar alat, fungsi multimeter, HOLD, REL, rentang, reset statistik;</li>
+      <li>output, bentuk gelombang, dan frekuensi generator (<code>2.5k</code> + Enter);</li>
+      <li>RUN/STOP osiloskop, mulai/stop log di alat;</li>
+      <li>«Buka OpenScope», «Keluar».</li>
+    </ul>
+    <p>Menutup jendela utama tidak menghentikan aplikasi: ikon tetap ada, begitu pula koneksi ke alat, server, dan perekaman.</p>
+    <div class="note"><b>Ikon tidak terlihat?</b>Pada MacBook dengan notch, macOS menyembunyikan ikon paling kiri jika menu aplikasi aktif panjang. Sambil menahan <kbd>⌘</kbd>, seret ikon OpenScope ke kanan. Di GNOME diperlukan ekstensi «AppIndicator and KStatusNotifierItem Support».</div>
+  </div>
+</div>
+
+<h2>Multimeter</h2>
+<figure class="app"><img src="../img/app_dmm_id.png" alt=""><figcaption>Pembacaan besar, fungsi, HOLD/REL/rentang, statistik, tren, penyortiran, alarm, perekaman</figcaption></figure>
+<ul>
+  <li><b>Tren</b> 30 s / 2 mnt / 10 mnt / semua; <b>Histogram</b> (n, μ, σ); <b>Allan</b>: deviasi σ(τ) dalam skala logaritmik dan drift per jam.</li>
+  <li><b>Penyortiran komponen</b> (firmware u9+): toleransi di sekitar REL, hasil LULUS / RENDAH / TINGGI, E24 / E96 terdekat, penghitung putus.</li>
+  <li><b>Alarm</b> «di bawah / di atas» dengan prefiks (<code>4.9</code>, <code>10k</code>, <code>250m</code>), histeresis 1 %, suara dan notifikasi sistem.</li>
+  <li><b>Perekaman</b> ke CSV dengan catatan dan tanda; <b>Uji pengosongan baterai</b>: mAh dan Wh, batas henti tegangan, CSV.</li>
+</ul>
+
+<h2>Osiloskop</h2>
+<figure class="app"><img src="../img/app_scope_id.png" alt=""><figcaption>Sinyal langsung, pengukuran CH1/CH2, mask lulus / gagal, referensi, ekspor</figcaption></figure>
+<ul>
+  <li><b>Langsung</b>: akuisisi terus-menerus (<code>WAVE?</code>); <b>Tangkap</b> (⌘R): satu frame; <b>RUN/STOP</b>: akuisisi di alat.</li>
+  <li><b>Sinyal / Spektrum / Bode</b>: bentuk gelombang, FFT (Hann, dBV) dengan puncak, respons frekuensi dari alat dengan perkiraan −3 dB.</li>
+  <li><b>Mask lulus / gagal</b>: «Pelajari» membuat pita ± toleransi di sekitar sinyal; setiap frame dihitung LULUS atau GAGAL, titik keluar pertama ditandai garis merah.</li>
+  <li><b>Referensi</b> REF A / REF B di atas sinyal langsung, ekspor / impor JSON. <b>Ekspor</b>: CSV, LTspice PWL CH1 / CH2, Bode CSV.</li>
+</ul>
+<figure class="app"><img src="../img/app_decoder_id.png" alt=""><figcaption>Dekoder UART: byte di atas sinyal, teks frame</figcaption></figure>
+<ul>
+  <li><b>Dekoder</b>: UART (baud otomatis atau manual, 8N1/8E1/8O1, terbalik; data di CH1), I²C (SCL = CH1, SDA = CH2), SPI (CLK = CH1, MOSI = CH2, mode 0–3). Batasnya 2048 titik per frame.</li>
+  <li><b>XY / V-I</b>: CH1 pada komponen, CH2 pada shunt ke ground (nilai shunt dapat diatur); tombol menjalankan sinus 50 Hz. Jenis (resistor, dioda, zener…), hambatan, lutut kurva. Komponen harus tanpa daya!</li>
+  <li><b>Daya CH1 × CH2</b>: probe ×1/×10, faktor arus CH2 (A/V); P<sub>rata</sub>, P<sub>puncak</sub>, V<sub>rms</sub>, I<sub>rms</sub>, S, faktor daya, energi.</li>
+</ul>
+
+<h2>Generator</h2>
+<figure class="app"><img src="../img/app_gen_id.png" alt=""><figcaption>Bentuk gelombang, frekuensi, amplitudo, siklus kerja, output, preset, gelombang sembarang, penguji servo</figcaption></figure>
+<ul>
+  <li>Parameter diterapkan dengan tombol <b>Terapkan</b> (⌘↩); preset: sinus 1 kHz 1 Vpp, 50 Hz, kotak 10 kHz, PWM 25 kHz 30 %, 1 MHz, derau.</li>
+  <li><b>Gelombang sembarang (ARB)</b>: LTspice PWL atau CSV → pratinjau → <b>Unggah</b> ke generator (firmware u9+); «frekuensi dari file», «simpan ke drive meter» sebagai <code>ARB_nn.CSV</code>.</li>
+  <li><b>Penguji servo</b>: pulsa 0.5–2.5 ms, tengah / batas, sapu; laju frame 40–60 Hz dipilih agar siklus kerja berupa bilangan bulat.</li>
+</ul>
+
+<h2>Panel depan</h2>
+<figure class="app"><img src="../img/app_panel_id.png" alt=""><figcaption>Panel depan virtual: layar alat secara langsung dan semua tombol</figcaption></figure>
+<p>Layar alat ditayangkan secara langsung (transfer terkompresi mulai u8). Tombol bekerja seperti di alat; menahan &gt; 0.7 s berarti tekan lama. Keyboard: panah, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2 (dengan Shift, tekan lama). <b>Simpan PNG</b>: tangkapan layar.</p>
+
+<h2>Sistem</h2>
+<figure class="app"><img src="../img/app_system_id.png" alt=""><figcaption>Alat, logger di alat, pembaruan firmware, HTTP API, SCPI, MQTT</figcaption></figure>
+<ul>
+  <li>Model, firmware, port, mode pembacaan (stream atau polling), baterai, beban CPU, waktu render.</li>
+  <li><b>Logger di meter</b>: interval, mulai, berhenti, dan penyimpanan <code>LOG_nn.CSV</code>.</li>
+  <li><b>Pembaruan firmware</b>: memilih image dengan pemeriksaan (stack, vektor reset, alamat, versi); alat masuk ke mode pembaruan sendiri, sistem meminta kata sandi administrator atau UAC, image ditulis langsung ke sektor drive <b>FNIRSI IAP</b>; tahapan dan kemajuan terlihat di jendela.</li>
+  <li><b>Server SCPI</b> (TCP 5025, <code>TCPIP::127.0.0.1::5025::SOCKET</code>) untuk PyVISA, LabVIEW: hanya 127.0.0.1 selama akses jaringan belum diizinkan; hanya kueri dengan <code>?</code> yang dijawab, galat via <code>SYST:ERR?</code>, <code>BOOTLOADER</code> ditolak.</li>
+  <li><b>MQTT</b>: setiap pembacaan sebagai JSON di <code>&lt;prefiks&gt;/reading</code>, status di <code>/status</code> dan <code>/online</code>; TLS, nama pengguna dan kata sandi (kata sandi tidak disimpan), sambung ulang otomatis.</li>
+</ul>
+
+<!-- ======================================================== 15 -->
+<h1 class="page"><span class="n">15</span>Skrip pengujian</h1>
+<p>Bagian <b>Pengujian</b> menjalankan skrip singkat dan memeriksa pembacaan, misalnya untuk uji akhir sebuah papan: tegangan catu, hambatan, respons terhadap sinyal generator.</p>
+<figure class="app"><img src="../img/app_tests_id.png" alt=""><figcaption>Editor skrip, hasil per langkah, laporan CSV</figcaption></figure>
+<table>
+  <tr><th>Langkah</th><th>Fungsinya</th></tr>
+  <tr><td><code>mode DCV</code></td><td>fungsi multimeter</td></tr>
+  <tr><td><code>screen SCOPE</code></td><td>layar alat</td></tr>
+  <tr><td><code>wait 500ms</code>, <code>wait 2s</code></td><td>jeda</td></tr>
+  <tr><td><code>expect 4.9..5.1 V</code></td><td>menunggu pembacaan dalam batas (hingga 3 s)</td></tr>
+  <tr><td><code>expect 10k ±1% Ω within 5s</code></td><td>nilai ± toleransi (dalam % atau satuan), waktu tunggu sendiri</td></tr>
+  <tr><td><code>expect OPEN</code></td><td>teks yang diharapkan di layar (putus, kelebihan beban)</td></tr>
+  <tr><td><code>gen wave SINE</code>, <code>gen freq 1k</code>, <code>gen amp 2.5</code>, <code>gen duty 50</code>, <code>gen out on</code></td><td>generator</td></tr>
+  <tr><td><code>key F1 long</code></td><td>menekan tombol</td></tr>
+  <tr><td><code>send MEAS:REL ON</code></td><td>perintah protokol apa pun</td></tr>
+  <tr><td><code>note "papan 17"</code></td><td>teks di laporan</td></tr>
+  <tr><td><code># …</code></td><td>komentar</td></tr>
+</table>
+<p>Satuan: V, mV, A, mA, µA/uA, Ω/ohm, kΩ, MΩ, F, µF/uF, nF, pF, °C. Angka menerima prefiks k, M, m, µ/u, n, p. Galat sintaks ditampilkan dengan nomor baris sebelum dijalankan. Skrip berhenti pada galat alat; <b>Laporan CSV</b> menyimpan hasil beserta tanggal dan versi firmware.</p>
+<pre># Rel 5 V dan pull-up 10 kΩ
+note "papan yang diuji"
+mode DCV
+wait 1s
+expect 4.9..5.1 V within 3s
+mode RES
+expect 10k ±5% Ω within 4s</pre>
+
+<!-- ======================================================== 16 -->
+<h1><span class="n">16</span>API lokal</h1>
+<p>Bagian <b>Sistem → API HTTP lokal</b> menyalakan server HTTP di <code>127.0.0.1</code> (port bawaan 8765). Hanya program di komputer ini yang dapat mengaksesnya: Grafana, Home Assistant, Node-RED, skrip Python.</p>
+<table>
+  <tr><th>Alamat</th><th>Isi</th></tr>
+  <tr><td><code>GET /api/reading</code></td><td>pembacaan terakhir: nilai, satuan, fungsi, flag, nilai dalam SI (<code>v</code>, <code>base</code>), status alarm</td></tr>
+  <tr><td><code>GET /api/state</code></td><td>pembacaan, versi alat, baterai, layar</td></tr>
+  <tr><td><code>GET /api/events</code></td><td>aliran Server-Sent Events: event <code>reading</code> untuk setiap pembacaan</td></tr>
+  <tr><td><code>GET /metrics</code></td><td>format Prometheus: <code>openscope_reading{unit,mode}</code>, baterai, CPU</td></tr>
+  <tr><td><code>POST /api/command</code></td><td>perintah protokol <code>{"command":"MEAS:MODE DCV"}</code>; hanya jika «izinkan kontrol» menyala dan dengan token</td></tr>
+</table>
+<pre>curl http://127.0.0.1:8765/api/reading
+curl http://127.0.0.1:8765/metrics
+curl -N http://127.0.0.1:8765/api/events
+curl -X POST -H 'Authorization: Bearer &lt;token&gt;' -H 'Content-Type: application/json' \
+     -d '{"command":"GEN:OUT ON"}' http://127.0.0.1:8765/api/command</pre>
+<h3>Home Assistant</h3>
+<pre>sensor:
+  - platform: rest
+    resource: http://127.0.0.1:8765/api/reading
+    name: OpenScope
+    value_template: "{{ value_json.reading.v }}"
+    json_attributes_path: "$.reading"
+    json_attributes: [unit, mode, base]</pre>
+<div class="note"><b>Keamanan</b>Server hanya mendengarkan alamat lokal dan menolak permintaan dengan header Host asing (perlindungan dari DNS rebinding). Kontrol nonaktif secara bawaan; token dibuat baru setiap kali dinyalakan. Perintah <code>BOOTLOADER</code> tidak dapat dikirim lewat API.</div>
+
+<!-- ======================================================== 17 -->
+<h1 class="page"><span class="n">17</span>Pemecahan masalah</h1>
+<table>
+  <tr><th>Masalah</th><th>Yang harus dilakukan</th></tr>
+  <tr><td>Alat tidak menyala setelah flashing</td><td>Tombol reset di bawah tutup USB → <kbd>MENU</kbd> + daya → flash ulang image (bab 3).</td></tr>
+  <tr><td>Setelah flashing alat mati</td><td>Ini normal untuk bootloader: tekan tombol daya, versi baru akan berjalan. Skrip mungkin melaporkan timeout meskipun penulisan berhasil: periksa dengan <code>openscope.py idn</code>.</td></tr>
+  <tr><td>Menyalin ke «FNIRSI IAP» dari Mac tidak mengubah apa pun</td><td>Flash dari aplikasi (Sistem → Pembaruan firmware) atau dengan <code>scripts/flash_macos.py</code>: Finder menulis file tambahan <code>._*</code>.</td></tr>
+  <tr><td>Linux: aplikasi tidak melihat alat</td><td>Salin <code>60-openscope.rules</code> ke <code>/etc/udev/rules.d/</code>, jalankan <code>sudo udevadm control --reload</code>, lalu sambungkan ulang USB.</td></tr>
+  <tr><td>Aplikasi tidak melihat alat</td><td>Alat harus menjalankan OpenScope (bukan di bootloader); coba kabel USB lain (yang mendukung data); port tidak boleh dipakai program lain (<code>openscope.py shell</code>, terminal).</td></tr>
+  <tr><td>«Tidak ada frame yang ditangkap»</td><td>Buka osiloskop di alat (bagian Osiloskop melakukannya sendiri) dan tunggu frame pertama.</td></tr>
+  <tr><td>«Tidak ada hasil Bode»</td><td>Jalankan sweep di alat: osiloskop → <kbd>CH1</kbd> tahan → PLOT BODE.</td></tr>
+  <tr><td><code>ERR storage</code> saat menyimpan log</td><td>Drive alat sedang dipakai komputer atau penuh: eject drive di sistem dan hapus file lama.</td></tr>
+  <tr><td>Alat tidur saat mengukur</td><td>PENGATURAN → AUTO TIDUR → MATI. Selama perekaman log dan kontrol USB alat tidak tidur.</td></tr>
+  <tr><td>Baterai berkedip</td><td>Isi ≤ 10 %: isi daya alat.</td></tr>
+</table>
+
+<!-- ======================================================== 18 -->
+<h1><span class="n">18</span>Data teknis</h1>
+<table>
+  <tr><th>Parameter</th><th>Nilai</th></tr>
+  <tr><td>Mikrokontroler</td><td>Artery AT32F403A (Cortex-M4F)</td></tr>
+  <tr><td>Alamat program</td><td>0x08007000 (HW4.0), 0x08008000 (lebih lama)</td></tr>
+  <tr><td>Ukuran image u9</td><td>≈ 175 KB dari 224 KB (HW4.0)</td></tr>
+  <tr><td>Layar</td><td>320 × 240, RGB565</td></tr>
+  <tr><td>Frame osiloskop</td><td>2048 titik per kanal</td></tr>
+  <tr><td>Generator</td><td>1 Hz – 2 MHz, 0.1–3.3 Vpp, 2048 titik per periode</td></tr>
+  <tr><td>Bode</td><td>hingga 80 titik, skala frekuensi logaritmik, penguatan −60…+20 dB, fase ±180°</td></tr>
+  <tr><td>Log</td><td>384 pengukuran per file, interval 1–3600 s</td></tr>
+  <tr><td>USB</td><td>perangkat komposit: penyimpanan massal + CDC ACM (VID 0x2E3C, PID 0x5720)</td></tr>
+</table>
+<h2>Untuk pengembang</h2>
+<pre>make release          # kedua image ke dist/
+make check            # pengujian firmware, utilitas Python, dan aplikasi
+make manual           # panduan ini (docs/OpenScope-F2C23T-manual-id.pdf)
+make -C tools/preview shots   # tangkapan layar untuk panduan</pre>
+<p class="small">OpenScope adalah proyek terbuka; build ini berbasis upstream v2026.10.1. Font PT Mono: SIL Open Font License. Gunakan dengan risiko sendiri.</p>
+
+</body>
+</html>
