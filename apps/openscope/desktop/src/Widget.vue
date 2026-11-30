@@ -145,6 +145,7 @@ async function toggleLog() {
 <style scoped>
 .widget {
   margin: 1px;
+  max-width: 338px;
   background: rgba(36, 36, 36, 0.97);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 12px;

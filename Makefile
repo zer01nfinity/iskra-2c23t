@@ -124,9 +124,17 @@ app: $(APP_UI)/node_modules
 	cd $(APP_UI) && $(APP_ENV) npx tauri build
 
 # User manual (Ukrainian) as PDF, rendered with WebKit (docs/manual/html2pdf.swift).
-manual: docs/manual/manual.html docs/manual/html2pdf.swift
-	swift docs/manual/html2pdf.swift docs/manual/manual.html docs/OpenScope-F2C23T-manual-uk.pdf \
-		"OpenScope F2C23T · посібник користувача · $(VERSION)"
+MANUAL_LANGS := uk en bg fr it es id
+
+# User manual in every language as PDF, rendered with WebKit (docs/manual/html2pdf.swift):
+# docs/manual/manual.html (Ukrainian) and manual.<code>.html -> docs/OpenScope-F2C23T-manual-<code>.pdf
+manual: docs/manual/html2pdf.swift
+	@for l in $(MANUAL_LANGS); do \
+	  src=docs/manual/manual.$$l.html; [ $$l = uk ] && src=docs/manual/manual.html; \
+	  [ -f $$src ] || continue; \
+	  echo "manual $$l"; \
+	  swift docs/manual/html2pdf.swift $$src docs/OpenScope-F2C23T-manual-$$l.pdf "OpenScope F2C23T · $(VERSION)"; \
+	done
 
 test: $(HOST_TEST_BINS)
 	$(BUILD_ROOT)/tests/bootloader-old

@@ -47,7 +47,7 @@ $(BUILD)/shots: $(SHOT_SRCS) $(wildcard $(ROOT)/src/ui*.c $(ROOT)/src/*.h)
 
 shots: $(BUILD)/shots
 	@mkdir -p $(SHOT_DIR)
-	./$(BUILD)/shots $(SHOT_DIR) en,uk
+	./$(BUILD)/shots $(SHOT_DIR)
 	python3 -c "import glob; from PIL import Image; [Image.open(p).resize((640, 480), Image.NEAREST).save(p[:-4]+'.png') for p in glob.glob('$(SHOT_DIR)/*.ppm')]"
 	rm -f $(SHOT_DIR)/*.ppm
 
