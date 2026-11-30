@@ -2,6 +2,7 @@
 // switch at its foot), a toolbar with the connection and the language, and
 // the open section.
 pub mod dmm;
+pub mod dmm_extras;
 pub mod generator;
 pub mod panel;
 pub mod reading;

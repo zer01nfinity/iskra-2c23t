@@ -7,7 +7,7 @@ use crate::settings::Settings;
 use crate::theme::{self, Conn};
 use eframe::egui::{self, Color32};
 use openscope_core::protocol::commands as cmd;
-use openscope_core::protocol::replies::{GenState, LogState};
+use openscope_core::protocol::replies::{GenState, LogState, MeterReading};
 use openscope_core::session::{ConnState, LogAction, Session, SessionEvent, SessionState};
 use std::future::Future;
 use std::sync::{Arc, Mutex};
@@ -88,13 +88,10 @@ impl Section {
 
 pub type Job = Box<dyn FnOnce(&mut Model) + Send>;
 
-/// One numeric reading for the trend (milliseconds since 1970, base units).
-#[derive(Debug, Clone)]
-pub struct Sample {
-    pub t: f64,
-    pub v: f64,
-    pub base: String,
-}
+pub use openscope_core::analysis::meter::MeterSample as Sample;
+use openscope_core::analysis::alarm::{Alarm, AlarmState};
+use openscope_core::analysis::battery_test::{BatteryEnd, BatteryTest};
+use openscope_core::analysis::recorder::Recorder;
 
 /// What the multimeter section shows (kept across section switches).
 pub struct DmmState {
@@ -132,6 +129,11 @@ pub struct Model {
     pub samples: Vec<Sample>,
     pub dmm: DmmState,
     pub panel: crate::views::panel::PanelState,
+    // multimeter tools fed by every reading
+    pub alarm: Alarm,
+    pub recorder: Recorder,
+    pub battery: BatteryTest,
+    pub dmm_extras: crate::views::dmm_extras::ExtrasState,
     pub scope: crate::views::scope::ScopeState,
     pub generator: crate::views::generator::GeneratorState,
     pub tests: crate::views::tests::TestsState,
@@ -159,6 +161,10 @@ impl Model {
             samples: Vec::new(),
             dmm: DmmState { chart: Default::default(), window: 120.0 },
             panel: Default::default(),
+            alarm: Alarm::default(),
+            recorder: Recorder::default(),
+            battery: BatteryTest::new(Default::default()),
+            dmm_extras: Default::default(),
             scope: Default::default(),
             generator: Default::default(),
             tests: Default::default(),
@@ -262,14 +268,7 @@ impl Model {
         loop {
             match self.events.try_recv() {
                 Ok(SessionEvent::Reading(r, t)) => {
-                    if let (true, false, Some(v)) = (r.dmm, r.flags.hold, r.base_value()) {
-                        let ms = openscope_core::snapshot::unix_ms(t) as f64;
-                        self.samples.push(Sample { t: ms, v, base: r.base_unit() });
-                        if self.samples.len() > MAX_SAMPLES {
-                            let extra = self.samples.len() - MAX_SAMPLES;
-                            self.samples.drain(..extra);
-                        }
-                    }
+                    self.received(&r, t);
                     self.fresh.push((r, t));
                 }
                 Ok(SessionEvent::Lost) => self.flash(l!("Прилад відключився", "The meter disconnected"), true),
@@ -281,6 +280,42 @@ impl Model {
             self.message = None;
         }
         self.follow_device_screen();
+    }
+
+    /// Every reading: history, recorder, alarm, battery test.
+    fn received(&mut self, r: &MeterReading, t: std::time::SystemTime) {
+        let ms = openscope_core::snapshot::unix_ms(t) as f64;
+        let sample = Sample::from_reading(r, ms);
+        if let Some(s) = &sample {
+            self.samples.push(s.clone());
+            if self.samples.len() > MAX_SAMPLES {
+                let extra = self.samples.len() - MAX_SAMPLES;
+                self.samples.drain(..extra);
+            }
+        }
+        if self.recorder.active() {
+            self.recorder.add(sample.as_ref());
+        }
+        if let Some(change) = self.alarm.update(sample.as_ref()) {
+            if change != AlarmState::Ok {
+                self.alarm_fired(change, r);
+            }
+        }
+        if self.battery.active() && self.battery.add_sample(sample.as_ref()) == Some(BatteryEnd::Cutoff) {
+            let body = format!("{:.0} mAh · {:.2} Wh", self.battery.m_ah(), self.battery.wh());
+            crate::notify::notify(l!("Тест батареї завершено", "Battery test finished"), &body);
+        }
+    }
+
+    fn alarm_fired(&mut self, state: AlarmState, r: &MeterReading) {
+        let d = crate::views::reading::describe(r);
+        let what = if state == AlarmState::Low { l!("нижче порогу", "below the limit") } else { l!("вище порогу", "above the limit") };
+        if self.settings.alarm_sound {
+            crate::notify::alarm_sound();
+        }
+        if self.settings.alarm_notify {
+            crate::notify::notify(&format!("OpenScope: {} {}", d.text, d.unit), what);
+        }
     }
 
     /// When the meter's own screen changes (keys pressed on it), follow it.

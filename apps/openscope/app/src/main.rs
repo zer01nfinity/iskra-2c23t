@@ -6,6 +6,7 @@ mod app;
 mod i18n;
 mod i18n_table;
 mod model;
+mod notify;
 mod settings;
 mod theme;
 mod tray;

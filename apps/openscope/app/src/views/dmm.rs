@@ -58,6 +58,7 @@ pub fn ui(ui: &mut egui::Ui, model: &mut Model) {
             controls(ui, model);
             ui.add_space(6.0);
             stats(ui, model);
+            super::dmm_extras::panels(ui, model);
         });
     });
 }
@@ -193,8 +194,11 @@ fn chart(ui: &mut egui::Ui, model: &mut Model) {
                 }
             });
         });
-        let samples = visible(&model.samples, model.dmm.window);
-        trend(ui, samples);
+        match model.dmm.chart {
+            ChartKind::Trend => trend(ui, visible(&model.samples, model.dmm.window)),
+            ChartKind::Histogram => super::dmm_extras::histogram(ui, &model.samples),
+            ChartKind::Allan => super::dmm_extras::allan(ui, &model.samples),
+        }
     });
 }
 
