@@ -1,0 +1,1826 @@
+{
+ "languages": [
+  {
+   "code": "en",
+   "english": "English",
+   "name": "English"
+  },
+  {
+   "code": "uk",
+   "english": "Ukrainian",
+   "name": "Українська"
+  },
+  {
+   "code": "bg",
+   "english": "Bulgarian",
+   "name": "Български"
+  },
+  {
+   "code": "fr",
+   "english": "French",
+   "name": "Français"
+  },
+  {
+   "code": "it",
+   "english": "Italian",
+   "name": "Italiano"
+  },
+  {
+   "code": "es",
+   "english": "Spanish",
+   "name": "Español"
+  },
+  {
+   "code": "id",
+   "english": "Indonesian",
+   "name": "Bahasa Indonesia"
+  }
+ ],
+ "table": {
+  " · charging": {
+   "bg": " · зарежда се",
+   "es": " · cargando",
+   "fr": " · en charge",
+   "id": " · mengisi daya",
+   "it": " · in carica"
+  },
+  "%.1f fps": {
+   "bg": "%.1f кадъра/с",
+   "es": "%.1f fps",
+   "fr": "%.1f i/s",
+   "id": "%.1f fps",
+   "it": "%.1f fps"
+  },
+  "%.1f rdg/s": {
+   "bg": "%.1f отч./с",
+   "es": "%.1f lect./s",
+   "fr": "%.1f mes./s",
+   "id": "%.1f bacaan/s",
+   "it": "%.1f lett./s"
+  },
+  "10 min": {
+   "bg": "10 мин",
+   "es": "10 min",
+   "fr": "10 min",
+   "id": "10 mnt",
+   "it": "10 min"
+  },
+  "127.0.0.1 only: Grafana, Home Assistant, scripts on this Mac.": {
+   "bg": "Само 127.0.0.1: Grafana, Home Assistant, скриптове на този Mac.",
+   "es": "Solo 127.0.0.1: Grafana, Home Assistant, scripts en este Mac.",
+   "fr": "127.0.0.1 uniquement : Grafana, Home Assistant, scripts sur ce Mac.",
+   "id": "Hanya 127.0.0.1: Grafana, Home Assistant, skrip di Mac ini.",
+   "it": "Solo 127.0.0.1: Grafana, Home Assistant, script su questo Mac."
+  },
+  "2 min": {
+   "bg": "2 мин",
+   "es": "2 min",
+   "fr": "2 min",
+   "id": "2 mnt",
+   "it": "2 min"
+  },
+  "AC 10 A": {
+   "bg": "пром. 10A",
+   "es": "AC 10 A",
+   "fr": "AC 10 A",
+   "id": "10 A AC",
+   "it": "AC 10 A"
+  },
+  "AC mA": {
+   "bg": "пром. mA",
+   "es": "AC mA",
+   "fr": "AC mA",
+   "id": "mA AC",
+   "it": "AC mA"
+  },
+  "AC volts": {
+   "bg": "пром. U",
+   "es": "tensión AC",
+   "fr": "tension AC",
+   "id": "volt AC",
+   "it": "tensione AC"
+  },
+  "AUTO RANGE": {
+   "bg": "АВТООБХВАТ",
+   "es": "RANGO AUTO",
+   "fr": "CALIBRE AUTO",
+   "id": "RENTANG AUTO",
+   "it": "PORTATA AUTO"
+  },
+  "AVG": {
+   "bg": "СР.",
+   "es": "MED",
+   "fr": "MOY",
+   "id": "RATA",
+   "it": "MED"
+  },
+  "Alarms": {
+   "bg": "Аларми",
+   "es": "Alarmas",
+   "fr": "Alarmes",
+   "id": "Alarm",
+   "it": "Allarmi"
+  },
+  "Allan": {
+   "bg": "Алан",
+   "es": "Allan",
+   "fr": "Allan",
+   "id": "Allan",
+   "it": "Allan"
+  },
+  "Amplitude, Vpp": {
+   "bg": "Амплитуда, Vpp",
+   "es": "Amplitud, Vpp",
+   "fr": "Amplitude, Vcc",
+   "id": "Amplitudo, Vpp",
+   "it": "Ampiezza, Vpp"
+  },
+  "Applied": {
+   "bg": "Приложено",
+   "es": "Aplicado",
+   "fr": "Appliqué",
+   "id": "Diterapkan",
+   "it": "Applicato"
+  },
+  "Apply": {
+   "bg": "Приложи",
+   "es": "Aplicar",
+   "fr": "Appliquer",
+   "id": "Terapkan",
+   "it": "Applica"
+  },
+  "Arbitrary waveform (ARB)": {
+   "bg": "Произволна форма (ARB)",
+   "es": "Forma de onda arbitraria (ARB)",
+   "fr": "Forme d'onde arbitraire (ARB)",
+   "id": "Gelombang sembarang (ARB)",
+   "it": "Forma d'onda arbitraria (ARB)"
+  },
+  "Battery": {
+   "bg": "Батерия",
+   "es": "Batería",
+   "fr": "Batterie",
+   "id": "Baterai",
+   "it": "Batteria"
+  },
+  "Battery discharge test": {
+   "bg": "Тест за разряд на батерия",
+   "es": "Prueba de descarga de batería",
+   "fr": "Test de décharge de batterie",
+   "id": "Uji pengosongan baterai",
+   "it": "Test di scarica batteria"
+  },
+  "Battery test finished": {
+   "bg": "Тестът на батерията приключи",
+   "es": "Prueba de batería terminada",
+   "fr": "Test de batterie terminé",
+   "id": "Uji baterai selesai",
+   "it": "Test batteria terminato"
+  },
+  "Baud": {
+   "bg": "Скорост",
+   "es": "Baudios",
+   "fr": "Débit",
+   "id": "Baud",
+   "it": "Baud"
+  },
+  "Bootloader volume found: %@ (%d bytes).": {
+   "bg": "Намерен диск на зареждащата програма: %@ (%d байта).",
+   "es": "Volumen del cargador encontrado: %@ (%d bytes).",
+   "fr": "Volume du chargeur trouvé : %@ (%d octets).",
+   "id": "Volume bootloader ditemukan: %@ (%d byte).",
+   "it": "Volume del bootloader trovato: %@ (%d byte)."
+  },
+  "Breaks: ": {
+   "bg": "Прекъсвания: ",
+   "es": "Cortes: ",
+   "fr": "Coupures : ",
+   "id": "Putus: ",
+   "it": "Interruzioni: "
+  },
+  "Broker": {
+   "bg": "Брокер",
+   "es": "Broker",
+   "fr": "Broker",
+   "id": "Broker",
+   "it": "Broker"
+  },
+  "CH1 across the part, CH2 across the shunt to ground. The part must be unpowered!": {
+   "bg": "CH1 върху компонента, CH2 върху шунта към маса. Компонентът трябва да е без захранване!",
+   "es": "CH1 en paralelo con la pieza, CH2 en paralelo con el shunt a masa. ¡La pieza debe estar sin alimentación!",
+   "fr": "CH1 aux bornes du composant, CH2 aux bornes du shunt vers la masse. Le composant doit être hors tension !",
+   "id": "CH1 pada komponen, CH2 pada shunt ke ground. Komponen harus tanpa daya!",
+   "it": "CH1 ai capi del componente, CH2 ai capi dello shunt verso massa. Il componente deve essere non alimentato!"
+  },
+  "CH1 probe": {
+   "bg": "Сонда CH1",
+   "es": "Sonda CH1",
+   "fr": "Sonde CH1",
+   "id": "Probe CH1",
+   "it": "Sonda CH1"
+  },
+  "CH2, A/V": {
+   "bg": "CH2, А/В",
+   "es": "CH2, A/V",
+   "fr": "CH2, A/V",
+   "id": "CH2, A/V",
+   "it": "CH2, A/V"
+  },
+  "CPU load": {
+   "bg": "Натоварване на CPU",
+   "es": "Carga de CPU",
+   "fr": "Charge CPU",
+   "id": "Beban CPU",
+   "it": "Carico CPU"
+  },
+  "CSV report": {
+   "bg": "CSV отчет",
+   "es": "Informe CSV",
+   "fr": "Rapport CSV",
+   "id": "Laporan CSV",
+   "it": "Report CSV"
+  },
+  "Cancel": {
+   "bg": "Отказ",
+   "es": "Cancelar",
+   "fr": "Annuler",
+   "id": "Batal",
+   "it": "Annulla"
+  },
+  "Capture": {
+   "bg": "Заснеми",
+   "es": "Capturar",
+   "fr": "Capturer",
+   "id": "Tangkap",
+   "it": "Cattura"
+  },
+  "Changes apply with “Apply”. The output is the GEN socket; amplitude peak to peak up to 3.3 V. The generator is busy during a Bode sweep.": {
+   "bg": "Промените се прилагат с „Приложи“. Изходът е гнездото GEN; амплитуда от връх до връх до 3.3 В. По време на сканиране Bode генераторът е зает.",
+   "es": "Los cambios se aplican con «Aplicar». La salida es el conector GEN; amplitud pico a pico hasta 3,3 V. El generador está ocupado durante un barrido Bode.",
+   "fr": "Les modifications s'appliquent avec « Appliquer ». La sortie est la prise GEN ; amplitude crête à crête jusqu'à 3,3 V. Le générateur est occupé pendant un balayage Bode.",
+   "id": "Perubahan diterapkan dengan “Terapkan”. Output adalah soket GEN; amplitudo puncak ke puncak hingga 3.3 V. Generator sibuk selama sweep Bode.",
+   "it": "Le modifiche si applicano con «Applica». L'uscita è la presa GEN; ampiezza picco-picco fino a 3,3 V. Il generatore è occupato durante uno sweep Bode."
+  },
+  "Checking the firmware image…": {
+   "bg": "Проверявам образа…",
+   "es": "Comprobando la imagen…",
+   "fr": "Vérification de l'image…",
+   "id": "Memeriksa image…",
+   "it": "Verifico l'immagine…"
+  },
+  "Choose a file": {
+   "bg": "Изберете файл",
+   "es": "Elija un archivo",
+   "fr": "Choisissez un fichier",
+   "id": "Pilih file",
+   "it": "Scegli un file"
+  },
+  "Choose image…": {
+   "bg": "Избери образ…",
+   "es": "Elegir imagen…",
+   "fr": "Choisir une image…",
+   "id": "Pilih image…",
+   "it": "Scegli immagine…"
+  },
+  "Clear": {
+   "bg": "Изчисти",
+   "es": "Borrar",
+   "fr": "Effacer",
+   "id": "Hapus",
+   "it": "Cancella"
+  },
+  "Component sorting": {
+   "bg": "Сортиране на компоненти",
+   "es": "Clasificación de componentes",
+   "fr": "Tri de composants",
+   "id": "Penyortiran komponen",
+   "it": "Selezione componenti"
+  },
+  "Connect": {
+   "bg": "Свържи",
+   "es": "Conectar",
+   "fr": "Connecter",
+   "id": "Hubungkan",
+   "it": "Connetti"
+  },
+  "Connecting…": {
+   "bg": "Свързване…",
+   "es": "Conectando…",
+   "fr": "Connexion…",
+   "id": "Menghubungkan…",
+   "it": "Connessione…"
+  },
+  "Controls": {
+   "bg": "Управление",
+   "es": "Controles",
+   "fr": "Commandes",
+   "id": "Kontrol",
+   "it": "Comandi"
+  },
+  "Copied": {
+   "bg": "Копирано",
+   "es": "Copiado",
+   "fr": "Copié",
+   "id": "Disalin",
+   "it": "Copiato"
+  },
+  "Copy": {
+   "bg": "Копирай",
+   "es": "Copiar",
+   "fr": "Copier",
+   "id": "Salin",
+   "it": "Copia"
+  },
+  "Cut-off reached": {
+   "bg": "Достигнат е прагът на изключване",
+   "es": "Tensión de corte alcanzada",
+   "fr": "Seuil de coupure atteint",
+   "id": "Batas henti tercapai",
+   "it": "Soglia di stacco raggiunta"
+  },
+  "DANGEROUS VOLTAGE": {
+   "bg": "ОПАСНО НАПРЕЖЕНИЕ",
+   "es": "TENSIÓN PELIGROSA",
+   "fr": "TENSION DANGEREUSE",
+   "id": "TEGANGAN BERBAHAYA",
+   "it": "TENSIONE PERICOLOSA"
+  },
+  "DC 10 A": {
+   "bg": "пост. 10A",
+   "es": "DC 10 A",
+   "fr": "DC 10 A",
+   "id": "10 A DC",
+   "it": "DC 10 A"
+  },
+  "DC mA": {
+   "bg": "пост. mA",
+   "es": "DC mA",
+   "fr": "DC mA",
+   "id": "mA DC",
+   "it": "DC mA"
+  },
+  "DC volts": {
+   "bg": "пост. U",
+   "es": "tensión DC",
+   "fr": "tension DC",
+   "id": "volt DC",
+   "it": "tensione DC"
+  },
+  "Data on CH1.": {
+   "bg": "Данни на CH1.",
+   "es": "Datos en CH1.",
+   "fr": "Données sur CH1.",
+   "id": "Data di CH1.",
+   "it": "Dati su CH1."
+  },
+  "Decode": {
+   "bg": "Декодирай",
+   "es": "Decodificar",
+   "fr": "Décoder",
+   "id": "Dekode",
+   "it": "Decodifica"
+  },
+  "Decoder": {
+   "bg": "Декодер",
+   "es": "Decodificador",
+   "fr": "Décodeur",
+   "id": "Dekoder",
+   "it": "Decoder"
+  },
+  "Demo meter": {
+   "bg": "Демо уред",
+   "es": "Equipo de demostración",
+   "fr": "Appareil de démo",
+   "id": "Meter demo",
+   "it": "Strumento demo"
+  },
+  "Demo signal": {
+   "bg": "Демо сигнал",
+   "es": "Señal de demostración",
+   "fr": "Signal de démo",
+   "id": "Sinyal demo",
+   "it": "Segnale demo"
+  },
+  "Detail": {
+   "bg": "Подробности",
+   "es": "Detalle",
+   "fr": "Détail",
+   "id": "Detail",
+   "it": "Dettaglio"
+  },
+  "Disconnect": {
+   "bg": "Прекъсни връзката",
+   "es": "Desconectar",
+   "fr": "Déconnecter",
+   "id": "Putuskan",
+   "it": "Disconnetti"
+  },
+  "Do not unplug USB while writing.": {
+   "bg": "Не изключвайте USB по време на записа.",
+   "es": "No desconecte el USB durante la escritura.",
+   "fr": "Ne débranchez pas l'USB pendant l'écriture.",
+   "id": "Jangan cabut USB saat menulis.",
+   "it": "Non scollegare l'USB durante la scrittura."
+  },
+  "Done.": {
+   "bg": "Готово.",
+   "es": "Hecho.",
+   "fr": "Terminé.",
+   "id": "Selesai.",
+   "it": "Fatto."
+  },
+  "Duty": {
+   "bg": "Запълване",
+   "es": "Ciclo de trabajo",
+   "fr": "Rapport cyclique",
+   "id": "Siklus kerja",
+   "it": "Duty cycle"
+  },
+  "Duty, %": {
+   "bg": "Коеф. на запълване, %",
+   "es": "Ciclo de trabajo, %",
+   "fr": "Rapport cyclique, %",
+   "id": "Siklus kerja, %",
+   "it": "Duty cycle, %"
+  },
+  "Energy": {
+   "bg": "Енергия",
+   "es": "Energía",
+   "fr": "Énergie",
+   "id": "Energi",
+   "it": "Energia"
+  },
+  "Export": {
+   "bg": "Експорт",
+   "es": "Exportar",
+   "fr": "Exporter",
+   "id": "Ekspor",
+   "it": "Esporta"
+  },
+  "FAIL": {
+   "bg": "БРАК",
+   "es": "FALLO",
+   "fr": "ÉCHEC",
+   "id": "GAGAL",
+   "it": "SCARTO"
+  },
+  "File…": {
+   "bg": "Файл…",
+   "es": "Archivo…",
+   "fr": "Fichier…",
+   "id": "File…",
+   "it": "File…"
+  },
+  "Firmware": {
+   "bg": "Фърмуер",
+   "es": "Firmware",
+   "fr": "Firmware",
+   "id": "Firmware",
+   "it": "Firmware"
+  },
+  "Firmware update": {
+   "bg": "Обновяване на фърмуера",
+   "es": "Actualización de firmware",
+   "fr": "Mise à jour du firmware",
+   "id": "Pembaruan firmware",
+   "it": "Aggiornamento firmware"
+  },
+  "Flash": {
+   "bg": "Запиши",
+   "es": "Grabar",
+   "fr": "Flasher",
+   "id": "Flash",
+   "it": "Scrivi"
+  },
+  "Flash the meter?": {
+   "bg": "Да се обнови ли фърмуерът?",
+   "es": "¿Actualizar el firmware?",
+   "fr": "Flasher l'appareil ?",
+   "id": "Flash alat?",
+   "it": "Aggiornare il firmware?"
+  },
+  "Forward knee ": {
+   "bg": "Право коляно ",
+   "es": "Codo directo ",
+   "fr": "Coude direct ",
+   "id": "Lutut maju ",
+   "it": "Ginocchio diretto "
+  },
+  "Frames": {
+   "bg": "Кадри",
+   "es": "Tramas",
+   "fr": "Trames",
+   "id": "Frame",
+   "it": "Frame"
+  },
+  "Freq": {
+   "bg": "Честота",
+   "es": "Frec",
+   "fr": "Fréq",
+   "id": "Frek",
+   "it": "Freq"
+  },
+  "Frequency": {
+   "bg": "Честота",
+   "es": "Frecuencia",
+   "fr": "Fréquence",
+   "id": "Frekuensi",
+   "it": "Frequenza"
+  },
+  "Frequency 1 Hz … 2 MHz": {
+   "bg": "Честота 1 Гц … 2 МГц",
+   "es": "Frecuencia 1 Hz … 2 MHz",
+   "fr": "Fréquence 1 Hz … 2 MHz",
+   "id": "Frekuensi 1 Hz … 2 MHz",
+   "it": "Frequenza 1 Hz … 2 MHz"
+  },
+  "Frequency must be a number": {
+   "bg": "Честотата трябва да е число",
+   "es": "La frecuencia debe ser un número",
+   "fr": "La fréquence doit être un nombre",
+   "id": "Frekuensi harus berupa angka",
+   "it": "La frequenza deve essere un numero"
+  },
+  "Front panel": {
+   "bg": "Панел",
+   "es": "Panel frontal",
+   "fr": "Façade",
+   "id": "Panel depan",
+   "it": "Pannello"
+  },
+  "Function": {
+   "bg": "Функция",
+   "es": "Función",
+   "fr": "Fonction",
+   "id": "Fungsi",
+   "it": "Funzione"
+  },
+  "Generator": {
+   "bg": "Генератор",
+   "es": "Generador",
+   "fr": "Générateur",
+   "id": "Generator",
+   "it": "Generatore"
+  },
+  "HIGH": {
+   "bg": "ВИСОКО",
+   "es": "ALTO",
+   "fr": "HAUT",
+   "id": "TINGGI",
+   "it": "ALTO"
+  },
+  "HOLD": {
+   "bg": "HOLD",
+   "es": "HOLD",
+   "fr": "HOLD",
+   "id": "HOLD",
+   "it": "HOLD"
+  },
+  "High voltage ≥ 30 V": {
+   "bg": "Високо напрежение ≥ 30 В",
+   "es": "Alta tensión ≥ 30 V",
+   "fr": "Haute tension ≥ 30 V",
+   "id": "Tegangan tinggi ≥ 30 V",
+   "it": "Alta tensione ≥ 30 V"
+  },
+  "Hint": {
+   "bg": "Подсказка",
+   "es": "Consejo",
+   "fr": "Astuce",
+   "id": "Petunjuk",
+   "it": "Suggerimento"
+  },
+  "Histogram": {
+   "bg": "Хистограма",
+   "es": "Histograma",
+   "fr": "Histogramme",
+   "id": "Histogram",
+   "it": "Istogramma"
+  },
+  "Hold a key over 0.7 s for a long press (F1–F4, AUTO, SAVE, CH1). Keyboard: arrows, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.": {
+   "bg": "Задръжте бутон над 0.7 с за дълго натискане (F1–F4, AUTO, SAVE, CH1). Клавиатура: стрелки, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.",
+   "es": "Mantenga una tecla más de 0,7 s para una pulsación larga (F1–F4, AUTO, SAVE, CH1). Teclado: flechas, Intro = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.",
+   "fr": "Maintenez une touche plus de 0,7 s pour un appui long (F1–F4, AUTO, SAVE, CH1). Clavier : flèches, Entrée = OK, Échap = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.",
+   "id": "Tahan tombol lebih dari 0.7 s untuk tekan lama (F1–F4, AUTO, SAVE, CH1). Keyboard: panah, Enter = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2.",
+   "it": "Tieni premuto un tasto oltre 0,7 s per una pressione lunga (F1–F4, AUTO, SAVE, CH1). Tastiera: frecce, Invio = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2."
+  },
+  "Hold for a long press": {
+   "bg": "Задръжте за дълго натискане",
+   "es": "Mantenga para una pulsación larga",
+   "fr": "Maintenir pour un appui long",
+   "id": "Tahan untuk tekan lama",
+   "it": "Tieni premuto per una pressione lunga"
+  },
+  "Import…": {
+   "bg": "Импорт…",
+   "es": "Importar…",
+   "fr": "Importer…",
+   "id": "Impor…",
+   "it": "Importa…"
+  },
+  "Interval: ": {
+   "bg": "Интервал: ",
+   "es": "Intervalo: ",
+   "fr": "Intervalle : ",
+   "id": "Interval: ",
+   "it": "Intervallo: "
+  },
+  "Inverted": {
+   "bg": "Инвертиран",
+   "es": "Invertido",
+   "fr": "Inversé",
+   "id": "Terbalik",
+   "it": "Invertito"
+  },
+  "Keys": {
+   "bg": "Бутони",
+   "es": "Teclas",
+   "fr": "Touches",
+   "id": "Tombol",
+   "it": "Tasti"
+  },
+  "Kind": {
+   "bg": "Вид",
+   "es": "Tipo",
+   "fr": "Type",
+   "id": "Jenis",
+   "it": "Tipo"
+  },
+  "LED": {
+   "bg": "светодиод",
+   "es": "LED",
+   "fr": "LED",
+   "id": "LED",
+   "it": "LED"
+  },
+  "LIVE! Dangerous voltage": {
+   "bg": "ФАЗА! Опасно напрежение",
+   "es": "¡FASE! Tensión peligrosa",
+   "fr": "PHASE ! Tension dangereuse",
+   "id": "FASE! Tegangan berbahaya",
+   "it": "FASE! Tensione pericolosa"
+  },
+  "LOG": {
+   "bg": "ЗАПИС",
+   "es": "REGISTRO",
+   "fr": "JOURNAL",
+   "id": "LOG",
+   "it": "REGISTRA"
+  },
+  "LOW": {
+   "bg": "НИСКО",
+   "es": "BAJO",
+   "fr": "BAS",
+   "id": "RENDAH",
+   "it": "BASSO"
+  },
+  "LTspice PWL or CSV (one column: samples, two: time and value) → the generator's ARB buffer. Needs firmware u9.": {
+   "bg": "LTspice PWL или CSV (една колона: отчети, две: време и стойност) → буфера ARB на генератора. Нужен е фърмуер u9.",
+   "es": "LTspice PWL o CSV (una columna: muestras, dos: tiempo y valor) → búfer ARB del generador. Requiere el firmware u9.",
+   "fr": "LTspice PWL ou CSV (une colonne : échantillons, deux : temps et valeur) → tampon ARB du générateur. Nécessite le firmware u9.",
+   "id": "LTspice PWL atau CSV (satu kolom: sampel, dua: waktu dan nilai) → buffer ARB generator. Perlu firmware u9.",
+   "it": "LTspice PWL o CSV (una colonna: campioni, due: tempo e valore) → buffer ARB del generatore. Richiede il firmware u9."
+  },
+  "Language": {
+   "bg": "Език",
+   "es": "Idioma",
+   "fr": "Langue",
+   "id": "Bahasa",
+   "it": "Lingua"
+  },
+  "Learn": {
+   "bg": "Запомни образец",
+   "es": "Aprender",
+   "fr": "Apprendre",
+   "id": "Pelajari",
+   "it": "Apprendi"
+  },
+  "Line ": {
+   "bg": "Ред ",
+   "es": "Línea ",
+   "fr": "Ligne ",
+   "id": "Baris ",
+   "it": "Riga "
+  },
+  "Live": {
+   "bg": "На живо",
+   "es": "En vivo",
+   "fr": "En direct",
+   "id": "Langsung",
+   "it": "Dal vivo"
+  },
+  "Loading the screen…": {
+   "bg": "Зареждане на екрана…",
+   "es": "Cargando la pantalla…",
+   "fr": "Chargement de l'écran…",
+   "id": "Memuat layar…",
+   "it": "Caricamento dello schermo…"
+  },
+  "Local HTTP API": {
+   "bg": "Локален HTTP API",
+   "es": "API HTTP local",
+   "fr": "API HTTP locale",
+   "id": "API HTTP lokal",
+   "it": "API HTTP locale"
+  },
+  "Logger on the meter": {
+   "bg": "Записване на уреда",
+   "es": "Registrador en el equipo",
+   "fr": "Enregistreur de l'appareil",
+   "id": "Logger di meter",
+   "it": "Registratore sullo strumento"
+  },
+  "Looking for the meter…": {
+   "bg": "Търсене на уреда…",
+   "es": "Buscando el equipo…",
+   "fr": "Recherche de l'appareil…",
+   "id": "Mencari meter…",
+   "it": "Ricerca dello strumento…"
+  },
+  "MAX": {
+   "bg": "МАКС",
+   "es": "MÁX",
+   "fr": "MAX",
+   "id": "MAKS",
+   "it": "MAX"
+  },
+  "MIN": {
+   "bg": "МИН",
+   "es": "MÍN",
+   "fr": "MIN",
+   "id": "MIN",
+   "it": "MIN"
+  },
+  "Mark": {
+   "bg": "Маркер",
+   "es": "Marcar",
+   "fr": "Repère",
+   "id": "Tandai",
+   "it": "Segna"
+  },
+  "Max": {
+   "bg": "Макс",
+   "es": "Máx",
+   "fr": "Max",
+   "id": "Maks",
+   "it": "Max"
+  },
+  "Mean": {
+   "bg": "Средно",
+   "es": "Media",
+   "fr": "Moyenne",
+   "id": "Rata-rata",
+   "it": "Media"
+  },
+  "Measurements": {
+   "bg": "Измервания",
+   "es": "Medidas",
+   "fr": "Mesures",
+   "id": "Pengukuran",
+   "it": "Misure"
+  },
+  "Meter": {
+   "bg": "Мултицет",
+   "es": "Multímetro",
+   "fr": "Multimètre",
+   "id": "Multimeter",
+   "it": "Multimetro"
+  },
+  "Meter connected": {
+   "bg": "Уредът е свързан",
+   "es": "Equipo conectado",
+   "fr": "Appareil connecté",
+   "id": "Meter terhubung",
+   "it": "Strumento collegato"
+  },
+  "Meter not found": {
+   "bg": "Уредът не е намерен",
+   "es": "Equipo no encontrado",
+   "fr": "Appareil introuvable",
+   "id": "Meter tidak ditemukan",
+   "it": "Strumento non trovato"
+  },
+  "Min": {
+   "bg": "Мин",
+   "es": "Mín",
+   "fr": "Min",
+   "id": "Min",
+   "it": "Min"
+  },
+  "Model": {
+   "bg": "Модел",
+   "es": "Modelo",
+   "fr": "Modèle",
+   "id": "Model",
+   "it": "Modello"
+  },
+  "Multimeter": {
+   "bg": "Мултицет",
+   "es": "Multímetro",
+   "fr": "Multimètre",
+   "id": "Multimeter",
+   "it": "Multimetro"
+  },
+  "No Bode results": {
+   "bg": "Няма резултати от Bode",
+   "es": "Sin resultados de Bode",
+   "fr": "Aucun résultat Bode",
+   "id": "Tidak ada hasil Bode",
+   "it": "Nessun risultato Bode"
+  },
+  "No meter": {
+   "bg": "Няма уред",
+   "es": "Sin equipo",
+   "fr": "Aucun appareil",
+   "id": "Tidak ada meter",
+   "it": "Nessuno strumento"
+  },
+  "No readings yet": {
+   "bg": "Още няма отчитания",
+   "es": "Aún no hay lecturas",
+   "fr": "Aucune mesure pour l'instant",
+   "id": "Belum ada pembacaan",
+   "it": "Ancora nessuna lettura"
+  },
+  "Not enough readings": {
+   "bg": "Твърде малко отчитания",
+   "es": "Lecturas insuficientes",
+   "fr": "Pas assez de mesures",
+   "id": "Pembacaan kurang",
+   "it": "Letture insufficienti"
+  },
+  "Not enough readings for the Allan deviation": {
+   "bg": "Твърде малко отчитания за девиация на Алан",
+   "es": "Lecturas insuficientes para la desviación de Allan",
+   "fr": "Pas assez de mesures pour la variance d'Allan",
+   "id": "Pembacaan kurang untuk deviasi Allan",
+   "it": "Letture insufficienti per la deviazione di Allan"
+  },
+  "OUTPUT": {
+   "bg": "ИЗХОД",
+   "es": "SALIDA",
+   "fr": "SORTIE",
+   "id": "OUTPUT",
+   "it": "USCITA"
+  },
+  "Only queries (with “?”) are answered, errors via SYST:ERR?. BOOTLOADER is refused.": {
+   "bg": "Отговаря се само на заявки (с „?“), грешки — чрез SYST:ERR?. BOOTLOADER се отказва.",
+   "es": "Solo se responden las consultas (con «?»), errores mediante SYST:ERR?. BOOTLOADER se rechaza.",
+   "fr": "Seules les requêtes (avec « ? ») reçoivent une réponse, erreurs via SYST:ERR?. BOOTLOADER est refusé.",
+   "id": "Hanya kueri (dengan “?”) yang dijawab, galat via SYST:ERR?. BOOTLOADER ditolak.",
+   "it": "Si risponde solo alle query (con «?»), errori tramite SYST:ERR?. BOOTLOADER viene rifiutato."
+  },
+  "Open OpenScope": {
+   "bg": "Отвори OpenScope",
+   "es": "Abrir OpenScope",
+   "fr": "Ouvrir OpenScope",
+   "id": "Buka OpenScope",
+   "it": "Apri OpenScope"
+  },
+  "Oscilloscope": {
+   "bg": "Осцилоскоп",
+   "es": "Osciloscopio",
+   "fr": "Oscilloscope",
+   "id": "Osiloskop",
+   "it": "Oscilloscopio"
+  },
+  "Output off": {
+   "bg": "Изход изкл.",
+   "es": "Salida desactivada",
+   "fr": "Sortie désactivée",
+   "id": "Output mati",
+   "it": "Uscita disattiva"
+  },
+  "Output on": {
+   "bg": "Изход вкл.",
+   "es": "Salida activada",
+   "fr": "Sortie activée",
+   "id": "Output nyala",
+   "it": "Uscita attiva"
+  },
+  "PASS": {
+   "bg": "ГОДЕН",
+   "es": "OK",
+   "fr": "BON",
+   "id": "LULUS",
+   "it": "OK"
+  },
+  "PWL is a source for LTspice / ngspice: V1 in 0 PWL file=capture.pwl": {
+   "bg": "PWL е източник за LTspice / ngspice: V1 in 0 PWL file=capture.pwl",
+   "es": "PWL es una fuente para LTspice / ngspice: V1 in 0 PWL file=capture.pwl",
+   "fr": "PWL est une source pour LTspice / ngspice : V1 in 0 PWL file=capture.pwl",
+   "id": "PWL adalah sumber untuk LTspice / ngspice: V1 in 0 PWL file=capture.pwl",
+   "it": "PWL è una sorgente per LTspice / ngspice: V1 in 0 PWL file=capture.pwl"
+  },
+  "Parity": {
+   "bg": "Четност",
+   "es": "Paridad",
+   "fr": "Parité",
+   "id": "Paritas",
+   "it": "Parità"
+  },
+  "Pass / fail mask": {
+   "bg": "Маска „годен / брак“",
+   "es": "Máscara pasa / falla",
+   "fr": "Masque bon / mauvais",
+   "id": "Mask lulus / gagal",
+   "it": "Maschera passa / scarta"
+  },
+  "Pick an image (reset vector, stack, base and version are checked). The flasher scripts/flash_macos.py opens in Terminal: the meter enters update mode by itself, you approve Touch ID.": {
+   "bg": "Изберете образ (проверяват се векторът за нулиране, стекът, адресът и версията). Програмата scripts/flash_macos.py се отваря в Terminal: уредът сам влиза в режим на обновяване, вие потвърждавате с Touch ID.",
+   "es": "Elija una imagen (se comprueban vector de reset, pila, base y versión). El programador scripts/flash_macos.py se abre en Terminal: el equipo entra solo en modo de actualización y usted confirma con Touch ID.",
+   "fr": "Choisissez une image (vecteur de reset, pile, base et version sont vérifiés). Le programmateur scripts/flash_macos.py s'ouvre dans Terminal : l'appareil passe seul en mode mise à jour, vous validez avec Touch ID.",
+   "id": "Pilih image (vektor reset, stack, alamat dasar, dan versi diperiksa). Flasher scripts/flash_macos.py terbuka di Terminal: meter masuk mode pembaruan sendiri, Anda menyetujui dengan Touch ID.",
+   "it": "Scegli un'immagine (vengono verificati vettore di reset, stack, base e versione). Il programmatore scripts/flash_macos.py si apre in Terminal: lo strumento entra da solo in modalità aggiornamento, tu confermi con Touch ID."
+  },
+  "Pick an image (reset vector, stack, base and version are checked). The meter enters update mode by itself; the system asks for an administrator password.": {
+   "bg": "Изберете образ (проверяват се векторът за нулиране, стекът, адресът и версията). Уредът сам преминава в режим на обновяване; системата ще поиска парола на администратор.",
+   "es": "Elija una imagen (se comprueban el vector de reinicio, la pila, la dirección y la versión). El instrumento entra solo en modo de actualización; el sistema pide la contraseña de administrador.",
+   "fr": "Choisissez une image (vecteur de reset, pile, adresse et version sont vérifiés). L'appareil passe seul en mode mise à jour ; le système demande un mot de passe administrateur.",
+   "id": "Pilih image (vektor reset, stack, alamat dan versi diperiksa). Alat masuk ke mode pembaruan sendiri; sistem meminta kata sandi administrator.",
+   "it": "Scegli un'immagine (vengono verificati vettore di reset, stack, indirizzo e versione). Lo strumento entra da solo in modalità aggiornamento; il sistema chiede la password di amministratore."
+  },
+  "Points": {
+   "bg": "Точки",
+   "es": "Puntos",
+   "fr": "Points",
+   "id": "Titik",
+   "it": "Punti"
+  },
+  "Port": {
+   "bg": "Порт",
+   "es": "Puerto",
+   "fr": "Port",
+   "id": "Port",
+   "it": "Porta"
+  },
+  "Power": {
+   "bg": "Мощност",
+   "es": "Potencia",
+   "fr": "Puissance",
+   "id": "Daya",
+   "it": "Potenza"
+  },
+  "Power CH1 × CH2": {
+   "bg": "Мощност CH1 × CH2",
+   "es": "Potencia CH1 × CH2",
+   "fr": "Puissance CH1 × CH2",
+   "id": "Daya CH1 × CH2",
+   "it": "Potenza CH1 × CH2"
+  },
+  "Prefix": {
+   "bg": "Префикс",
+   "es": "Prefijo",
+   "fr": "Préfixe",
+   "id": "Prefiks",
+   "it": "Prefisso"
+  },
+  "Prefixes: 4.9, 10k, 250m · the quantity follows the current reading.": {
+   "bg": "Префикси: 4.9, 10k, 250m · величината следва текущото отчитане.",
+   "es": "Prefijos: 4.9, 10k, 250m · la magnitud sigue a la lectura actual.",
+   "fr": "Préfixes : 4.9, 10k, 250m · la grandeur suit la mesure en cours.",
+   "id": "Prefiks: 4.9, 10k, 250m · besaran mengikuti pembacaan saat ini.",
+   "it": "Prefissi: 4.9, 10k, 250m · la grandezza segue la lettura attuale."
+  },
+  "Press Live or Capture": {
+   "bg": "Натиснете „На живо“ или „Заснеми“",
+   "es": "Pulse «En vivo» o «Capturar»",
+   "fr": "Appuyez sur « En direct » ou « Capturer »",
+   "id": "Tekan Langsung atau Tangkap",
+   "it": "Premi «Dal vivo» o «Cattura»"
+  },
+  "Pulse 0.5–2.5 ms; the frame rate (40–60 Hz) is chosen so the pulse is exact with a whole-percent duty. Servo signal from GEN, common ground.": {
+   "bg": "Импулс 0.5–2.5 мс; честотата на кадрите (40–60 Гц) се избира така, че импулсът да е точен при цял процент запълване. Серво сигнал от GEN, обща маса.",
+   "es": "Pulso de 0,5–2,5 ms; la frecuencia de trama (40–60 Hz) se elige para que el pulso sea exacto con un ciclo de trabajo entero en %. Señal de servo desde GEN, masa común.",
+   "fr": "Impulsion de 0,5 à 2,5 ms ; la fréquence de trame (40–60 Hz) est choisie pour que l'impulsion soit exacte avec un rapport cyclique entier en %. Signal servo sur GEN, masse commune.",
+   "id": "Pulsa 0.5–2.5 ms; laju frame (40–60 Hz) dipilih agar pulsa tepat dengan siklus kerja persen bulat. Sinyal servo dari GEN, ground bersama.",
+   "it": "Impulso 0,5–2,5 ms; la frequenza di trama (40–60 Hz) è scelta in modo che l'impulso sia esatto con un duty cycle intero in %. Segnale servo da GEN, massa comune."
+  },
+  "Quit": {
+   "bg": "Изход",
+   "es": "Salir",
+   "fr": "Quitter",
+   "id": "Keluar",
+   "it": "Esci"
+  },
+  "RANGE": {
+   "bg": "ОБХВАТ",
+   "es": "RANGO",
+   "fr": "CALIBRE",
+   "id": "RENTANG",
+   "it": "PORTATA"
+  },
+  "RANGE LOCKED": {
+   "bg": "ОБХВАТЪТ Е ФИКСИРАН",
+   "es": "RANGO FIJO",
+   "fr": "CALIBRE FIXE",
+   "id": "RENTANG TERKUNCI",
+   "it": "PORTATA FISSA"
+  },
+  "REL": {
+   "bg": "REL",
+   "es": "REL",
+   "fr": "REL",
+   "id": "REL",
+   "it": "REL"
+  },
+  "RESET": {
+   "bg": "НУЛИРАНЕ",
+   "es": "REINICIAR",
+   "fr": "RAZ",
+   "id": "RESET",
+   "it": "AZZERA"
+  },
+  "Readings": {
+   "bg": "Отчитания",
+   "es": "Lecturas",
+   "fr": "Mesures",
+   "id": "Pembacaan",
+   "it": "Letture"
+  },
+  "Record": {
+   "bg": "Запиши",
+   "es": "Grabar",
+   "fr": "Enregistrer",
+   "id": "Rekam",
+   "it": "Registra"
+  },
+  "Recording": {
+   "bg": "Запис",
+   "es": "Registro",
+   "fr": "Enregistrement",
+   "id": "Merekam",
+   "it": "Registrazione"
+  },
+  "References": {
+   "bg": "Еталонни сигнали",
+   "es": "Referencias",
+   "fr": "Références",
+   "id": "Referensi",
+   "it": "Riferimenti"
+  },
+  "Reload from the meter": {
+   "bg": "Презареди от уреда",
+   "es": "Recargar desde el equipo",
+   "fr": "Recharger depuis l'appareil",
+   "id": "Muat ulang dari meter",
+   "it": "Ricarica dallo strumento"
+  },
+  "Render": {
+   "bg": "Рендиране",
+   "es": "Renderizado",
+   "fr": "Rendu",
+   "id": "Render",
+   "it": "Rendering"
+  },
+  "Reset": {
+   "bg": "Нулирай",
+   "es": "Reiniciar",
+   "fr": "Réinitialiser",
+   "id": "Reset",
+   "it": "Azzera"
+  },
+  "Results": {
+   "bg": "Резултати",
+   "es": "Resultados",
+   "fr": "Résultats",
+   "id": "Hasil",
+   "it": "Risultati"
+  },
+  "Reverse knee ": {
+   "bg": "Обратно коляно ",
+   "es": "Codo inverso ",
+   "fr": "Coude inverse ",
+   "id": "Lutut balik ",
+   "it": "Ginocchio inverso "
+  },
+  "Run": {
+   "bg": "Изпълни",
+   "es": "Ejecutar",
+   "fr": "Exécuter",
+   "id": "Jalankan",
+   "it": "Esegui"
+  },
+  "SCPI server (PyVISA)": {
+   "bg": "SCPI сървър (PyVISA)",
+   "es": "Servidor SCPI (PyVISA)",
+   "fr": "Serveur SCPI (PyVISA)",
+   "id": "Server SCPI (PyVISA)",
+   "it": "Server SCPI (PyVISA)"
+  },
+  "Save CSV": {
+   "bg": "Запази CSV",
+   "es": "Guardar CSV",
+   "fr": "Enregistrer CSV",
+   "id": "Simpan CSV",
+   "it": "Salva CSV"
+  },
+  "Save PNG": {
+   "bg": "Запази PNG",
+   "es": "Guardar PNG",
+   "fr": "Enregistrer PNG",
+   "id": "Simpan PNG",
+   "it": "Salva PNG"
+  },
+  "Saved: ": {
+   "bg": "Записано: ",
+   "es": "Guardado: ",
+   "fr": "Enregistré : ",
+   "id": "Tersimpan: ",
+   "it": "Salvato: "
+  },
+  "Schottky / germanium": {
+   "bg": "Шотки / германий",
+   "es": "Schottky / germanio",
+   "fr": "Schottky / germanium",
+   "id": "Schottky / germanium",
+   "it": "Schottky / germanio"
+  },
+  "Scope": {
+   "bg": "Осцилоскоп",
+   "es": "Osciloscopio",
+   "fr": "Oscilloscope",
+   "id": "Osiloskop",
+   "it": "Oscilloscopio"
+  },
+  "Scope frame": {
+   "bg": "Кадър на осцилоскопа",
+   "es": "Trama del osciloscopio",
+   "fr": "Trame oscilloscope",
+   "id": "Frame osiloskop",
+   "it": "Frame oscilloscopio"
+  },
+  "Script": {
+   "bg": "Скрипт",
+   "es": "Script",
+   "fr": "Script",
+   "id": "Skrip",
+   "it": "Script"
+  },
+  "Servo tester": {
+   "bg": "Серво тестер",
+   "es": "Probador de servos",
+   "fr": "Testeur de servo",
+   "id": "Penguji servo",
+   "it": "Tester servo"
+  },
+  "Settings": {
+   "bg": "Настройки",
+   "es": "Ajustes",
+   "fr": "Paramètres",
+   "id": "Pengaturan",
+   "it": "Impostazioni"
+  },
+  "Show": {
+   "bg": "Показвай",
+   "es": "Mostrar",
+   "fr": "Afficher",
+   "id": "Tampilkan",
+   "it": "Mostra"
+  },
+  "Shunt, Ω": {
+   "bg": "Шунт, Ω",
+   "es": "Shunt, Ω",
+   "fr": "Shunt, Ω",
+   "id": "Shunt, Ω",
+   "it": "Shunt, Ω"
+  },
+  "Signal": {
+   "bg": "Сигнал",
+   "es": "Señal",
+   "fr": "Signal",
+   "id": "Sinyal",
+   "it": "Segnale"
+  },
+  "Spectrum": {
+   "bg": "Спектър",
+   "es": "Espectro",
+   "fr": "Spectre",
+   "id": "Spektrum",
+   "it": "Spettro"
+  },
+  "Start": {
+   "bg": "Старт",
+   "es": "Iniciar",
+   "fr": "Démarrer",
+   "id": "Mulai",
+   "it": "Avvia"
+  },
+  "Start (50 Hz sine)": {
+   "bg": "Старт (синус 50 Гц)",
+   "es": "Iniciar (seno 50 Hz)",
+   "fr": "Démarrer (sinus 50 Hz)",
+   "id": "Mulai (sinus 50 Hz)",
+   "it": "Avvia (seno 50 Hz)"
+  },
+  "Start the sweep on the meter: hold CH1 → BODE PLOT.": {
+   "bg": "Сканирането се стартира от уреда: задръжте CH1 → ГРАФИКА BODE.",
+   "es": "Inicie el barrido en el equipo: CH1 largo → GRÁFICO BODE.",
+   "fr": "Lancez le balayage sur l'appareil : CH1 long → DIAGRAMME BODE.",
+   "id": "Mulai sweep di meter: tahan CH1 → PLOT BODE.",
+   "it": "Avvia lo sweep sullo strumento: CH1 lungo → GRAFICO BODE."
+  },
+  "Statistics": {
+   "bg": "Статистика",
+   "es": "Estadísticas",
+   "fr": "Statistiques",
+   "id": "Statistik",
+   "it": "Statistiche"
+  },
+  "Status": {
+   "bg": "Състояние",
+   "es": "Estado",
+   "fr": "État",
+   "id": "Status",
+   "it": "Stato"
+  },
+  "Step": {
+   "bg": "Стъпка",
+   "es": "Paso",
+   "fr": "Étape",
+   "id": "Langkah",
+   "it": "Passo"
+  },
+  "Stop": {
+   "bg": "Стоп",
+   "es": "Detener",
+   "fr": "Arrêter",
+   "id": "Berhenti",
+   "it": "Stop"
+  },
+  "Stop and save": {
+   "bg": "Спри и запази",
+   "es": "Detener y guardar",
+   "fr": "Arrêter et enregistrer",
+   "id": "Berhenti dan simpan",
+   "it": "Ferma e salva"
+  },
+  "Switch the meter on and plug it in — the app finds it by itself.": {
+   "bg": "Включете уреда и го свържете — приложението ще го намери само.",
+   "es": "Encienda el equipo y conéctelo — la app lo encuentra sola.",
+   "fr": "Allumez l'appareil et branchez-le — l'app le trouve toute seule.",
+   "id": "Nyalakan meter dan colokkan — aplikasi akan menemukannya sendiri.",
+   "it": "Accendi lo strumento e collegalo — l'app lo trova da sola."
+  },
+  "Syntax": {
+   "bg": "Синтаксис",
+   "es": "Sintaxis",
+   "fr": "Syntaxe",
+   "id": "Sintaks",
+   "it": "Sintassi"
+  },
+  "System": {
+   "bg": "Система",
+   "es": "Sistema",
+   "fr": "Système",
+   "id": "Sistem",
+   "it": "Sistema"
+  },
+  "Tests": {
+   "bg": "Тестове",
+   "es": "Pruebas",
+   "fr": "Tests",
+   "id": "Pengujian",
+   "it": "Test"
+  },
+  "The flasher opened in Terminal": {
+   "bg": "Програмата за запис е отворена в Terminal",
+   "es": "El programador se abrió en Terminal",
+   "fr": "Le programmateur s'est ouvert dans Terminal",
+   "id": "Flasher terbuka di Terminal",
+   "it": "Il programmatore si è aperto in Terminal"
+  },
+  "The meter cannot enter update mode by itself: power it off, hold MENU and press Power with USB connected.": {
+   "bg": "Уредът не може сам да премине в режим на обновяване: изключете го, задръжте MENU и натиснете захранването при свързан USB.",
+   "es": "El instrumento no puede entrar solo en modo de actualización: apáguelo, mantenga MENU y pulse el encendido con el USB conectado.",
+   "fr": "L'appareil ne peut pas passer seul en mode mise à jour : éteignez-le, maintenez MENU et appuyez sur Marche, USB branché.",
+   "id": "Alat tidak bisa masuk mode pembaruan sendiri: matikan, tahan MENU dan tekan Power dengan USB terhubung.",
+   "it": "Lo strumento non può entrare da solo in modalità aggiornamento: spegnilo, tieni premuto MENU e premi l'accensione con l'USB collegato."
+  },
+  "The meter disconnected": {
+   "bg": "Уредът е изключен",
+   "es": "El equipo se ha desconectado",
+   "fr": "L'appareil s'est déconnecté",
+   "id": "Meter terputus",
+   "it": "Lo strumento si è scollegato"
+  },
+  "The meter is not on its multimeter screen — click to switch": {
+   "bg": "Уредът не е на екрана на мултицета — щракнете, за да превключите",
+   "es": "El equipo no está en la pantalla del multímetro — haga clic para cambiar",
+   "fr": "L'appareil n'est pas sur l'écran multimètre — cliquez pour basculer",
+   "id": "Meter tidak sedang di layar multimeter — klik untuk beralih",
+   "it": "Lo strumento non è sulla schermata del multimetro — clicca per passarvi"
+  },
+  "The meter restarts into its bootloader, the image is written to its FNIRSI IAP drive, and the meter restarts with the new firmware.": {
+   "bg": "Уредът се рестартира в зареждащата програма, образът се записва на диска му FNIRSI IAP и уредът се рестартира с новия фърмуер.",
+   "es": "El instrumento se reinicia en su cargador, la imagen se escribe en su disco FNIRSI IAP y se reinicia con el nuevo firmware.",
+   "fr": "L'appareil redémarre dans son chargeur, l'image est écrite sur son disque FNIRSI IAP, puis il redémarre avec le nouveau firmware.",
+   "id": "Alat memulai ulang ke bootloader, image ditulis ke drive FNIRSI IAP-nya, lalu alat memulai ulang dengan firmware baru.",
+   "it": "Lo strumento si riavvia nel bootloader, l'immagine viene scritta sul suo disco FNIRSI IAP e poi si riavvia con il nuovo firmware."
+  },
+  "The meter restarts into update mode…": {
+   "bg": "Уредът се рестартира в режим на обновяване…",
+   "es": "El instrumento se reinicia en modo de actualización…",
+   "fr": "L'appareil redémarre en mode mise à jour…",
+   "id": "Alat memulai ulang ke mode pembaruan…",
+   "it": "Lo strumento si riavvia in modalità aggiornamento…"
+  },
+  "The meter writes the multimeter readings to LOG_nn.CSV on its drive (384 samples per file).": {
+   "bg": "Уредът сам записва отчитанията на мултицета в LOG_nn.CSV на своя диск (384 отчитания на файл).",
+   "es": "El equipo escribe las lecturas del multímetro en LOG_nn.CSV en su disco (384 muestras por archivo).",
+   "fr": "L'appareil écrit les mesures du multimètre dans LOG_nn.CSV sur son disque (384 échantillons par fichier).",
+   "id": "Meter menulis pembacaan multimeter ke LOG_nn.CSV di drive-nya (384 sampel per file).",
+   "it": "Lo strumento scrive le letture del multimetro in LOG_nn.CSV sul suo disco (384 campioni per file)."
+  },
+  "The password is not saved: it is kept only until the app quits.": {
+   "bg": "Паролата не се запазва: пази се само до затваряне на програмата.",
+   "es": "La contraseña no se guarda: solo se conserva hasta cerrar la aplicación.",
+   "fr": "Le mot de passe n'est pas enregistré : il n'est gardé que jusqu'à la fermeture de l'application.",
+   "id": "Kata sandi tidak disimpan: hanya disimpan sampai aplikasi ditutup.",
+   "it": "La password non viene salvata: resta solo fino alla chiusura dell'app."
+  },
+  "The system will ask for an administrator password (macOS, Linux) or a UAC confirmation (Windows): writing to the drive needs it.": {
+   "bg": "Системата ще поиска парола на администратор (macOS, Linux) или потвърждение UAC (Windows): без него записът на диска е невъзможен.",
+   "es": "El sistema pedirá la contraseña de administrador (macOS, Linux) o una confirmación UAC (Windows): es necesaria para escribir en el disco.",
+   "fr": "Le système demandera un mot de passe administrateur (macOS, Linux) ou une confirmation UAC (Windows) : l'écriture sur le disque l'exige.",
+   "id": "Sistem akan meminta kata sandi administrator (macOS, Linux) atau konfirmasi UAC (Windows): diperlukan untuk menulis ke drive.",
+   "it": "Il sistema chiederà la password di amministratore (macOS, Linux) o una conferma UAC (Windows): serve per scrivere sul disco."
+  },
+  "Token": {
+   "bg": "Токен",
+   "es": "Token",
+   "fr": "Jeton",
+   "id": "Token",
+   "it": "Token"
+  },
+  "Tolerance": {
+   "bg": "Допуск",
+   "es": "Tolerancia",
+   "fr": "Tolérance",
+   "id": "Toleransi",
+   "it": "Tolleranza"
+  },
+  "Tolerance, mV": {
+   "bg": "Допуск, мВ",
+   "es": "Tolerancia, mV",
+   "fr": "Tolérance, mV",
+   "id": "Toleransi, mV",
+   "it": "Tolleranza, mV"
+  },
+  "Trend": {
+   "bg": "Тренд",
+   "es": "Tendencia",
+   "fr": "Tendance",
+   "id": "Tren",
+   "it": "Andamento"
+  },
+  "Turn REL on with a good part, then probe the others.": {
+   "bg": "Включете REL с добър компонент, след това проверявайте останалите.",
+   "es": "Active REL con una pieza buena y luego mida las demás.",
+   "fr": "Activez REL avec une pièce bonne, puis testez les autres.",
+   "id": "Nyalakan REL dengan komponen yang baik, lalu ukur yang lain.",
+   "it": "Attiva REL con un componente buono, poi misura gli altri."
+  },
+  "Upload": {
+   "bg": "Качи",
+   "es": "Cargar",
+   "fr": "Envoyer",
+   "id": "Unggah",
+   "it": "Carica"
+  },
+  "User": {
+   "bg": "Потребител",
+   "es": "Usuario",
+   "fr": "Utilisateur",
+   "id": "Pengguna",
+   "it": "Utente"
+  },
+  "V-I curve tracer": {
+   "bg": "Характериограф V-I",
+   "es": "Trazador de curvas V-I",
+   "fr": "Traceur de courbes V-I",
+   "id": "Pelacak kurva V-I",
+   "it": "Tracciacurve V-I"
+  },
+  "Waiting for administrator approval…": {
+   "bg": "Чакам разрешение от администратор…",
+   "es": "Esperando la autorización del administrador…",
+   "fr": "Attente de l'autorisation administrateur…",
+   "id": "Menunggu izin administrator…",
+   "it": "Attendo l'autorizzazione dell'amministratore…"
+  },
+  "Waiting for the meter's bootloader (%d s left). If nothing happens: power off, hold MENU and press Power.": {
+   "bg": "Чакам зареждащата програма на уреда (остават %d с). Ако нищо не става: изключете го, задръжте MENU и натиснете захранването.",
+   "es": "Esperando el cargador de arranque del instrumento (quedan %d s). Si no pasa nada: apáguelo, mantenga MENU y pulse el encendido.",
+   "fr": "Attente du chargeur de démarrage de l'appareil (%d s restantes). Si rien ne se passe : éteignez-le, maintenez MENU et appuyez sur Marche.",
+   "id": "Menunggu bootloader alat (sisa %d dtk). Jika tidak terjadi apa-apa: matikan, tahan MENU lalu tekan Power.",
+   "it": "Attendo il bootloader dello strumento (%d s rimasti). Se non succede nulla: spegnilo, tieni premuto MENU e premi l'accensione."
+  },
+  "Waveform": {
+   "bg": "Форма",
+   "es": "Forma de onda",
+   "fr": "Forme d'onde",
+   "id": "Bentuk gelombang",
+   "it": "Forma d'onda"
+  },
+  "Waveform uploaded": {
+   "bg": "Формата е качена",
+   "es": "Forma de onda cargada",
+   "fr": "Forme d'onde envoyée",
+   "id": "Gelombang terunggah",
+   "it": "Forma d'onda caricata"
+  },
+  "Writing firmware: %d of %d sectors…": {
+   "bg": "Запис на фърмуера: %d от %d сектора…",
+   "es": "Escribiendo el firmware: %d de %d sectores…",
+   "fr": "Écriture du firmware : %d sur %d secteurs…",
+   "id": "Menulis firmware: %d dari %d sektor…",
+   "it": "Scrittura firmware: %d di %d settori…"
+  },
+  "Written. Waiting for the meter to restart…": {
+   "bg": "Записано. Чакам уредът да се рестартира…",
+   "es": "Escrito. Esperando a que el instrumento se reinicie…",
+   "fr": "Écrit. Attente du redémarrage de l'appareil…",
+   "id": "Tertulis. Menunggu alat memulai ulang…",
+   "it": "Scritto. Attendo il riavvio dello strumento…"
+  },
+  "above": {
+   "bg": "над",
+   "es": "por encima de",
+   "fr": "au-dessus de",
+   "id": "di atas",
+   "it": "sopra"
+  },
+  "above the limit": {
+   "bg": "над прага",
+   "es": "por encima del umbral",
+   "fr": "au-dessus du seuil",
+   "id": "di atas batas",
+   "it": "sopra la soglia"
+  },
+  "all": {
+   "bg": "всичко",
+   "es": "todo",
+   "fr": "tout",
+   "id": "semua",
+   "it": "tutto"
+  },
+  "allow control": {
+   "bg": "разреши управление",
+   "es": "permitir el control",
+   "fr": "autoriser le contrôle",
+   "id": "izinkan kontrol",
+   "it": "consenti il controllo"
+  },
+  "another screen on the meter": {
+   "bg": "уредът е на друг екран",
+   "es": "otra pantalla en el equipo",
+   "fr": "autre écran sur l'appareil",
+   "id": "meter di layar lain",
+   "it": "altra schermata sullo strumento"
+  },
+  "auto": {
+   "bg": "авто",
+   "es": "auto",
+   "fr": "auto",
+   "id": "auto",
+   "it": "auto"
+  },
+  "below": {
+   "bg": "под",
+   "es": "por debajo de",
+   "fr": "sous",
+   "id": "di bawah",
+   "it": "sotto"
+  },
+  "below the limit": {
+   "bg": "под прага",
+   "es": "por debajo del umbral",
+   "fr": "sous le seuil",
+   "id": "di bawah batas",
+   "it": "sotto la soglia"
+  },
+  "beyond the range": {
+   "bg": "извън обхвата",
+   "es": "fuera de rango",
+   "fr": "hors calibre",
+   "id": "di luar rentang",
+   "it": "fuori portata"
+  },
+  "capacitance": {
+   "bg": "капацитет",
+   "es": "capacidad",
+   "fr": "capacité",
+   "id": "kapasitansi",
+   "it": "capacità"
+  },
+  "center": {
+   "bg": "център",
+   "es": "centro",
+   "fr": "centre",
+   "id": "tengah",
+   "it": "centro"
+  },
+  "current (A)": {
+   "bg": "ток (A)",
+   "es": "corriente (A)",
+   "fr": "courant (A)",
+   "id": "arus (A)",
+   "it": "corrente (A)"
+  },
+  "cut-off, V": {
+   "bg": "праг на изключване, В",
+   "es": "corte, V",
+   "fr": "coupure, V",
+   "id": "batas henti, V",
+   "it": "soglia di stacco, V"
+  },
+  "dB": {
+   "bg": "дБ",
+   "es": "dB",
+   "fr": "dB",
+   "id": "dB",
+   "it": "dB"
+  },
+  "dB (+20…−60) · phase (±180°)": {
+   "bg": "дБ (+20…−60) · фаза (±180°)",
+   "es": "dB (+20…−60) · fase (±180°)",
+   "fr": "dB (+20…−60) · phase (±180°)",
+   "id": "dB (+20…−60) · fase (±180°)",
+   "it": "dB (+20…−60) · fase (±180°)"
+  },
+  "diode": {
+   "bg": "диод",
+   "es": "diodo",
+   "fr": "diode",
+   "id": "dioda",
+   "it": "diodo"
+  },
+  "drift ": {
+   "bg": "дрейф ",
+   "es": "deriva ",
+   "fr": "dérive ",
+   "id": "drift ",
+   "it": "deriva "
+  },
+  "frames": {
+   "bg": "кадъра",
+   "es": "tramas",
+   "fr": "trames",
+   "id": "frame",
+   "it": "frame"
+  },
+  "frequency from the file": {
+   "bg": "честота от файла",
+   "es": "frecuencia del archivo",
+   "fr": "fréquence du fichier",
+   "id": "frekuensi dari file",
+   "it": "frequenza dal file"
+  },
+  "frequency: 1…2000000, 1k, 2.5M allowed": {
+   "bg": "честота: 1…2000000, може и 1k, 2.5M",
+   "es": "frecuencia: 1…2000000, se admiten 1k, 2.5M",
+   "fr": "fréquence : 1…2000000, 1k, 2.5M acceptés",
+   "id": "frekuensi: 1…2000000, boleh 1k, 2.5M",
+   "it": "frequenza: 1…2000000, ammessi 1k, 2.5M"
+  },
+  "h": {
+   "bg": "ч",
+   "es": "h",
+   "fr": "h",
+   "id": "j",
+   "it": "h"
+  },
+  "high drop / open": {
+   "bg": "голям пад / прекъсване",
+   "es": "caída alta / abierto",
+   "fr": "chute élevée / ouvert",
+   "id": "tegangan jatuh tinggi / putus",
+   "it": "caduta alta / aperto"
+  },
+  "live wire": {
+   "bg": "фаза",
+   "es": "fase",
+   "fr": "phase",
+   "id": "kabel fase",
+   "it": "fase"
+  },
+  "network access": {
+   "bg": "достъп от мрежата",
+   "es": "acceso desde la red",
+   "fr": "accès réseau",
+   "id": "akses jaringan",
+   "it": "accesso dalla rete"
+  },
+  "no live wire": {
+   "bg": "няма фаза",
+   "es": "sin fase",
+   "fr": "pas de phase",
+   "id": "tidak ada fase",
+   "it": "nessuna fase"
+  },
+  "no meter": {
+   "bg": "няма уред",
+   "es": "sin instrumento",
+   "fr": "aucun appareil",
+   "id": "tidak ada alat",
+   "it": "nessuno strumento"
+  },
+  "note": {
+   "bg": "бележка",
+   "es": "nota",
+   "fr": "note",
+   "id": "catatan",
+   "it": "nota"
+  },
+  "notification": {
+   "bg": "известие",
+   "es": "notificación",
+   "fr": "notification",
+   "id": "notifikasi",
+   "it": "notifica"
+  },
+  "off": {
+   "bg": "изкл.",
+   "es": "off",
+   "fr": "off",
+   "id": "mati",
+   "it": "off"
+  },
+  "off · files: %d": {
+   "bg": "изкл. · файлове: %d",
+   "es": "apagado · archivos: %d",
+   "fr": "arrêté · fichiers : %d",
+   "id": "mati · file: %d",
+   "it": "spento · file: %d"
+  },
+  "ohms": {
+   "bg": "съпротивление",
+   "es": "ohmios",
+   "fr": "ohms",
+   "id": "ohm",
+   "it": "ohm"
+  },
+  "open — no diode": {
+   "bg": "прекъсване — няма диод",
+   "es": "abierto — sin diodo",
+   "fr": "ouvert — pas de diode",
+   "id": "putus — tidak ada dioda",
+   "it": "aperto — nessun diodo"
+  },
+  "overload": {
+   "bg": "претоварване",
+   "es": "sobrecarga",
+   "fr": "surcharge",
+   "id": "kelebihan beban",
+   "it": "sovraccarico"
+  },
+  "password": {
+   "bg": "парола",
+   "es": "contraseña",
+   "fr": "mot de passe",
+   "id": "kata sandi",
+   "it": "password"
+  },
+  "peak": {
+   "bg": "пик",
+   "es": "pico",
+   "fr": "crête",
+   "id": "puncak",
+   "it": "picco"
+  },
+  "points": {
+   "bg": "точки",
+   "es": "puntos",
+   "fr": "points",
+   "id": "titik",
+   "it": "punti"
+  },
+  "polling": {
+   "bg": "запитване",
+   "es": "sondeo",
+   "fr": "interrogation",
+   "id": "polling",
+   "it": "polling"
+  },
+  "recording: %d samples every %d s": {
+   "bg": "записва: %d отчитания на всеки %d с",
+   "es": "grabando: %d muestras cada %d s",
+   "fr": "enregistrement : %d échantillons toutes les %d s",
+   "id": "merekam: %d sampel setiap %d s",
+   "it": "registrazione: %d campioni ogni %d s"
+  },
+  "reset": {
+   "bg": "нулирай",
+   "es": "reiniciar",
+   "fr": "réinitialiser",
+   "id": "reset",
+   "it": "azzera"
+  },
+  "save to the meter's drive": {
+   "bg": "запис на диска на уреда",
+   "es": "guardar en el disco del equipo",
+   "fr": "enregistrer sur le disque de l'appareil",
+   "id": "simpan ke drive meter",
+   "it": "salva sul disco dello strumento"
+  },
+  "scripts/flash_macos.py not found": {
+   "bg": "scripts/flash_macos.py не е намерен",
+   "es": "No se encontró scripts/flash_macos.py",
+   "fr": "scripts/flash_macos.py introuvable",
+   "id": "scripts/flash_macos.py tidak ditemukan",
+   "it": "scripts/flash_macos.py non trovato"
+  },
+  "short": {
+   "bg": "късо съединение",
+   "es": "cortocircuito",
+   "fr": "court-circuit",
+   "id": "hubung singkat",
+   "it": "cortocircuito"
+  },
+  "silicon diode": {
+   "bg": "силициев диод",
+   "es": "diodo de silicio",
+   "fr": "diode au silicium",
+   "id": "dioda silikon",
+   "it": "diodo al silicio"
+  },
+  "sound": {
+   "bg": "звук",
+   "es": "sonido",
+   "fr": "son",
+   "id": "suara",
+   "it": "suono"
+  },
+  "stream (MEAS:STREAM)": {
+   "bg": "поток (MEAS:STREAM)",
+   "es": "flujo (MEAS:STREAM)",
+   "fr": "flux (MEAS:STREAM)",
+   "id": "stream (MEAS:STREAM)",
+   "it": "flusso (MEAS:STREAM)"
+  },
+  "sweep": {
+   "bg": "люлеене",
+   "es": "barrido",
+   "fr": "balayage",
+   "id": "sapu",
+   "it": "sweep"
+  },
+  "temperature": {
+   "bg": "темп.",
+   "es": "temperatura",
+   "fr": "température",
+   "id": "suhu",
+   "it": "temperatura"
+  },
+  "time": {
+   "bg": "време",
+   "es": "tiempo",
+   "fr": "temps",
+   "id": "waktu",
+   "it": "tempo"
+  },
+  "two junctions": {
+   "bg": "два прехода",
+   "es": "dos uniones",
+   "fr": "deux jonctions",
+   "id": "dua sambungan",
+   "it": "due giunzioni"
+  },
+  "voltage on R": {
+   "bg": "напрежение на R",
+   "es": "tensión en R",
+   "fr": "tension sur R",
+   "id": "tegangan pada R",
+   "it": "tensione su R"
+  },
+  "within limits": {
+   "bg": "в границите",
+   "es": "dentro de los límites",
+   "fr": "dans les limites",
+   "id": "dalam batas",
+   "it": "entro i limiti"
+  },
+  "−3 dB ≈ ": {
+   "bg": "−3 дБ ≈ ",
+   "es": "−3 dB ≈ ",
+   "fr": "−3 dB ≈ ",
+   "id": "−3 dB ≈ ",
+   "it": "−3 dB ≈ "
+  },
+  "■ Stop": {
+   "bg": "■ Стоп",
+   "es": "■ Detener",
+   "fr": "■ Arrêter",
+   "id": "■ Berhenti",
+   "it": "■ Stop"
+  },
+  "● Record": {
+   "bg": "● Запис",
+   "es": "● Grabar",
+   "fr": "● Enregistrer",
+   "id": "● Rekam",
+   "it": "● Registra"
+  }
+ }
+}

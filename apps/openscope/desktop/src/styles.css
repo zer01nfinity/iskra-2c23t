@@ -1,0 +1,263 @@
+/* OpenScope look: the macOS dark appearance of the original Swift app (black
+   window, #242424 panels, gray controls) with the meter's accents (amber
+   multimeter, cyan scope, violet generator), the system UI font and tabular
+   monospaced digits. Everything animates a little. */
+:root {
+  --bg: #000;
+  --sidebar: #282828;
+  --sidebar-sel: #3f4040;
+  --panel: #242424;
+  --panel-line: rgba(255, 255, 255, 0.06);
+  --control: #2f2f2f;
+  --control-hover: #393939;
+  --control-active: #5c5c5c;
+  --field: #1b1b1b;
+  --text: #e8e8e8;
+  --text-2: #9c9c9c;
+  --text-3: #636363;
+  --amber: #f3b33e;
+  --cyan: #2fd3e6;
+  --violet: #b388ff;
+  --orange: #ff7a45;
+  --green: #3ddb85;
+  --red: #ff4d4d;
+  --yellow: #ffd60a;
+  --blue: #0a84ff;
+  --ch1: #f5c442;
+  --ch2: #2fd3e6;
+  --radius: 12px;
+  --radius-s: 7px;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI Variable Text", "Segoe UI", Cantarell, "Noto Sans",
+    Ubuntu, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.35 var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+body.widget,
+body.widget #app {
+  background: transparent;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.digits {
+  font-family: var(--mono);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.weak {
+  color: var(--text-2);
+}
+
+.small {
+  font-size: 11px;
+}
+
+.caption {
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+
+/* buttons */
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.btn {
+  appearance: none;
+  border: 0;
+  background: var(--control);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 11px;
+  min-height: 24px;
+  font-weight: 600;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background 0.15s var(--ease), transform 0.1s var(--ease), opacity 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.btn:hover:not(:disabled) {
+  background: var(--control-hover);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+  background: var(--control-active);
+}
+
+.btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.btn.primary {
+  background: var(--accent, var(--blue));
+  color: #000;
+}
+
+.btn.primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+  background: var(--accent, var(--blue));
+}
+
+.btn.small {
+  padding: 2px 8px;
+  min-height: 20px;
+  font-size: 11.5px;
+}
+
+.link {
+  appearance: none;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  padding: 0;
+  cursor: pointer;
+  font-size: 11.5px;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+/* fields */
+input[type="text"],
+input[type="number"],
+input[type="password"],
+select,
+textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--field);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  padding: 4px 8px;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: rgba(10, 132, 255, 0.8);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+
+select {
+  appearance: none;
+  padding-right: 24px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-2) 50%),
+    linear-gradient(135deg, var(--text-2) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 55%, calc(100% - 9px) 55%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+
+input[type="range"] {
+  accent-color: var(--accent, var(--blue));
+}
+
+input[type="checkbox"] {
+  accent-color: var(--blue);
+}
+
+/* grid helpers */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  align-items: baseline;
+}
+
+/* scrollbars like macOS overlay bars */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* section switch */
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 0.18s var(--ease), transform 0.18s var(--ease);
+}
+
+.fade-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.fade-leave-to {
+  opacity: 0;
+}
+
+.pop-enter-active,
+.pop-leave-active {
+  transition: opacity 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.pop-enter-from,
+.pop-leave-to {
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+}

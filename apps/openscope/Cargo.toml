@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["core", "flash", "app"]
+members = ["core", "flash", "desktop/src-tauri"]
 
 [workspace.package]
 version = "0.6.0"
