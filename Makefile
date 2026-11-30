@@ -23,6 +23,8 @@ CFLAGS := \
 	-target armv7em-none-eabi \
 	-mcpu=cortex-m4 \
 	-mthumb \
+	-mfpu=fpv4-sp-d16 \
+	-mfloat-abi=softfp \
 	-ffreestanding \
 	-fno-builtin \
 	-fdata-sections \
