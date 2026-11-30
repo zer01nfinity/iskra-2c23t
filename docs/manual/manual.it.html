@@ -1,0 +1,604 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>OpenScope per FNIRSI 2C23T — manuale utente</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 18mm 15mm; }
+  figure, .pair, table, pre, .warn, .note { break-inside: avoid; page-break-inside: avoid; }
+  h2, h3 { break-after: avoid; page-break-after: avoid; }
+  :root { --ink: #1b1f24; --muted: #5b6672; --line: #d5dbe1; --accent: #d98a00; --cyan: #0b8fa3; --red: #c62828; --bg: #f5f7f9; }
+  * { box-sizing: border-box; }
+  body { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; color: var(--ink); font-size: 10.2pt; line-height: 1.45; margin: 0; }
+  h1, h2, h3 { font-weight: 700; line-height: 1.2; }
+  h1 { font-size: 21pt; margin: 8mm 0 6mm; padding-bottom: 3mm; border-bottom: 2px solid var(--accent); break-after: avoid; }
+  h1.page { break-before: page; margin-top: 0; }
+  h1 .n { color: var(--accent); margin-right: 3mm; }
+  h2 { font-size: 13pt; margin: 6mm 0 2mm; break-after: avoid; }
+  h3 { font-size: 11pt; margin: 4mm 0 1.5mm; break-after: avoid; color: #333; }
+  p { margin: 0 0 2.4mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin: 0.6mm 0; }
+  code, kbd, pre { font-family: Menlo, "SF Mono", Consolas, monospace; font-size: 8.8pt; }
+  code { background: var(--bg); padding: 0 1.2mm; border-radius: 1mm; }
+  kbd { display: inline-block; border: 1px solid #9aa4ae; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.4mm; background: #fff; font-size: 8.4pt; }
+  pre { background: var(--bg); border-left: 3px solid var(--accent); padding: 2.5mm 3mm; margin: 0 0 3.5mm; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 4mm; font-size: 9.2pt; break-inside: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 1.4mm 2mm; text-align: left; vertical-align: top; }
+  th { background: var(--bg); font-weight: 700; }
+  tr { break-inside: avoid; }
+  td:first-child { white-space: nowrap; }
+  .note, .warn, .tip { border-radius: 1.5mm; padding: 2.5mm 3.5mm; margin: 0 0 4mm; break-inside: avoid; }
+  .note { background: #eef6fb; border-left: 4px solid var(--cyan); }
+  .tip { background: #f1f8ef; border-left: 4px solid #3b9b3b; }
+  .warn { background: #fdf0ef; border-left: 4px solid var(--red); }
+  .warn b:first-child, .note b:first-child, .tip b:first-child { display: block; margin-bottom: 1mm; }
+  figure { margin: 0 0 4mm; text-align: center; break-inside: avoid; }
+  figure img { border: 1px solid #222; border-radius: 1mm; }
+  figure.dev img { width: 78mm; image-rendering: pixelated; }
+  figure.app img { width: 100%; }
+  figcaption { font-size: 8.6pt; color: var(--muted); margin-top: 1.2mm; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; }
+  .pair figure.dev img { width: 100%; }
+  .cover { height: 260mm; display: flex; flex-direction: column; justify-content: space-between; padding: 18mm 4mm 6mm; }
+  .cover .brand { font-size: 11pt; letter-spacing: 0.3em; color: var(--accent); font-weight: 700; }
+  .cover h0 { display: block; font-size: 34pt; font-weight: 800; line-height: 1.1; margin: 6mm 0 4mm; }
+  .cover .sub { font-size: 14pt; color: var(--muted); }
+  .cover .shots { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; }
+  .cover .shots img { width: 100%; border: 1px solid #222; border-radius: 1mm; image-rendering: pixelated; }
+  .cover .meta { font-size: 9pt; color: var(--muted); border-top: 1px solid var(--line); padding-top: 3mm; display: flex; justify-content: space-between; }
+  .toc { columns: 2; column-gap: 10mm; font-size: 10pt; }
+  .toc div { break-inside: avoid; margin: 0 0 1.6mm; }
+  .toc b { color: var(--accent); display: inline-block; width: 7mm; }
+  .keys td:first-child { width: 30mm; }
+  .small { font-size: 8.8pt; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<!-- ======================================================== cover -->
+<section class="cover">
+  <div>
+    <div class="brand">◆ OPENSCOPE</div>
+    <h0>FNIRSI 2C23T<br>manuale utente</h0>
+    <div class="sub">Firmware OpenScope v2026.10.1-u10 · ramo engineering-ui<br>multimetro · oscilloscopio · generatore · controllo USB · OpenScope per macOS</div>
+  </div>
+  <div class="shots">
+    <img src="../img/dmm_rec_it.png" alt="">
+    <img src="../img/scope_it.png" alt="">
+    <img src="../img/bode_it.png" alt="">
+  </div>
+  <div class="meta"><span>Per le versioni hardware HW4.0 (0x08007000) e precedenti (0x08008000)</span><span>Ottobre 2026</span></div>
+</section>
+
+<!-- ======================================================== contents -->
+<h1 class="page">Indice</h1>
+<div class="toc">
+  <div><b>1</b>Il firmware</div>
+  <div><b>2</b>Sicurezza</div>
+  <div><b>3</b>Installazione e aggiornamento</div>
+  <div><b>4</b>Tasti e navigazione</div>
+  <div><b>5</b>Multimetro</div>
+  <div><b>6</b>Registro dati sullo strumento</div>
+  <div><b>7</b>Oscilloscopio</div>
+  <div><b>8</b>Math, FFT, XY e Bode</div>
+  <div><b>9</b>Generatore di segnali</div>
+  <div><b>10</b>Impostazioni</div>
+  <div><b>11</b>File sul disco dello strumento</div>
+  <div><b>12</b>Controllo via USB</div>
+  <div><b>13</b>Utility openscope.py</div>
+  <div><b>14</b>App OpenScope per macOS</div>
+  <div><b>15</b>Script di test</div>
+  <div><b>16</b>API locale</div>
+  <div><b>17</b>Risoluzione dei problemi</div>
+  <div><b>18</b>Dati tecnici</div>
+</div>
+
+<!-- ======================================================== 1 -->
+<h1 class="page"><span class="n">1</span>Il firmware</h1>
+<p>OpenScope è un firmware open source per lo strumento tascabile FNIRSI 2C23T (multimetro, oscilloscopio a due canali e generatore di segnali). Questa versione (ramo <code>engineering-ui</code>) aggiunge un’interfaccia tecnica multilingue, il controllo USB dal computer e l’app nativa OpenScope per macOS.</p>
+<h2>Novità della versione u9</h2>
+<ul>
+  <li><b>Nuovo aspetto dell’oscilloscopio</b> — nello stesso stile di multimetro e generatore: intestazione con la scheda OSC, griglia nei colori del tema, chip dei canali e della base tempi in basso, menu tradotti, unità <code>20mV</code>, <code>500µs</code>.</li>
+  <li><b>Selezione componenti con tolleranza</b>: REL sul campione, ◀▶ — tolleranza 0,5–20 %, esito OK / BASSO / ALTO e segnale acustico.</li>
+  <li><b>REL in percentuale</b> — scostamento dal campione sotto la lettura.</li>
+  <li><b>Valore normalizzato E24/E96 più vicino</b> e codice colori del resistore.</li>
+  <li><b>Contatore di interruzioni</b> nel test di continuità — individua un contatto che «va e viene».</li>
+  <li><b>Forma d’onda arbitraria via USB</b> (<code>ARB:LOAD</code>…): da CSV o PWL di LTspice, senza copiare file.</li>
+  <li>Ingresso più affidabile nel bootloader senza tasti (l’USB si scollega, i clock delle periferiche tornano come all’accensione).</li>
+  <li><b>App OpenScope per macOS, Windows e Linux</b> (Rust + Tauri / Vue): widget nell’area di notifica con lettura e azioni rapide, decoder UART/I²C/SPI, tracciacurve V-I, potenza CH1×CH2, segnali di riferimento, tester servo, test di scarica batteria, istogramma e deviazione di Allan, server SCPI (PyVISA), MQTT.</li>
+  <li>u10: i tasti dell’oscilloscopio seguono un’unica regola — F1–F4 agiscono sul chip sopra di essi, MENU chiude il menu, ▲▼ fuori dal menu — V/div del canale attivo.</li>
+</ul>
+<h2>Nella versione u8</h2>
+<ul>
+  <li><b>Registro dati sullo strumento</b>: il multimetro scrive da solo le letture nei file <code>LOG_nn.CSV</code> (intervallo 1–3600 s) — senza computer.</li>
+  <li><b>Misure in streaming</b> <code>MEAS:STREAM</code>: lo strumento invia da solo ogni nuova lettura, senza interrogazione.</li>
+  <li><b>Cattura schermo veloce</b> <code>SCREENSHOT:RLE?</code>: compressione da 5 a 15 volte, il pannello virtuale dell’app si aggiorna più volte al secondo.</li>
+  <li><b>Esportazione Bode</b>: risultati dello sweep in CSV — sul disco dello strumento (<code>BOD_nn.CSV</code>) e via USB (<code>BODE?</code>).</li>
+  <li><b>Avviso di batteria scarica</b> con conferma e isteresi.</li>
+  <li><b>Menu Math/Bode tradotto</b> dell’oscilloscopio e finestra di calibrazione dello zero.</li>
+  <li>OpenScope Desktop 0.3: oscilloscopio con FFT e maschera passa / scarta, generatore, pannello frontale virtuale, script di test, soglie con allarme, mini-finestra, API locale, aggiornamento del firmware.</li>
+</ul>
+<h2>Funzioni in breve</h2>
+<table>
+  <tr><th>Modalità</th><th>Funzioni</th></tr>
+  <tr><td>Multimetro</td><td>tensione DC/AC, resistenza, diodo e continuità, capacità, cercafase, temperatura, corrente mA e 10 A; HOLD, REL, blocco della portata, MIN/MED/MAX, dBV/dBu, riconoscimento del diodo, avviso di tensione pericolosa, registro su file</td></tr>
+  <tr><td>Oscilloscopio</td><td>2 canali, trigger, cursori, misure (Vpp, Vmax, Vmin, Vavg, Vrms, frequenza), persistenza, modo roll, operazioni tra canali, FFT, XY, risposta in frequenza (Bode), salvataggio BMP e CSV</td></tr>
+  <tr><td>Generatore</td><td>16 forme (seno, quadra, dente di sega, triangolo, rumore, DC, arbitraria da CSV…), frequenza 1 Hz – 2 MHz, ampiezza 0,1–3,3 Vpp, duty cycle, sweep e modulazione di frequenza</td></tr>
+  <tr><td>USB</td><td>disco dello strumento (catture, CSV, registri) + porta seriale virtuale per il controllo dal computer</td></tr>
+</table>
+
+<!-- ======================================================== 2 -->
+<h1><span class="n">2</span>Sicurezza</h1>
+<div class="warn"><b>Tensione pericolosa</b>Lo strumento è un multimetro tascabile economico. Non usarlo su circuiti in cui la tensione può superare i limiti indicati dal produttore per i tuoi puntali e le tue boccole. Il firmware mostra un avviso (giallo a ≥ 30 V, rosso a DC ≥ 60 V o AC ≥ 30 V), ma non rende lo strumento più sicuro della sua categoria hardware.</div>
+<ul>
+  <li>Cambia funzione solo con i puntali scollegati. Per la corrente 10 A usa la boccola dedicata; il firmware avvisa quando il puntale è nella boccola sbagliata.</li>
+  <li>L’ingresso dell’oscilloscopio non è isolato galvanicamente dall’USB: <b>non collegare l’oscilloscopio alla rete 230 V</b> quando lo strumento è collegato al computer via cavo.</li>
+  <li>L’uscita del generatore fornisce fino a 3,3 Vpp. Non applicarvi tensioni esterne.</li>
+  <li>Il firmware non modifica il bootloader dello strumento: dopo qualsiasi aggiornamento fallito lo strumento può essere ripristinato (capitolo 3).</li>
+</ul>
+
+<!-- ======================================================== 3 -->
+<h1 class="page"><span class="n">3</span>Installazione e aggiornamento</h1>
+<h2>Quale immagine serve</h2>
+<table>
+  <tr><th>File</th><th>Per lo strumento</th></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</code></td><td>HW4.0 — strumenti forniti con il firmware di fabbrica 2.1.0</td></tr>
+  <tr><td><code>F2C23T-v2026.10.1-u9-08008000.bin</code></td><td>versioni hardware precedenti</td></tr>
+</table>
+<p>La versione in uso è indicata in <b>Impostazioni → 07 FIRMWARE</b> (numero di versione e target hardware).</p>
+
+<h2>Primo avvio in modalità aggiornamento</h2>
+<ol>
+  <li>Spegni lo strumento.</li>
+  <li>Tieni premuto <kbd>MENU</kbd> e, senza rilasciarlo, premi il tasto di accensione. Sullo schermo compare <i>boot loader 0%</i>.</li>
+  <li>Collega l’USB. Il computer vede il disco <b>FNIRSI IAP</b>.</li>
+</ol>
+
+<h2>Aggiornamento da macOS</h2>
+<p>Su macOS la semplice copia del file sul disco <b>FNIRSI IAP</b> non funziona: il Finder aggiunge file di servizio e il bootloader ignora l’immagine. Usa lo script che scrive l’immagine direttamente nei settori del disco:</p>
+<pre>python3 scripts/flash_macos.py dist/F2C23T-v2026.10.1-u9-HW4.0-08007000.bin</pre>
+<p>Lo script attende che compaia il disco del bootloader e chiede di confermare la scrittura con Touch ID o password (servono i diritti di amministratore per scrivere sul disco raw). Se sullo strumento gira già OpenScope u4 o successivo, lo script lo porta da solo in modalità aggiornamento via USB — non serve premere tasti.</p>
+<div class="tip"><b>Dall’app (macOS, Windows, Linux)</b>OpenScope → sezione <b>Sistema → Aggiornamento firmware</b>: scegli l’immagine, premi <b>Scrivi</b>. L’app verifica l’immagine, porta lo strumento in modalità aggiornamento, il sistema chiede la password di amministratore (macOS, Linux) o la conferma UAC (Windows) e l’immagine viene scritta direttamente nei settori del disco <b>FNIRSI IAP</b>.</div>
+
+<h2>Windows e Linux senza l’app</h2>
+<p>Copia il <code>.bin</code> sul disco <b>FNIRSI IAP</b> e attendi che lo strumento lo scriva e si riavvii.</p>
+
+<h2>Ingresso nel bootloader senza tasti</h2>
+<p>Il comando <code>BOOTLOADER CONFIRM</code> via USB (solo HW4.0) cancella la prima pagina del programma e passa il controllo al bootloader senza spegnere lo strumento. Lo usano lo script di aggiornamento e il pulsante <b>BOOTLOADER</b> dell’app.</p>
+
+<div class="warn"><b>Non usare l’aggiornamento «dal disco» su HW4.0</b>Copiare l’immagine sul disco di lavoro di OpenScope («NO NAME») può bloccare uno strumento HW4.0. Aggiorna solo tramite il bootloader, come descritto sopra.</div>
+
+<h2>Ripristino</h2>
+<p>Se lo strumento non si accende o si è «bloccato»: premi il tasto di reset nel foro sotto il tappo in gomma dell’USB, poi <kbd>MENU</kbd> + accensione, e scrivi di nuovo l’immagine. Le immagini verificate per tornare indietro si trovano in <code>dist/rollback/</code>.</p>
+
+<!-- ======================================================== 4 -->
+<h1 class="page"><span class="n">4</span>Tasti e navigazione</h1>
+<h2>Azioni globali</h2>
+<table class="keys">
+  <tr><th>Tasto</th><th>Azione</th></tr>
+  <tr><td><kbd>MENU</kbd></td><td>menu principale (scelta della modalità); nei menu — voce successiva</td></tr>
+  <tr><td><kbd>F1</kbd>…<kbd>F4</kbd> lungo</td><td>salto diretto: F1 multimetro, F2 oscilloscopio, F3 generatore, F4 impostazioni — da qualsiasi punto</td></tr>
+  <tr><td><kbd>SAVE</kbd> lungo</td><td>cattura schermo <code>IMG_nn.BMP</code>; sull’oscilloscopio anche i dati (<code>WAV_nn.CSV</code> o <code>BOD_nn.CSV</code>)</td></tr>
+  <tr><td>frecce</td><td>nei menu: ▲▼ scelta della riga, ◀▶ modifica del valore; tenendo premuto la modifica accelera</td></tr>
+</table>
+<p>Pressione lunga — circa 0,7 s. Ripetizione delle frecce: primo passo dopo 0,42 s, poi sempre più veloce (0,16 → 0,08 → 0,04 s).</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/menu_it.png" alt=""><figcaption>Menu principale</figcaption></figure>
+  <figure class="dev"><img src="../img/settings_it.png" alt=""><figcaption>Impostazioni</figcaption></figure>
+</div>
+
+<!-- ======================================================== 5 -->
+<h1 class="page"><span class="n">5</span>Multimetro</h1>
+<figure class="dev"><img src="../img/dmm_it.png" alt=""><figcaption>Multimetro: funzione, lettura, statistiche; riga inferiore — gruppi di funzioni F1–F4</figcaption></figure>
+<h2>Tasti</h2>
+<table class="keys">
+  <tr><th>Tasto</th><th>Azione</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>V / Ω: tensione continua → tensione alternata → resistenza</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>TEST: diodo / continuità → capacità</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>SENSORE: cercafase → temperatura</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>CORRENTE: 10 A AC/DC, mA AC/DC</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>tutte le funzioni in sequenza; <kbd>▲</kbd><kbd>▼</kbd> — all’interno del gruppo corrente</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>HOLD — blocca la lettura</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>REL — modo relativo (mostra la differenza rispetto al valore attuale)</td></tr>
+  <tr><td><kbd>CH1</kbd></td><td>blocco della portata: unità e numero di cifre non cambiano; fuori portata — <code>OL</code></td></tr>
+  <tr><td><kbd>CH2</kbd></td><td>azzera le statistiche MIN / MED / MAX</td></tr>
+  <tr><td><kbd>CH1</kbd> lungo</td><td>avvio / arresto del registro dati (capitolo 6)</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>scelta automatica della funzione</td></tr>
+</table>
+<h2>Cosa mostra lo schermo</h2>
+<ul>
+  <li>Il numero — esattamente le cifre fornite dal chip del multimetro, senza zeri aggiunti.</li>
+  <li><b>MIN / MED / MAX</b> e il numero di misure n. Con la portata automatica le statistiche passano tra mV e V senza ripartire da capo; dopo 8 misure vicine allo zero si azzerano da sole.</li>
+  <li><b>Tensione AC</b>: in più dBV e dBu.</li>
+  <li><b>Diodo</b>: tipo di giunzione (corto / Schottky-germanio / silicio / due giunzioni / LED) e un breve bip di tono diverso per ogni tipo. La continuità colora il pannello di verde.</li>
+  <li><b>Avvisi</b>: ≥ 30 V — giallo, DC ≥ 60 V o AC ≥ 30 V — rosso; fase — segnale rosso.</li>
+  <li>HOLD, REL e il blocco della portata compaiono nella riga di stato; REL e blocco si escludono a vicenda (attivare REL toglie il blocco).</li>
+</ul>
+<h2>Valori normalizzati, selezione, interruzioni</h2>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_eseries_it.png" alt=""><figcaption>Resistenza: valori E24 ed E96 più vicini e fasce colorate</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_breaks_it.png" alt=""><figcaption>Continuità: contatore di interruzioni</figcaption></figure>
+</div>
+<ul>
+  <li><b>Valore normalizzato</b>: nella funzione resistenza, sotto la lettura — i valori più vicini delle serie E24 (5 %) ed E96 (1 %) e la marcatura E24 a fasce colorate. Comodo per smistare resistori senza lente.</li>
+  <li><b>REL in %</b>: con REL attivo, sotto la lettura compare lo scostamento dal campione, per esempio <code>Δ +0.66%</code>.</li>
+  <li><b>Interruzioni</b>: nella funzione diodo/continuità, dopo il primo contatto ogni passaggio «contatto → apertura» viene contato come interruzione (scheda <b>INTERR. n</b>). Muovi il cavo o il connettore — un falso contatto si vede subito. <kbd>CH2</kbd> azzera il contatore. Lo strumento controlla lo stato a ogni lettura (più volte al secondo), quindi un’interruzione molto breve può sfuggire.</li>
+</ul>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_sort_pass_it.png" alt=""><figcaption>In tolleranza: lettura verde e OK</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_sort_fail_it.png" alt=""><figcaption>Fuori tolleranza: lettura rossa e ALTO</figcaption></figure>
+</div>
+<p><b>Selezione con tolleranza</b>:</p>
+<ol>
+  <li>Misura il componente campione e premi <kbd>SAVE</kbd> (REL).</li>
+  <li><kbd>◀</kbd> <kbd>▶</kbd> scelgono la tolleranza: off, 0,5, 1, 2, 5, 10, 20 % (suggerimento «◄► TOL»). Finché REL è attivo, questi tasti non cambiano funzione.</li>
+  <li>Appoggia i puntali sugli altri componenti: in tolleranza la lettura è verde con l’indicazione <b>OK</b> e un breve bip, fuori tolleranza è rossa con <b>BASSO</b> o <b>ALTO</b>.</li>
+</ol>
+<p>Dal computer: <code>MEAS:TOL 5</code>, <code>MEAS:TOL?</code>, <code>MEAS:ESERIES?</code>, <code>MEAS:BREAKS?</code>, oppure <code>python3 tools/openscope.py sort 5</code>.</p>
+
+<!-- ======================================================== 6 -->
+<h1><span class="n">6</span>Registro dati sullo strumento</h1>
+<p>Lo strumento può scrivere da solo le letture del multimetro in un file — per esempio per seguire la scarica di una batteria o la deriva di un alimentatore senza computer collegato.</p>
+<div class="pair">
+  <figure class="dev"><img src="../img/dmm_log_overlay_it.png" alt=""><figcaption>Inizio della registrazione</figcaption></figure>
+  <figure class="dev"><img src="../img/dmm_rec_it.png" alt=""><figcaption>Durante la registrazione nell’intestazione è acceso <b>REC</b></figcaption></figure>
+</div>
+<ol>
+  <li>Scegli una funzione del multimetro.</li>
+  <li>Tieni premuto <kbd>CH1</kbd> — compare «REGISTRO DATI · ACQUISIZIONE» e nell’intestazione la scheda rossa <b>REC</b>.</li>
+  <li>Per fermare e salvare, tieni di nuovo premuto <kbd>CH1</kbd>. Anche uscire dal multimetro ferma la registrazione e salva il file.</li>
+</ol>
+<ul>
+  <li>Intervallo dai tasti — 1 s; dal computer si può impostare 1–3600 s (<code>LOG:START 10</code> o sezione <b>Sistema</b> dell’app).</li>
+  <li>Viene registrato ciò che è sullo schermo: con HOLD — il valore bloccato, con REL — la differenza.</li>
+  <li>Ogni 384 misure lo strumento salva il file <code>LOG_nn.CSV</code> e prosegue nel successivo; il tempo nei file è continuo dall’inizio della registrazione.</li>
+  <li>Durante la registrazione lo strumento non va in standby (standby automatico disattivato).</li>
+</ul>
+<pre># OpenScope F2C23T DMM log v2026.10.1-u8, mode DCV, interval 1 s
+index,time_s,value,unit
+0,0,12.345,V
+1,1,12.346,V
+2,2,OPEN,</pre>
+
+<!-- ======================================================== 7 -->
+<h1 class="page"><span class="n">7</span>Oscilloscopio</h1>
+<figure class="dev"><img src="../img/scope_it.png" alt=""><figcaption>Oscilloscopio: CH1 (giallo), CH2 (azzurro), livello di trigger con fronte; in basso — chip V/div CH1, tempo/divisione, modo di trigger e stato (RUN / HOLD / ROLL), V/div CH2</figcaption></figure>
+<div class="pair">
+  <figure class="dev"><img src="../img/scope_ch_menu_it.png" alt=""><figcaption>Menu del canale (CH1): attivazione, sonda, accoppiamento AC/DC, V/div</figcaption></figure>
+  <figure class="dev"><img src="../img/scope_trig_menu_it.png" alt=""><figcaption>Menu del trigger: sorgente, fronte, modo, livello</figcaption></figure>
+</div>
+<h2>Tasti senza menu aperto</h2>
+<table class="keys">
+  <tr><th>Tasto</th><th>Azione</th></tr>
+  <tr><td><kbd>OK</kbd></td><td>RUN / HOLD — ferma o riprende l’acquisizione</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>base tempi (time/div)</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>V/div del canale attivo (il suo chip in basso è contornato nel colore del canale)</td></tr>
+  <tr><td><kbd>F1</kbd></td><td>SPOSTA — posizione del canale in verticale (▲▼) e in orizzontale (◀▶), azzeramento</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>cursori</td></tr>
+  <tr><td><kbd>F3</kbd></td><td>trigger: sorgente, fronte, modo, livello</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>misure: Vpp, Vmax, Vmin, Vavg, Vrms, frequenza per ogni canale</td></tr>
+  <tr><td><kbd>CH1</kbd> / <kbd>CH2</kbd></td><td>menu del canale (si apre su V/div); una seconda pressione lo chiude</td></tr>
+  <tr><td><kbd>AUTO</kbd></td><td>impostazione automatica; nel menu del canale — portata automatica del canale; nel menu del trigger — livello a metà del segnale</td></tr>
+  <tr><td><kbd>AUTO</kbd> lungo</td><td>calibrazione dello zero (scollega la sonda)</td></tr>
+  <tr><td><kbd>SAVE</kbd></td><td>persistenza (accumulo delle tracce)</td></tr>
+  <tr><td><kbd>CH1</kbd> lungo</td><td>menu Math / FFT / XY / Bode (capitolo 8)</td></tr>
+  <tr><td><kbd>MENU</kbd></td><td>menu principale</td></tr>
+</table>
+<h2>Con un menu aperto</h2>
+<p>Tutti i menu funzionano allo stesso modo: <kbd>F1</kbd>–<kbd>F4</kbd> agiscono sul chip disegnato sopra il tasto — la prima pressione lo seleziona, la successiva cambia il valore. <kbd>▲</kbd> <kbd>▼</kbd> modificano il chip selezionato, <kbd>◀</kbd> <kbd>▶</kbd> passano da un chip all’altro, <kbd>OK</kbd> equivale a una nuova pressione. <kbd>MENU</kbd> chiude il menu; il menu si chiude anche da solo dopo alcuni secondi di inattività. Il chip «DELTA» nel menu dei cursori mostra solo la differenza.</p>
+<p>Con basi tempi lente (da 50 ms/div) l’oscilloscopio passa al modo ROLL (scorrimento continuo). Da 5 a 20 ms/div l’immagine si aggiorna più lentamente della durata di una schermata: l’FPGA registra ogni volta 2048 punti, mentre sullo schermo se ne vedono 300 (circa 2 s a 20 ms/div).</p>
+<figure class="dev"><img src="../img/scope_cal_it.png" alt=""><figcaption>Calibrazione dello zero dei canali (AUTO lungo)</figcaption></figure>
+<h2>Salvataggio</h2>
+<p><kbd>SAVE</kbd> lungo salva la cattura <code>IMG_nn.BMP</code> e il frame <code>WAV_nn.CSV</code> (2048 punti: <code>index,time_us,ch1_mV,ch2_mV</code>).</p>
+
+<!-- ======================================================== 8 -->
+<h1><span class="n">8</span>Math, FFT, XY e Bode</h1>
+<p>Sull’oscilloscopio tieni premuto <kbd>CH1</kbd>. ▲▼ — riga, ◀▶ — valore, <kbd>OK</kbd> — modifica di un numero, <kbd>MENU</kbd> o <kbd>CH1</kbd> lungo — chiudi.</p>
+<figure class="dev"><img src="../img/scope_math_menu_it.png" alt=""><figcaption>Menu «MENU MATH / BODE»</figcaption></figure>
+<table>
+  <tr><th>Riga</th><th>Valori</th></tr>
+  <tr><td>GRAFICO</td><td>OFF, FFT CH1, FFT CH2, MODO XY, GRAFICO BODE</td></tr>
+  <tr><td>FINESTRA FFT</td><td>Hann, Hamming, Blackman, rettangolare</td></tr>
+  <tr><td>VISTA FFT</td><td>NORMALE, MEDIA, MAX HOLD</td></tr>
+  <tr><td>MODO MATH / OPERAZIONE</td><td>CH1 + CH2, CH1 − CH2, CH2 − CH1</td></tr>
+  <tr><td>NASCONDI</td><td>nasconde la traccia CH1, CH2 o entrambe (per vedere solo il calcolo o lo spettro)</td></tr>
+</table>
+<h2>Risposta in frequenza (Bode)</h2>
+<p>Il generatore fornisce un seno a frequenza variabile, CH1 misura l’ingresso del circuito (segnale di riferimento), CH2 l’uscita. Lo strumento traccia guadagno (dB) e fase (gradi) per ogni frequenza.</p>
+<ol>
+  <li>Collega l’uscita del generatore all’ingresso del circuito in prova e a CH1, l’uscita del circuito a CH2.</li>
+  <li>Nel menu scegli <b>GRAFICO BODE</b>, imposta FREQ. INIZIO, FREQ. FINE e PASSI (fino a 80). Lo sweep parte subito; <b>SWEEP → RIPETI</b> lo riavvia.</li>
+  <li>Dopo l’ultimo punto compare «BODE COMPLETO».</li>
+</ol>
+<div class="pair">
+  <figure class="dev"><img src="../img/bode_it.png" alt=""><figcaption>Passa-basso del primo ordine: −3 dB alla frequenza di taglio, fase fino a −90°</figcaption></figure>
+  <figure class="dev"><img src="../img/bode_menu_it.png" alt=""><figcaption>Parametri dello sweep</figcaption></figure>
+</div>
+<ul>
+  <li>Entrambi i canali devono essere attivi; se un canale è disattivato, lo sweep si ferma.</li>
+  <li>Se su CH1 non c’è segnale, il punto viene registrato a −60 dB dopo una breve attesa — lo sweep non si blocca.</li>
+  <li>Durante lo sweep il generatore è riservato: le modifiche al generatore via USB vengono rifiutate (<code>ERR busy</code>).</li>
+  <li><kbd>SAVE</kbd> lungo sul grafico di Bode salva <code>BOD_nn.CSV</code>: <code>freq_hz,gain_db,phase_deg</code>.</li>
+</ul>
+
+<!-- ======================================================== 9 -->
+<h1><span class="n">9</span>Generatore di segnali</h1>
+<figure class="dev"><img src="../img/gen_it.png" alt=""><figcaption>Generatore: forma, anteprima, stato dell’uscita, parametri</figcaption></figure>
+<table class="keys">
+  <tr><th>Tasto</th><th>Azione</th></tr>
+  <tr><td><kbd>F1</kbd></td><td>forma d’onda</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>frequenza (nuova pressione — cifra successiva)</td></tr>
+  <tr><td><kbd>F3</kbd> / <kbd>AUTO</kbd></td><td>duty cycle (per l’onda quadra)</td></tr>
+  <tr><td><kbd>F4</kbd></td><td>ampiezza</td></tr>
+  <tr><td><kbd>▲</kbd> <kbd>▼</kbd></td><td>modifica il valore / la cifra selezionata</td></tr>
+  <tr><td><kbd>◀</kbd> <kbd>▶</kbd></td><td>scelta della cifra o del parametro</td></tr>
+  <tr><td><kbd>OK</kbd></td><td>attiva / disattiva l’uscita</td></tr>
+  <tr><td><kbd>CH1</kbd> lungo</td><td>menu sweep e FM</td></tr>
+</table>
+<p>Forme: seno, quadra, dente di sega, semionda, onda intera, gradino in salita / in discesa, esponenziale in salita / in discesa, DC, multi audio, impulso sink, Lorentz, triangolo, rumore, arbitraria (ARB).</p>
+<h2>Sweep e modulazione di frequenza</h2>
+<p>Menu (<kbd>CH1</kbd> lungo): modo sweep (off / lineare / logaritmico), tempo di sweep, frequenze iniziale e finale; FM — forma del segnale modulante (seno, triangolo, quadra) e sua frequenza. Le schede SWP e FM nell’intestazione indicano che il modo è attivo.</p>
+<h2>Forma arbitraria da CSV</h2>
+<p>Metti nella radice del disco dello strumento un file <code>nome.csv</code> (nome di massimo 8 caratteri, non più di 8 file) con un periodo del segnale: da 1 a 2048 interi 0…255, uno per riga. Scegli la forma ARB — il campo della frequenza diventa la scelta del file (▲▼).</p>
+<p><b>Via USB (u9)</b>: la forma si può trasferire senza copiare file — dall’app (sezione Generatore, riquadro «Forma d’onda arbitraria (ARB)», CSV o PWL di LTspice) oppure con il comando</p>
+<pre>python3 tools/openscope.py arb wave.csv --points 1024 --save</pre>
+<p>I valori vengono scalati a 0…255, il generatore passa subito ad ARB (sullo schermo — «USB»). <code>--save</code> salva la forma sul disco come <code>ARB_nn.CSV</code>, che compare tra i file.</p>
+
+<!-- ======================================================== 10 -->
+<h1><span class="n">10</span>Impostazioni</h1>
+<table>
+  <tr><th>Riga</th><th>Valori</th></tr>
+  <tr><td>01 SUONO</td><td>volume: off e 4 livelli</td></tr>
+  <tr><td>02 LUMINOSITÀ</td><td>5 livelli di retroilluminazione</td></tr>
+  <tr><td>03 SCHERMO AVVIO</td><td>schermata dopo l’accensione: menu, multimetro, oscilloscopio, generatore</td></tr>
+  <tr><td>04 STANDBY AUTO</td><td>mai, 10, 20 o 30 min di inattività</td></tr>
+  <tr><td>05 LINGUA</td><td>English, Українська, Български, Français, Italiano, Español, Bahasa Indonesia (tabelle di traduzione — <code>i18n/</code>)</td></tr>
+  <tr><td>06 BOOTLOADER</td><td>esporta una copia di backup del bootloader sul disco (<code>boot_hw4.bin</code> + CRC32 in un <code>.txt</code>); non cancella nulla</td></tr>
+  <tr><td>07 FIRMWARE</td><td>versione e target hardware</td></tr>
+</table>
+<p>Le impostazioni, l’ultima funzione del multimetro e i parametri del generatore vengono salvati nella memoria flash e ripristinati dopo lo spegnimento.</p>
+<h2>Batteria</h2>
+<p>L’icona della batteria mostra la carica e la ricarica in corso. Quando la carica resta al 10 % o meno per tre misure consecutive (≈ 30 s), l’icona inizia a lampeggiare e suona un breve bip. L’avviso scompare al 15 % o quando lo strumento viene messo in carica.</p>
+
+<!-- ======================================================== 11 -->
+<h1><span class="n">11</span>File sul disco dello strumento</h1>
+<p>Con OpenScope in funzione lo strumento si collega al computer come disco USB. I file sono numerati 00…99; dopo 99 lo strumento cerca un numero libero.</p>
+<table>
+  <tr><th>File</th><th>Origine</th><th>Contenuto</th></tr>
+  <tr><td><code>IMG_nn.BMP</code></td><td><kbd>SAVE</kbd> lungo</td><td>cattura schermo 320×240, 16 bit</td></tr>
+  <tr><td><code>WAV_nn.CSV</code></td><td><kbd>SAVE</kbd> lungo sull’oscilloscopio</td><td><code>index,time_us,ch1_mV,ch2_mV</code>, 2048 punti, nell’intestazione passo di campionamento e V/div</td></tr>
+  <tr><td><code>BOD_nn.CSV</code></td><td><kbd>SAVE</kbd> lungo sul grafico di Bode</td><td><code>freq_hz,gain_db,phase_deg</code></td></tr>
+  <tr><td><code>LOG_nn.CSV</code></td><td>registro dati</td><td><code>index,time_s,value,unit</code></td></tr>
+  <tr><td><code>*.csv</code></td><td>tu</td><td>forme arbitrarie per il generatore</td></tr>
+</table>
+<p class="small">Prima di scollegare il cavo, espelli il disco nel sistema, in modo che il computer finisca di scrivere i file.</p>
+
+<!-- ======================================================== 12 -->
+<h1 class="page"><span class="n">12</span>Controllo via USB</h1>
+<p>Accanto al disco lo strumento crea una porta seriale virtuale «OpenScope Remote» (VID 0x2E3C, PID 0x5720). Non serve alcun driver; su macOS la porta si chiama <code>/dev/cu.usbmodemOS0…</code>, la velocità è indifferente.</p>
+<h2>Formato</h2>
+<ul>
+  <li>Un comando — una riga (fino a 95 byte), una risposta — una riga. Maiuscole e minuscole sono equivalenti.</li>
+  <li>Gli errori iniziano con <code>ERR</code>. Le risposte binarie sono blocchi <code>#&lt;n&gt;&lt;lunghezza&gt;&lt;byte&gt;</code>.</li>
+  <li>Le righe che iniziano con <code>=</code> sono letture in streaming (<code>MEAS:STREAM ON</code>); non si inseriscono mai dentro le risposte.</li>
+</ul>
+<h2>Comandi</h2>
+<table>
+  <tr><th>Comando</th><th>Risposta / azione</th></tr>
+  <tr><td><code>*IDN?</code></td><td><code>OpenScope,F2C23T,HW4.0,v2026.10.1-u9</code></td></tr>
+  <tr><td><code>HELP</code></td><td>elenco dei comandi</td></tr>
+  <tr><td><code>SYS?</code></td><td>carico CPU, tempo di rendering, intervallo dei frame dell’oscilloscopio, batteria</td></tr>
+  <tr><td><code>SCREEN?</code> / <code>SCREEN DMM|SCOPE|GEN|MENU|SETTINGS</code></td><td>schermata attuale / passa a</td></tr>
+  <tr><td><code>MEAS?</code></td><td><code>12.345 V DCV HOLD</code> — ciò che è sullo schermo</td></tr>
+  <tr><td><code>MEAS:ALL?</code></td><td><code>valore;unità;funzione;flag;min;avg;max;unità;n;DMM|OTHER</code></td></tr>
+  <tr><td><code>MEAS:RAW?</code></td><td>lettura diretta del chip senza HOLD/REL</td></tr>
+  <tr><td><code>MEAS:STREAM ON|OFF</code></td><td>flusso di letture <code>=…</code></td></tr>
+  <tr><td><code>MEAS:MODE &lt;funzione&gt;</code></td><td>AUTO DCV ACV RES DIODE CAP LIVE TEMP AC10A DC10A ACMA DCMA</td></tr>
+  <tr><td><code>MEAS:HOLD|REL|LOCK ON|OFF</code></td><td>HOLD, REL, blocco della portata</td></tr>
+  <tr><td><code>MEAS:STAT?</code> / <code>MEAS:STAT:RESET</code></td><td>statistiche / azzera</td></tr>
+  <tr><td><code>MEAS:TOL &lt;%&gt;|OFF</code> / <code>MEAS:TOL?</code></td><td>tolleranza di selezione / <code>TOL=5% DEV=+0.66% SORT=PASS</code> (u9)</td></tr>
+  <tr><td><code>MEAS:ESERIES?</code> / <code>MEAS:BREAKS?</code></td><td><code>E24=4.7k E96=4.64k</code> / numero di interruzioni (u9)</td></tr>
+  <tr><td><code>LOG?</code> / <code>LOG:START [s]</code> / <code>LOG:STOP</code></td><td>registro dati sullo strumento</td></tr>
+  <tr><td><code>GEN?</code></td><td><code>WAVE=SINE FREQ=1000 DUTY=50 AMP=3.3 OUT=OFF SWEEP=0 FM=0</code></td></tr>
+  <tr><td><code>GEN:WAVE|FREQ|DUTY|AMP|OUT</code></td><td>generatore: <code>GEN:FREQ 2.5k</code>, <code>GEN:AMP 1.5</code>, <code>GEN:OUT ON</code></td></tr>
+  <tr><td><code>ARB:LOAD n</code> / <code>ARB:DATA hex</code> / <code>ARB:END</code> / <code>ARB:SAVE</code> / <code>ARB?</code></td><td>carica una forma arbitraria: fino a 40 campioni per riga, due caratteri hex per campione (u9)</td></tr>
+  <tr><td><code>SCOPE:RUN</code> / <code>SCOPE:STOP</code> / <code>SCOPE:RUN?</code></td><td>acquisizione dell’oscilloscopio</td></tr>
+  <tr><td><code>WAVE?</code></td><td>blocco CSV dell’ultimo frame</td></tr>
+  <tr><td><code>BODE?</code></td><td>blocco CSV dei risultati Bode</td></tr>
+  <tr><td><code>SCREENSHOT?</code> / <code>SCREENSHOT:RLE?</code></td><td>cattura schermo: BMP 150 KB / compressa 10–40 KB</td></tr>
+  <tr><td><code>KEY &lt;tasto&gt; [LONG]</code></td><td>premi un tasto: MENU OK UP DOWN LEFT RIGHT F1…F4 AUTO SAVE CH1 CH2</td></tr>
+  <tr><td><code>BOOTLOADER CONFIRM</code></td><td>passa in modalità aggiornamento (HW4.0)</td></tr>
+</table>
+<p>Flag di <code>MEAS:ALL?</code>: <code>H</code> HOLD, <code>R</code> REL, <code>L</code> blocco della portata, <code>W</code> ≥ 30 V, <code>D</code> tensione pericolosa. La descrizione completa del protocollo è nel file <code>docs/REMOTE.md</code>.</p>
+<pre>&gt; MEAS:STREAM ON
+&lt; OK
+&lt; =12.345;V;DCV;;;;;;0;DMM
+&lt; =12.346;V;DCV;;;;;;0;DMM</pre>
+
+<!-- ======================================================== 13 -->
+<h1><span class="n">13</span>Utility openscope.py</h1>
+<p>Riga di comando per macOS, Linux e Windows (su Windows serve <code>pip install pyserial</code>). Apre solo la porta di OpenScope, quindi non resetta altri dispositivi (per esempio un Arduino).</p>
+<pre>python3 tools/openscope.py idn
+python3 tools/openscope.py meas --watch 0.5 --log readings.csv
+python3 tools/openscope.py stream --log readings.csv      # ogni lettura (u8+)
+python3 tools/openscope.py mode DCV
+python3 tools/openscope.py stats --reset
+python3 tools/openscope.py gen --wave sine --freq 1k --amp 2.5 --on
+python3 tools/openscope.py screenshot screen.png           # trasferimento compresso (u8+)
+python3 tools/openscope.py screen SCOPE &amp;&amp; python3 tools/openscope.py wave capture.csv
+python3 tools/openscope.py bode bode.csv
+python3 tools/openscope.py log start 5 | log status | log stop
+python3 tools/openscope.py arb wave.csv --save          # forma arbitraria via USB (u9)
+python3 tools/openscope.py sort 5                       # tolleranza 5 %, valore E24/E96 (u9)
+python3 tools/openscope.py key SAVE --long
+python3 tools/openscope.py sys
+python3 tools/openscope.py shell                           # modo interattivo</pre>
+
+<!-- ======================================================== 14 -->
+<h1 class="page"><span class="n">14</span>App OpenScope (macOS, Windows, Linux)</h1>
+<p>Applicazione per computer: finestra principale con sezioni e widget nell’area di notifica (barra dei menu su macOS, area di notifica su Windows, AppIndicator su Linux). Lo strumento viene trovato automaticamente tramite gli identificativi USB e ricollegato quando viene acceso; non servono driver.</p>
+<h2>Installazione</h2>
+<table>
+  <tr><th>Sistema</th><th>File dalla pagina Releases</th></tr>
+  <tr><td>macOS 11+ (Apple Silicon e Intel)</td><td><code>OpenScope_*_universal.dmg</code> — trascinare in «Applicazioni». L’app non è firmata: al primo avvio — clic destro → <b>Apri</b>.</td></tr>
+  <tr><td>Windows 10/11</td><td><code>OpenScope_*_x64-setup.exe</code> (programma di installazione) o <code>.msi</code>.</td></tr>
+  <tr><td>Linux</td><td><code>OpenScope_*_amd64.AppImage</code> (senza installazione) o <code>.deb</code>. Perché la porta dello strumento si apra senza root, copia la regola <code>60-openscope.rules</code> in <code>/etc/udev/rules.d/</code>.</td></tr>
+</table>
+<p>Compilarla da soli: <code>make app</code> (servono Rust tramite rustup e Node.js). Senza strumento: interruttore <b>Strumento demo</b> in fondo alla barra laterale (simulatore integrato che parla lo stesso protocollo). Lingua — menu 🌐 in alto a destra, sette lingue. Sezioni: <b>⌘1</b>–<b>⌘6</b> (su Windows e Linux — <b>Ctrl+1</b>–<b>6</b>). Le sezioni Multimetro, Oscilloscopio e Generatore cambiano anche la schermata dello strumento; se premi i tasti sullo strumento, l’app lo segue.</p>
+<h2>Widget nell’area di notifica</h2>
+<div class="pair">
+  <figure class="app"><img src="../img/app_widget_it.png" alt=""><figcaption>Widget: stato, batteria, lettura, azioni rapide</figcaption></figure>
+  <div>
+    <p>Accanto all’icona — la lettura attuale (<code>12.35 V</code>), <code>OSC</code> sull’oscilloscopio; senza strumento — solo l’icona (su Windows la lettura compare nel tooltip). Un clic apre il widget:</p>
+    <ul>
+      <li>«Strumento collegato / Nessuno strumento», modello, firmware, carica della batteria;</li>
+      <li>lettura grande con HOLD / REL / LOCK;</li>
+      <li>schermata dello strumento, funzioni del multimetro, HOLD, REL, portata, azzeramento delle statistiche;</li>
+      <li>uscita, forma e frequenza del generatore (<code>2.5k</code> + Invio);</li>
+      <li>RUN/STOP dell’oscilloscopio, avvio/arresto del registro sullo strumento;</li>
+      <li>«Apri OpenScope», «Esci».</li>
+    </ul>
+    <p>Chiudere la finestra principale non ferma l’app — l’icona resta, così come la connessione allo strumento, i server e la registrazione.</p>
+    <div class="note"><b>L’icona non si vede?</b>Sui MacBook con notch, macOS nasconde le icone più a sinistra quando il menu dell’app attiva è lungo. Tenendo premuto <kbd>⌘</kbd>, trascina l’icona di OpenScope più a destra. Su GNOME serve l’estensione «AppIndicator and KStatusNotifierItem Support».</div>
+  </div>
+</div>
+
+<h2>Multimetro</h2>
+<figure class="app"><img src="../img/app_dmm_it.png" alt=""><figcaption>Lettura grande, funzioni, HOLD/REL/portata, statistiche, andamento, selezione, allarmi, registrazione</figcaption></figure>
+<ul>
+  <li><b>Andamento</b> su 30 s / 2 min / 10 min / tutto; <b>Istogramma</b> (n, μ, σ); <b>Allan</b> — deviazione σ(τ) in scala logaritmica e deriva oraria.</li>
+  <li><b>Selezione componenti</b> (firmware u9+): tolleranza attorno a REL, esito OK / BASSO / ALTO, valori E24 / E96 più vicini, contatore di interruzioni.</li>
+  <li><b>Allarmi</b> «sotto / sopra» con prefissi (<code>4.9</code>, <code>10k</code>, <code>250m</code>), isteresi 1 %, suono e notifica di sistema.</li>
+  <li><b>Registrazione</b> in CSV con note e segni; <b>test di scarica batteria</b> — mAh e Wh, soglia di stacco in tensione, CSV.</li>
+</ul>
+
+<h2>Oscilloscopio</h2>
+<figure class="app"><img src="../img/app_scope_it.png" alt=""><figcaption>Segnale dal vivo, misure CH1/CH2, maschera passa / scarta, segnali di riferimento, esportazione</figcaption></figure>
+<ul>
+  <li><b>Dal vivo</b> — acquisizione continua (<code>WAVE?</code>), <b>Cattura</b> (⌘R) — un solo frame, <b>RUN/STOP</b> — acquisizione sullo strumento.</li>
+  <li><b>Segnale / Spettro / Bode</b>: oscillogramma, FFT (Hann, dBV) con picco, risposta in frequenza dallo strumento con stima del −3 dB.</li>
+  <li><b>Maschera passa / scarta</b>: «Apprendi» — fascia ± tolleranza attorno al segnale; ogni frame viene contato come OK o SCARTO, il primo punto fuori è segnato da una linea rossa.</li>
+  <li><b>Riferimenti</b> REF A / REF B sovrapposti al segnale dal vivo, esportazione / importazione JSON. <b>Esporta</b>: CSV, PWL LTspice CH1 / CH2, Bode CSV.</li>
+</ul>
+<figure class="app"><img src="../img/app_decoder_it.png" alt=""><figcaption>Decoder UART: byte sopra il segnale, testo dei frame</figcaption></figure>
+<ul>
+  <li><b>Decoder</b>: UART (baud automatico o manuale, 8N1/8E1/8O1, inversione; dati su CH1), I²C (SCL = CH1, SDA = CH2), SPI (CLK = CH1, MOSI = CH2, modo 0–3). Limite — 2048 punti per frame.</li>
+  <li><b>XY / V-I</b>: CH1 — tensione ai capi del componente, CH2 — ai capi dello shunt verso massa (valore impostabile); il pulsante avvia un seno a 50 Hz. Tipo (resistore, diodo, Zener…), resistenza, ginocchi. Il componente deve essere non alimentato!</li>
+  <li><b>Potenza CH1 × CH2</b>: sonda ×1/×10, fattore di corrente CH2 (A/V); P<sub>med</sub>, P<sub>picco</sub>, V<sub>rms</sub>, I<sub>rms</sub>, S, fattore di potenza, energia.</li>
+</ul>
+
+<h2>Generatore</h2>
+<figure class="app"><img src="../img/app_gen_it.png" alt=""><figcaption>Forma, frequenza, ampiezza, duty cycle, uscita, preimpostazioni, forma arbitraria, tester servo</figcaption></figure>
+<ul>
+  <li>I parametri si applicano con il pulsante <b>Applica</b> (⌘↩); preimpostazioni: seno 1 kHz 1 Vpp, 50 Hz, quadra 10 kHz, PWM 25 kHz 30 %, 1 MHz, rumore.</li>
+  <li><b>Forma d’onda arbitraria (ARB)</b>: PWL LTspice o CSV → anteprima → <b>Carica</b> nel generatore (firmware u9+); frequenza dal file, «salva sul disco dello strumento» come <code>ARB_nn.CSV</code>.</li>
+  <li><b>Tester servo</b>: impulso 0,5–2,5 ms, centro / limiti, sweep; la frequenza di trama 40–60 Hz è scelta per un duty cycle intero.</li>
+</ul>
+
+<h2>Pannello</h2>
+<figure class="app"><img src="../img/app_panel_it.png" alt=""><figcaption>Pannello frontale virtuale: schermo dello strumento dal vivo e tutti i tasti</figcaption></figure>
+<p>Lo schermo dello strumento viene trasmesso dal vivo (trasferimento compresso su u8+). I tasti funzionano come sullo strumento; tenendo premuto &gt; 0,7 s — pressione lunga. Tastiera: frecce, Invio = OK, Esc = MENU, 1–4 = F1–F4, A = AUTO, S = SAVE, C/V = CH1/CH2 (con Maiusc — pressione lunga). <b>Salva PNG</b> — cattura schermo.</p>
+
+<h2>Sistema</h2>
+<figure class="app"><img src="../img/app_system_it.png" alt=""><figcaption>Strumento, registro sullo strumento, aggiornamento firmware, API HTTP, SCPI, MQTT</figcaption></figure>
+<ul>
+  <li>Modello, firmware, porta, modo di lettura (flusso o polling), batteria, carico CPU, tempo di rendering.</li>
+  <li><b>Registratore sullo strumento</b>: intervallo, avvio, arresto e salvataggio di <code>LOG_nn.CSV</code>.</li>
+  <li><b>Aggiornamento firmware</b>: scelta dell’immagine con verifica (stack, vettore di reset, indirizzo, versione); lo strumento entra da solo in modalità aggiornamento, il sistema chiede la password di amministratore o UAC, l’immagine viene scritta direttamente nei settori del disco <b>FNIRSI IAP</b>; fasi e avanzamento sono visibili nella finestra.</li>
+  <li><b>Server SCPI</b> (TCP 5025, <code>TCPIP::127.0.0.1::5025::SOCKET</code>) per PyVISA, LabVIEW: solo 127.0.0.1 finché non si consente l’accesso dalla rete; si risponde solo alle query con <code>?</code>, errori tramite <code>SYST:ERR?</code>, <code>BOOTLOADER</code> viene rifiutato.</li>
+  <li><b>MQTT</b>: ogni lettura come JSON in <code>&lt;prefisso&gt;/reading</code>, stato in <code>/status</code> e <code>/online</code>; TLS, utente e password (la password non viene salvata), riconnessione automatica.</li>
+</ul>
+
+<!-- ======================================================== 15 -->
+<h1 class="page"><span class="n">15</span>Script di test</h1>
+<p>La sezione <b>Test</b> esegue un breve script e verifica le letture — per esempio il collaudo finale di una scheda: tensioni di alimentazione, resistenze, risposta al segnale del generatore.</p>
+<figure class="app"><img src="../img/app_tests_it.png" alt=""><figcaption>Editor dello script, risultati per passo, report CSV</figcaption></figure>
+<table>
+  <tr><th>Passo</th><th>Cosa fa</th></tr>
+  <tr><td><code>mode DCV</code></td><td>funzione del multimetro</td></tr>
+  <tr><td><code>screen SCOPE</code></td><td>schermata dello strumento</td></tr>
+  <tr><td><code>wait 500ms</code>, <code>wait 2s</code></td><td>pausa</td></tr>
+  <tr><td><code>expect 4.9..5.1 V</code></td><td>attende una lettura entro i limiti (fino a 3 s)</td></tr>
+  <tr><td><code>expect 10k ±1% Ω within 5s</code></td><td>valore nominale ± tolleranza (in % o in unità), tempo di attesa proprio</td></tr>
+  <tr><td><code>expect OPEN</code></td><td>testo atteso sullo schermo (circuito aperto, sovraccarico)</td></tr>
+  <tr><td><code>gen wave SINE</code>, <code>gen freq 1k</code>, <code>gen amp 2.5</code>, <code>gen duty 50</code>, <code>gen out on</code></td><td>generatore</td></tr>
+  <tr><td><code>key F1 long</code></td><td>preme un tasto</td></tr>
+  <tr><td><code>send MEAS:REL ON</code></td><td>qualsiasi comando del protocollo</td></tr>
+  <tr><td><code>note "scheda 17"</code></td><td>testo nel report</td></tr>
+  <tr><td><code># …</code></td><td>commento</td></tr>
+</table>
+<p>Unità: V, mV, A, mA, µA/uA, Ω/ohm, kΩ, MΩ, F, µF/uF, nF, pF, °C. I numeri accettano i prefissi k, M, m, µ/u, n, p. Gli errori di sintassi vengono mostrati con il numero di riga prima dell’esecuzione. Lo script si ferma in caso di errore dello strumento; <b>Report CSV</b> salva i risultati con data e versione del firmware.</p>
+<pre># Linea 5 V e pull-up da 10 kΩ
+note "scheda in prova"
+mode DCV
+wait 1s
+expect 4.9..5.1 V within 3s
+mode RES
+expect 10k ±5% Ω within 4s</pre>
+
+<!-- ======================================================== 16 -->
+<h1><span class="n">16</span>API locale</h1>
+<p>La sezione <b>Sistema → API HTTP locale</b> attiva un server HTTP su <code>127.0.0.1</code> (porta predefinita 8765). Vi accedono solo i programmi su questo computer: Grafana, Home Assistant, Node-RED, script Python.</p>
+<table>
+  <tr><th>Indirizzo</th><th>Contenuto</th></tr>
+  <tr><td><code>GET /api/reading</code></td><td>ultima lettura: valore, unità, funzione, flag, valore in SI (<code>v</code>, <code>base</code>), stato degli allarmi</td></tr>
+  <tr><td><code>GET /api/state</code></td><td>lettura, versione dello strumento, batteria, schermata</td></tr>
+  <tr><td><code>GET /api/events</code></td><td>flusso Server-Sent Events: evento <code>reading</code> a ogni lettura</td></tr>
+  <tr><td><code>GET /metrics</code></td><td>formato Prometheus: <code>openscope_reading{unit,mode}</code>, batteria, CPU</td></tr>
+  <tr><td><code>POST /api/command</code></td><td>comando del protocollo <code>{"command":"MEAS:MODE DCV"}</code>; solo con «consenti il controllo» attivo e un token</td></tr>
+</table>
+<pre>curl http://127.0.0.1:8765/api/reading
+curl http://127.0.0.1:8765/metrics
+curl -N http://127.0.0.1:8765/api/events
+curl -X POST -H 'Authorization: Bearer &lt;token&gt;' -H 'Content-Type: application/json' \
+     -d '{"command":"GEN:OUT ON"}' http://127.0.0.1:8765/api/command</pre>
+<h3>Home Assistant</h3>
+<pre>sensor:
+  - platform: rest
+    resource: http://127.0.0.1:8765/api/reading
+    name: OpenScope
+    value_template: "{{ value_json.reading.v }}"
+    json_attributes_path: "$.reading"
+    json_attributes: [unit, mode, base]</pre>
+<div class="note"><b>Sicurezza</b>Il server ascolta solo l’indirizzo locale e rifiuta le richieste con un header Host estraneo (protezione dal DNS rebinding). Il controllo è disattivato per impostazione predefinita; il token è nuovo a ogni attivazione. Il comando <code>BOOTLOADER</code> non può essere inviato tramite l’API.</div>
+
+<!-- ======================================================== 17 -->
+<h1 class="page"><span class="n">17</span>Risoluzione dei problemi</h1>
+<table>
+  <tr><th>Problema</th><th>Cosa fare</th></tr>
+  <tr><td>Lo strumento non si accende dopo l’aggiornamento</td><td>Tasto di reset sotto il tappo USB → <kbd>MENU</kbd> + accensione → scrivi di nuovo l’immagine (capitolo 3).</td></tr>
+  <tr><td>Dopo l’aggiornamento lo strumento si è spento</td><td>È normale per il bootloader: premi il tasto di accensione, la nuova versione si avvia. Lo script può segnalare un timeout anche se la scrittura è riuscita — verifica con <code>openscope.py idn</code>.</td></tr>
+  <tr><td>La copia su «FNIRSI IAP» da un Mac non cambia nulla</td><td>Aggiorna dall’app (Sistema → Aggiornamento firmware) o con <code>scripts/flash_macos.py</code>: il Finder scrive file di servizio <code>._*</code>.</td></tr>
+  <tr><td>Linux: l’app non vede lo strumento</td><td>Copia <code>60-openscope.rules</code> in <code>/etc/udev/rules.d/</code>, esegui <code>sudo udevadm control --reload</code> e ricollega l’USB.</td></tr>
+  <tr><td>L’app non vede lo strumento</td><td>Sullo strumento deve girare OpenScope (non il bootloader); prova un altro cavo USB (con dati); la porta non deve essere occupata da un altro programma (<code>openscope.py shell</code>, terminale).</td></tr>
+  <tr><td>«Nessun frame acquisito»</td><td>Apri l’oscilloscopio sullo strumento (la sezione Oscilloscopio lo fa da sola) e attendi il primo frame.</td></tr>
+  <tr><td>«Nessun risultato Bode»</td><td>Avvia lo sweep sullo strumento: oscilloscopio → <kbd>CH1</kbd> lungo → GRAFICO BODE.</td></tr>
+  <tr><td><code>ERR storage</code> al salvataggio del registro</td><td>Il disco dello strumento è occupato dal computer o pieno: espelli il disco nel sistema, elimina i file vecchi.</td></tr>
+  <tr><td>Lo strumento va in standby durante le misure</td><td>Impostazioni → STANDBY AUTO → MAI. Durante la registrazione e il controllo via USB lo strumento non va in standby.</td></tr>
+  <tr><td>La batteria lampeggia</td><td>Carica ≤ 10 %: metti lo strumento in carica.</td></tr>
+</table>
+
+<!-- ======================================================== 18 -->
+<h1><span class="n">18</span>Dati tecnici</h1>
+<table>
+  <tr><th>Parametro</th><th>Valore</th></tr>
+  <tr><td>Microcontrollore</td><td>Artery AT32F403A (Cortex-M4F)</td></tr>
+  <tr><td>Indirizzo del programma</td><td>0x08007000 (HW4.0), 0x08008000 (precedenti)</td></tr>
+  <tr><td>Dimensione dell’immagine u9</td><td>≈ 175 KB su 224 KB (HW4.0)</td></tr>
+  <tr><td>Schermo</td><td>320 × 240, RGB565</td></tr>
+  <tr><td>Frame dell’oscilloscopio</td><td>2048 punti per canale</td></tr>
+  <tr><td>Generatore</td><td>1 Hz – 2 MHz, 0,1–3,3 Vpp, 2048 punti per periodo</td></tr>
+  <tr><td>Bode</td><td>fino a 80 punti, scala di frequenza log., guadagno −60…+20 dB, fase ±180°</td></tr>
+  <tr><td>Registro</td><td>384 misure per file, intervallo 1–3600 s</td></tr>
+  <tr><td>USB</td><td>dispositivo composito: memoria di massa + CDC ACM (VID 0x2E3C, PID 0x5720)</td></tr>
+</table>
+<h2>Per gli sviluppatori</h2>
+<pre>make release          # entrambe le immagini in dist/
+make check            # test del firmware, delle utility Python e dell’app
+make manual           # questo manuale (docs/OpenScope-F2C23T-manual-it.pdf)
+make -C tools/preview shots   # catture schermo per il manuale</pre>
+<p class="small">OpenScope è un progetto open source; questa versione si basa sull’upstream v2026.10.1. Font PT Mono — SIL Open Font License. Uso a proprio rischio.</p>
+
+</body>
+</html>
