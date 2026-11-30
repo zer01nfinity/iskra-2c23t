@@ -17,7 +17,9 @@ use crate::view::{ReadingView, StateView};
 use openscope_core::session::{Session, SessionEvent};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
-use tauri::{Emitter, Manager, RunEvent, WindowEvent};
+#[cfg(target_os = "macos")]
+use tauri::RunEvent;
+use tauri::{Emitter, Manager, WindowEvent};
 
 /// Shared by every command.
 pub struct App {
@@ -187,10 +189,11 @@ pub fn run() {
         ])
         .build(tauri::generate_context!())
         .expect("OpenScope failed to start")
-        .run(|app, event| {
+        .run(|_app, _event| {
             // macOS: a click on the Dock icon brings the window back
-            if let RunEvent::Reopen { .. } = event {
-                commands::open_main(app);
+            #[cfg(target_os = "macos")]
+            if let RunEvent::Reopen { .. } = _event {
+                commands::open_main(_app);
             }
         });
 }

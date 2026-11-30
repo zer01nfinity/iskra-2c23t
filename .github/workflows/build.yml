@@ -12,8 +12,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
-      - name: Install clang
-        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: Install clang and Pillow
+        run: sudo apt-get update && sudo apt-get install -y clang python3-pil
       - name: Host tests (firmware, tools, translations)
         run: make test-i18n test test-tools
       - name: Build release binaries
