@@ -33,7 +33,8 @@ struct Store {
     rev: u64,
 }
 
-static STORE: LazyLock<Mutex<Store>> = LazyLock::new(|| Mutex::new(Store { refs: RefStore::new(), ..Default::default() }));
+static STORE: LazyLock<Mutex<Store>> =
+    LazyLock::new(|| Mutex::new(Store { refs: RefStore::new(), ..Default::default() }));
 
 /// The view's options: which mode, the V-I / power inputs, the decoder.
 #[derive(Deserialize, Clone)]
@@ -77,26 +78,52 @@ impl Default for ViewOpts {
 #[serde(tag = "op", rename_all = "camelCase")]
 pub enum ScopeOp {
     /// One WAVE? (switching the meter to its scope screen first).
-    Capture { view: ViewOpts },
+    Capture {
+        view: ViewOpts,
+    },
     /// The last capture again with other options (no meter traffic).
-    View { view: ViewOpts },
+    View {
+        view: ViewOpts,
+    },
     /// BODE? from the meter.
     Bode,
     /// RUN state (null when the meter is not on its scope screen) and the demo signal.
     Status,
-    Run { on: bool },
-    DemoSignal { signal: String },
+    Run {
+        on: bool,
+    },
+    DemoSignal {
+        signal: String,
+    },
     /// The V-I tracer's source: a 50 Hz sine from the generator.
     StartVi,
-    MaskLearn { tol: f64, view: ViewOpts },
-    MaskReset { view: ViewOpts },
-    RefSave { slot: String, view: ViewOpts },
-    RefClear { view: ViewOpts },
-    RefVisible { on: bool, view: ViewOpts },
+    MaskLearn {
+        tol: f64,
+        view: ViewOpts,
+    },
+    MaskReset {
+        view: ViewOpts,
+    },
+    RefSave {
+        slot: String,
+        view: ViewOpts,
+    },
+    RefClear {
+        view: ViewOpts,
+    },
+    RefVisible {
+        on: bool,
+        view: ViewOpts,
+    },
     RefExport,
-    RefImport { json: String, view: ViewOpts },
+    RefImport {
+        json: String,
+        view: ViewOpts,
+    },
     ExportCsv,
-    ExportPwl { ch: usize },
+    ExportPwl {
+        ch: usize,
+    },
     ExportBode,
 }
 
@@ -145,10 +172,7 @@ fn parity(s: &str) -> Parity {
 }
 
 fn frames(frames: &[DecodedFrame]) -> Vec<Value> {
-    frames
-        .iter()
-        .map(|f| json!({ "s": f.start, "e": f.end, "label": f.label(), "err": f.error.is_some() }))
-        .collect()
+    frames.iter().map(|f| json!({ "s": f.start, "e": f.end, "label": f.label(), "err": f.error.is_some() })).collect()
 }
 
 fn decode(c: &WaveCapture, o: &ViewOpts) -> Value {
@@ -171,7 +195,8 @@ fn decode(c: &WaveCapture, o: &ViewOpts) -> Value {
 
 /// Everything the UI draws for the current capture and options.
 fn view(st: &Store, o: &ViewOpts) -> Value {
-    let mut out = json!({ "rev": st.rev, "bode": !st.bode.is_empty(), "refsAny": st.refs.any(), "refsVisible": st.refs.visible });
+    let mut out =
+        json!({ "rev": st.rev, "bode": !st.bode.is_empty(), "refsAny": st.refs.any(), "refsVisible": st.refs.visible });
     if o.rev != st.rev {
         let mask = st.mask.mask().map(|m| json!({ "lo": compact(&m.lo), "hi": compact(&m.hi) }));
         let refs: serde_json::Map<String, Value> =
@@ -343,7 +368,9 @@ pub async fn scope(app: State<'_, Arc<App>>, req: Value) -> Res<Value> {
             st.refs.visible = on;
             Ok(())
         }),
-        ScopeOp::RefExport => Ok(json!({ "text": STORE.lock().unwrap().refs.json_string(), "name": "openscope-refs.json" })),
+        ScopeOp::RefExport => {
+            Ok(json!({ "text": STORE.lock().unwrap().refs.json_string(), "name": "openscope-refs.json" }))
+        }
         ScopeOp::RefImport { json, view: o } => edit(&o, |st| {
             let r = st.refs.load_json(json.as_bytes()).map(|_| ()).map_err(err);
             st.rev += 1;

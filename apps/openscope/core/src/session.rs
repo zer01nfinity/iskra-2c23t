@@ -65,7 +65,7 @@ impl SessionState {
 #[derive(Debug, Clone)]
 pub enum SessionEvent {
     /// Every new reading (recorder, trend, alarms, servers).
-    Reading(MeterReading, SystemTime),
+    Reading(Box<MeterReading>, SystemTime),
     /// The meter went away (unplugged, switched off).
     Lost,
 }
@@ -123,7 +123,7 @@ impl Inner {
             s.reading = Some(r.clone());
             s.reading_time = Some(now);
         });
-        let _ = self.events.send(SessionEvent::Reading(r, now));
+        let _ = self.events.send(SessionEvent::Reading(Box::new(r), now));
     }
 
     fn stream_line(&self, generation: u64, line: &str) {
@@ -413,7 +413,7 @@ impl Session {
                     // multimeter, and when a steady value has been quiet for a
                     // second, ask for it.
                     let (screen, quiet) = self.with_state(|s| {
-                        let quiet = s.reading_time.map_or(true, |t| t.elapsed().map_or(true, |d| d.as_secs_f64() > 1.0));
+                        let quiet = s.reading_time.is_none_or(|t| t.elapsed().map_or(true, |d| d.as_secs_f64() > 1.0));
                         (s.screen.clone(), quiet)
                     });
                     if screen != "DMM" || quiet {
@@ -421,18 +421,18 @@ impl Session {
                             inner.deliver(r);
                         }
                     }
-                    if i % 20 == 0 {
+                    if i.is_multiple_of(20) {
                         if let Some(sys) = SystemInfo::parse(&link.command(cmd::SYS).await?) {
                             inner.update(|s| s.system = Some(sys));
                         }
                     }
                     return Ok(());
                 }
-                if i % 8 == 0 {
+                if i.is_multiple_of(8) {
                     let s = link.command(cmd::SCREEN).await?;
                     self.set_screen(&s);
                 }
-                if i % 40 == 0 && caps.raw_and_sys {
+                if i.is_multiple_of(40) && caps.raw_and_sys {
                     if let Some(sys) = SystemInfo::parse(&link.command(cmd::SYS).await?) {
                         inner.update(|s| s.system = Some(sys));
                     }
@@ -473,7 +473,7 @@ impl Session {
     pub async fn send(&self, text: &str) -> Result<String> {
         let reply = self.runner().command(text).await?;
         if let Some(rest) = text.strip_prefix("SCREEN ") {
-            if let Some(s) = rest.split(' ').last() {
+            if let Some(s) = rest.split(' ').next_back() {
                 let s = s.to_string();
                 self.inner.update(|st| st.screen = s);
             }

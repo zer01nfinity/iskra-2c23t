@@ -65,8 +65,7 @@ impl SerialTransport {
         #[cfg(unix)]
         let port: Box<dyn serialport::SerialPort> = {
             let mut p = serialport::TTYPort::open(&builder).map_err(|e| open_error(&self.path, e))?;
-            p.set_exclusive(true)
-                .map_err(|_| Error::Io(format!("{} is in use by another program", self.path)))?;
+            p.set_exclusive(true).map_err(|_| Error::Io(format!("{} is in use by another program", self.path)))?;
             Box::new(p)
         };
         #[cfg(not(unix))]
@@ -104,7 +103,11 @@ impl Transport for SerialTransport {
                                 break;
                             }
                         }
-                        Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::Interrupted | ErrorKind::WouldBlock) => {}
+                        Err(e)
+                            if matches!(
+                                e.kind(),
+                                ErrorKind::TimedOut | ErrorKind::Interrupted | ErrorKind::WouldBlock
+                            ) => {}
                         Err(_) => break, // unplugged or switched off
                     }
                 }
@@ -123,8 +126,9 @@ impl Transport for SerialTransport {
             match port.write(&data[off..]) {
                 Ok(n) if n > 0 => off += n,
                 Ok(_) => return Err(Error::Io("write failed".into())),
-                Err(e) if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::Interrupted | ErrorKind::WouldBlock)
-                    && spins < 200 =>
+                Err(e)
+                    if matches!(e.kind(), ErrorKind::TimedOut | ErrorKind::Interrupted | ErrorKind::WouldBlock)
+                        && spins < 200 =>
                 {
                     spins += 1;
                     std::thread::sleep(Duration::from_millis(2));

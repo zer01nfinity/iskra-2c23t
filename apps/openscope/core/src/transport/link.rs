@@ -215,13 +215,8 @@ impl Link {
             let mut c = inner.core.lock().unwrap();
             c.next_id += 1;
             id = c.next_id;
-            c.waiter = Some(Waiter {
-                id,
-                binary,
-                what: text.unwrap_or("reply").to_string(),
-                progress: Instant::now(),
-                tx,
-            });
+            c.waiter =
+                Some(Waiter { id, binary, what: text.unwrap_or("reply").to_string(), progress: Instant::now(), tx });
             let mut failed = false;
             if let Some(text) = text {
                 if inner.debug {

@@ -42,7 +42,7 @@ pub fn is_numeric(s: &str) -> bool {
         None => (s, None),
     };
     let digits = |p: &str| !p.is_empty() && p.bytes().all(|b| b.is_ascii_digit());
-    digits(int) && frac.map_or(true, digits)
+    digits(int) && frac.is_none_or(digits)
 }
 
 /// Value in base units (V, A, Ω, F, °C) or None.
@@ -106,7 +106,13 @@ pub fn trimmed(v: f64) -> String {
 /// printf("%.<p>g") without trailing zeros (what "%g" prints).
 pub fn g_format(v: f64, p: usize) -> String {
     if !v.is_finite() {
-        return if v.is_nan() { "nan".into() } else if v > 0.0 { "inf".into() } else { "-inf".into() };
+        return if v.is_nan() {
+            "nan".into()
+        } else if v > 0.0 {
+            "inf".into()
+        } else {
+            "-inf".into()
+        };
     }
     if v == 0.0 {
         return if v.is_sign_negative() { "-0".into() } else { "0".into() };

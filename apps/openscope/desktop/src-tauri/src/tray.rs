@@ -84,8 +84,9 @@ pub fn create<R: Runtime>(app: &AppHandle<R>) -> tauri::Result<TrayIcon<R>> {
         .tooltip("OpenScope")
         .show_menu_on_left_click(false)
         .on_tray_icon_event(|tray, event| {
-            if let TrayIconEvent::Click { rect, button: MouseButton::Left, button_state: MouseButtonState::Up, .. } =
-                event
+            if let TrayIconEvent::Click {
+                rect, button: MouseButton::Left, button_state: MouseButtonState::Up, ..
+            } = event
             {
                 toggle_widget(tray.app_handle(), rect);
             }

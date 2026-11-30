@@ -74,8 +74,7 @@ impl Default for Settings {
 }
 
 pub fn config_dir() -> Option<PathBuf> {
-    directories::ProjectDirs::from("ua", "OpenScope", "OpenScope")
-        .map(|d| d.config_dir().to_path_buf())
+    directories::ProjectDirs::from("ua", "OpenScope", "OpenScope").map(|d| d.config_dir().to_path_buf())
 }
 
 fn path() -> Option<PathBuf> {

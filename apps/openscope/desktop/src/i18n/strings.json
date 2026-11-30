@@ -926,13 +926,6 @@
    "id": "Mask lulus / gagal",
    "it": "Maschera passa / scarta"
   },
-  "Pick an image (reset vector, stack, base and version are checked). The flasher scripts/flash_macos.py opens in Terminal: the meter enters update mode by itself, you approve Touch ID.": {
-   "bg": "Изберете образ (проверяват се векторът за нулиране, стекът, адресът и версията). Програмата scripts/flash_macos.py се отваря в Terminal: уредът сам влиза в режим на обновяване, вие потвърждавате с Touch ID.",
-   "es": "Elija una imagen (se comprueban vector de reset, pila, base y versión). El programador scripts/flash_macos.py se abre en Terminal: el equipo entra solo en modo de actualización y usted confirma con Touch ID.",
-   "fr": "Choisissez une image (vecteur de reset, pile, base et version sont vérifiés). Le programmateur scripts/flash_macos.py s'ouvre dans Terminal : l'appareil passe seul en mode mise à jour, vous validez avec Touch ID.",
-   "id": "Pilih image (vektor reset, stack, alamat dasar, dan versi diperiksa). Flasher scripts/flash_macos.py terbuka di Terminal: meter masuk mode pembaruan sendiri, Anda menyetujui dengan Touch ID.",
-   "it": "Scegli un'immagine (vengono verificati vettore di reset, stack, base e versione). Il programmatore scripts/flash_macos.py si apre in Terminal: lo strumento entra da solo in modalità aggiornamento, tu confermi con Touch ID."
-  },
   "Pick an image (reset vector, stack, base and version are checked). The meter enters update mode by itself; the system asks for an administrator password.": {
    "bg": "Изберете образ (проверяват се векторът за нулиране, стекът, адресът и версията). Уредът сам преминава в режим на обновяване; системата ще поиска парола на администратор.",
    "es": "Elija una imagen (se comprueban el vector de reinicio, la pila, la dirección y la versión). El instrumento entra solo en modo de actualización; el sistema pide la contraseña de administrador.",
@@ -1283,13 +1276,6 @@
    "id": "Pengujian",
    "it": "Test"
   },
-  "The flasher opened in Terminal": {
-   "bg": "Програмата за запис е отворена в Terminal",
-   "es": "El programador se abrió en Terminal",
-   "fr": "Le programmateur s'est ouvert dans Terminal",
-   "id": "Flasher terbuka di Terminal",
-   "it": "Il programmatore si è aperto in Terminal"
-  },
   "The meter cannot enter update mode by itself: power it off, hold MENU and press Power with USB connected.": {
    "bg": "Уредът не може сам да премине в режим на обновяване: изключете го, задръжте MENU и натиснете захранването при свързан USB.",
    "es": "El instrumento no puede entrar solo en modo de actualización: apáguelo, mantenga MENU y pulse el encendido con el USB conectado.",
@@ -1619,13 +1605,6 @@
    "id": "tidak ada fase",
    "it": "nessuna fase"
   },
-  "no meter": {
-   "bg": "няма уред",
-   "es": "sin instrumento",
-   "fr": "aucun appareil",
-   "id": "tidak ada alat",
-   "it": "nessuno strumento"
-  },
   "note": {
    "bg": "бележка",
    "es": "nota",
@@ -1724,13 +1703,6 @@
    "id": "simpan ke drive meter",
    "it": "salva sul disco dello strumento"
   },
-  "scripts/flash_macos.py not found": {
-   "bg": "scripts/flash_macos.py не е намерен",
-   "es": "No se encontró scripts/flash_macos.py",
-   "fr": "scripts/flash_macos.py introuvable",
-   "id": "scripts/flash_macos.py tidak ditemukan",
-   "it": "scripts/flash_macos.py non trovato"
-  },
   "short": {
    "bg": "късо съединение",
    "es": "cortocircuito",
@@ -1807,20 +1779,6 @@
    "fr": "−3 dB ≈ ",
    "id": "−3 dB ≈ ",
    "it": "−3 dB ≈ "
-  },
-  "■ Stop": {
-   "bg": "■ Стоп",
-   "es": "■ Detener",
-   "fr": "■ Arrêter",
-   "id": "■ Berhenti",
-   "it": "■ Stop"
-  },
-  "● Record": {
-   "bg": "● Запис",
-   "es": "● Grabar",
-   "fr": "● Enregistrer",
-   "id": "● Rekam",
-   "it": "● Registra"
   }
  }
 }

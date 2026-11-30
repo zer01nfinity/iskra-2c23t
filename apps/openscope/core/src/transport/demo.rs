@@ -12,7 +12,8 @@ use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 pub const SIGNALS: [&str; 6] = ["WAVE", "VI", "POWER", "UART", "I2C", "SPI"];
-const MODES: [&str; 12] = ["AUTO", "DCV", "ACV", "RES", "DIODE", "CAP", "LIVE", "TEMP", "AC10A", "DC10A", "ACMA", "DCMA"];
+const MODES: [&str; 12] =
+    ["AUTO", "DCV", "ACV", "RES", "DIODE", "CAP", "LIVE", "TEMP", "AC10A", "DC10A", "ACMA", "DCMA"];
 const SCREENS: [&str; 5] = ["DMM", "SCOPE", "GEN", "MENU", "SETTINGS"];
 const KEYS: [&str; 13] = ["OK", "UP", "DOWN", "LEFT", "RIGHT", "F1", "F2", "F3", "F4", "AUTO", "SAVE", "CH1", "CH2"];
 
@@ -235,11 +236,7 @@ impl DemoFirmware {
                 self.arb_saved += 1;
                 text(format!("OK ARB_{:02}.CSV\n", self.arb_saved))
             }
-            "ARB?" => text(format!(
-                "N={} SRC={}\n",
-                self.arb_samples.as_ref().map_or(0, Vec::len),
-                self.arb_source
-            )),
+            "ARB?" => text(format!("N={} SRC={}\n", self.arb_samples.as_ref().map_or(0, Vec::len), self.arb_source)),
             "MEAS:STREAM" => {
                 if !valid_on_off {
                     return text("ERR expected ON or OFF\n");
@@ -668,7 +665,6 @@ pub fn synth_i2c(addr: u8, bytes: &[u8], bit_samples: usize, n: usize) -> (Vec<f
     push(0.0, 0.0, h);
     push(3300.0, 0.0, h);
     push(3300.0, 3300.0, h); // stop
-    drop(push);
     while scl.len() < n {
         scl.push(3300.0);
         sda.push(3300.0);
@@ -780,7 +776,7 @@ impl DemoTransport {
 impl Transport for DemoTransport {
     fn start(&self, data: DataSender) -> Result<()> {
         self.firmware.lock().unwrap().stream_on = false; // like the firmware: a new session starts without the stream
-        // replies go through a queue that delays each by 5 ms and keeps their order
+                                                         // replies go through a queue that delays each by 5 ms and keeps their order
         let (tx, mut rx) = tokio::sync::mpsc::unbounded_channel::<Vec<u8>>();
         let fw = self.firmware.clone();
         let stream_tx = tx.clone();

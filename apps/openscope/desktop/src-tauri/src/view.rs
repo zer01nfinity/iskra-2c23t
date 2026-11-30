@@ -51,7 +51,11 @@ impl StateView {
                 ConnState::On => "on",
             },
             demo: s.demo,
-            idn: s.idn.as_ref().map(|i| IdnView { model: i.model.clone(), hw: i.hw.clone(), version: i.version.clone() }),
+            idn: s.idn.as_ref().map(|i| IdnView {
+                model: i.model.clone(),
+                hw: i.hw.clone(),
+                version: i.version.clone(),
+            }),
             caps: CapsView {
                 meas_all: s.caps.meas_all,
                 bootloader: s.caps.bootloader,

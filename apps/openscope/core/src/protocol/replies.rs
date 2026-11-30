@@ -378,10 +378,7 @@ impl WaveCapture {
         let sample_ns = meta.get("sample_ns").copied().filter(|v| *v > 0.0).unwrap_or(1.0);
         Some(WaveCapture {
             sample_ns,
-            vdiv_mv: [
-                meta.get("ch1_mV_div").copied().unwrap_or(0.0),
-                meta.get("ch2_mV_div").copied().unwrap_or(0.0),
-            ],
+            vdiv_mv: [meta.get("ch1_mV_div").copied().unwrap_or(0.0), meta.get("ch2_mV_div").copied().unwrap_or(0.0)],
             ch1: a,
             ch2: b,
         })
@@ -473,7 +470,8 @@ mod tests {
 
     #[test]
     fn wave_and_bode() {
-        let csv = "# sample_ns=20 ch1_mV_div=500 ch2_mV_div=200\nindex,time_us,ch1_mV,ch2_mV\n0,0,100,-5\n1,0.02,120,-4\n";
+        let csv =
+            "# sample_ns=20 ch1_mV_div=500 ch2_mV_div=200\nindex,time_us,ch1_mV,ch2_mV\n0,0,100,-5\n1,0.02,120,-4\n";
         let w = WaveCapture::parse_csv(csv).unwrap();
         assert_eq!(w.sample_ns, 20.0);
         assert_eq!(w.vdiv_mv, [500.0, 200.0]);

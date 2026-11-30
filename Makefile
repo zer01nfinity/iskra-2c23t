@@ -88,12 +88,12 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-macos test-app test-i18n check manual i18n
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-app app test-i18n check manual i18n
 
 all: $(BUILD)/$(PROJECT).bin
 
 # Everything: firmware host tests, host tools, the macOS app's core.
-check: test-i18n test test-tools test-macos test-app
+check: test-i18n test test-tools test-app
 
 test-tools:
 	python3 -m unittest tests/test_tools.py
@@ -105,15 +105,23 @@ i18n:
 test-i18n:
 	python3 tools/i18n_gen.py --check
 
-test-macos:
-	cd apps/macos && swift test
+# The desktop app (apps/openscope: Rust core + Tauri/Vue UI). rustup's
+# toolchain first on PATH: a system rustc may be older or lack the targets.
+RUSTUP_BIN := $(shell rustup which cargo 2>/dev/null | xargs dirname 2>/dev/null)
+APP_ENV := PATH="$(RUSTUP_BIN):$$PATH"
+APP_UI := apps/openscope/desktop
 
-# The cross-platform client (apps/openscope, Rust). rustup's toolchain, not a
-# system rustc that may be older or lack the cross targets.
-CARGO ?= $(shell command -v rustup >/dev/null 2>&1 && echo "rustup run stable cargo" || echo cargo)
+$(APP_UI)/node_modules: $(APP_UI)/package.json $(APP_UI)/package-lock.json
+	cd $(APP_UI) && npm ci && touch node_modules
 
-test-app:
-	cd apps/openscope && $(CARGO) test --workspace -q
+test-app: $(APP_UI)/node_modules
+	cd $(APP_UI) && npx vue-tsc --noEmit && npx vite build
+	cd apps/openscope && $(APP_ENV) cargo test --workspace -q
+	cd apps/openscope && $(APP_ENV) cargo clippy --workspace --all-targets -q -- -D warnings
+
+# Installable app for this OS (macOS .app/.dmg, Windows installer, Linux .deb/AppImage).
+app: $(APP_UI)/node_modules
+	cd $(APP_UI) && $(APP_ENV) npx tauri build
 
 # User manual (Ukrainian) as PDF, rendered with WebKit (docs/manual/html2pdf.swift).
 manual: docs/manual/manual.html docs/manual/html2pdf.swift

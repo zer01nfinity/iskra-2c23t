@@ -18,16 +18,36 @@ use tauri_plugin_dialog::DialogExt;
 enum Op {
     /// GEN:WAVE, GEN:FREQ, GEN:AMP, GEN:DUTY in order; stops at the first
     /// error. Apply, Output and Upload answer with {gen}.
-    Apply { wave: String, freq: f64, amp: f64, duty: f64 },
-    Output { on: bool },
+    Apply {
+        wave: String,
+        freq: f64,
+        amp: f64,
+        duty: f64,
+    },
+    Output {
+        on: bool,
+    },
     /// The servo settings for a pulse; with `apply`, also sent to the meter.
-    Servo { pulse: f64, apply: bool },
+    Servo {
+        pulse: f64,
+        apply: bool,
+    },
     /// The system's open dialog; the chosen file's name and text, or null.
     Pick,
     /// A PWL / CSV file -> the resampled ARB bytes and the period.
-    Arb { name: String, text: String, n: usize },
+    Arb {
+        name: String,
+        text: String,
+        n: usize,
+    },
     /// Uploads the waveform ("arb-progress" events, 0..1); returns the saved name.
-    Upload { name: String, text: String, n: usize, save: bool, freq_from_file: bool },
+    Upload {
+        name: String,
+        text: String,
+        n: usize,
+        save: bool,
+        freq_from_file: bool,
+    },
 }
 
 fn parse(name: &str, text: &str) -> Res<Vec<PwlPoint>> {

@@ -17,14 +17,15 @@ multimeter extras: deviation from REL in %, component sorting with a tolerance (
 REL on: `PASS` / `LOW` / `HIGH` and a beep), nearest E24/E96 value with colour bands, an
 intermittent-continuity break counter; arbitrary waveforms uploaded over USB (`ARB:LOAD`…,
 `tools/openscope.py arb file.csv`); bootloader hand-over now gates the clocks and detaches USB.
-**OpenScope for macOS** ([apps/macos](apps/macos), Swift / SwiftUI, replaces the Electron app): a native
-window with multimeter (trend, histogram, Allan deviation, sorting, alarms, recorder, battery test),
-oscilloscope (live capture, FFT, Bode, XY / V-I tracer, CH1×CH2 power, UART / I²C / SPI decoders,
-pass/fail mask, references, CSV / LTspice PWL export), generator (presets, LTspice PWL / CSV → ARB,
-servo tester), front panel, test scripts and system (device logger, firmware flashing, HTTP API,
-SCPI on port 5025, MQTT), plus a menu-bar item with the reading and quick controls.
-`cd apps/macos && ./scripts/build_app.sh --install` → `/Applications/OpenScope.app` (no downloads;
-Xcode or the Command Line Tools); a demo meter is built in.
+**OpenScope desktop app** ([apps/openscope](apps/openscope), macOS / Linux / Windows): Rust core
+(protocol, serial link, session, analysis, local servers, flasher) with a Tauri + Vue UI in the
+look of the original Swift app — multimeter (trend, histogram, Allan deviation, sorting, alarms,
+recorder, battery test), oscilloscope (live capture, FFT, Bode, XY / V-I tracer, CH1×CH2 power,
+UART / I²C / SPI decoders, pass/fail mask, references, CSV / LTspice PWL export), generator
+(presets, LTspice PWL / CSV → ARB, servo tester), front panel, test scripts and system (device
+logger, firmware flashing on all three OSes, HTTP API, SCPI on port 5025, MQTT), plus a tray item
+with the reading and a quick-control widget. `make app` builds the installer for the current OS
+(needs Rust via rustup and Node.js); a demo meter is built in (`--demo`).
 
 **New in u8:** multimeter data logger on the meter (hold CH1 → `LOG_nn.CSV`, 1–3600 s),
 pushed readings (`MEAS:STREAM`), compressed screenshots (`SCREENSHOT:RLE?`, 5–15× smaller),
@@ -38,7 +39,7 @@ Branch `engineering-ui`, based on upstream v2026.10.1. Every screen is reworked:
 
 - **Engineering-panel look** with anti-aliased PT Mono fonts (Latin-1 + Cyrillic, SIL OFL);
   seven languages selectable in Settings and stored in flash — English, Українська, Български,
-  Français, Italiano, Español, Bahasa Indonesia. The firmware and the macOS app share one set of
+  Français, Italiano, Español, Bahasa Indonesia. The firmware and the desktop app share one set of
   translation tables in [`i18n/`](i18n/README.md) (CSV; `make i18n` generates the code), so adding
   a language is a new column.
 - **Multimeter**
@@ -57,8 +58,9 @@ Branch `engineering-ui`, based on upstream v2026.10.1. Every screen is reworked:
   [docs/REMOTE.md](docs/REMOTE.md)): readings, statistics, function, HOLD/REL/LOCK, generator,
   keys, screenshots, waveform CSV, system load and battery, and `BOOTLOADER CONFIRM` to enter the
   upgrade mode without buttons (HW4.0).
-- **macOS app** ([apps/macos](apps/macos), Swift): every instrument of the meter on the Mac and a
-  menu-bar item; `swift test` covers the protocol, link, session, analysis and servers.
+- **Desktop app** ([apps/openscope](apps/openscope), Rust + Tauri/Vue): every instrument of the
+  meter on macOS, Linux and Windows and a tray widget; `cargo test` covers the protocol, link,
+  session, analysis, servers and the flasher.
 - **Flash budget** (HW4.0): FPGA bitstream stored as raw DEFLATE (115 KB → 14 KB), glyphs cropped
   to their ink box, `-Oz` for UI-only units → 171 KB used, ~53 KB free.
 
@@ -69,7 +71,7 @@ and `boot_entry.c`. Names shared by the UI and the protocol come from X-macro li
 (`dmm_modes.h`, `siggen.h`, `ui.h`).
 
 Tooling: `make check` runs everything — `make test` (23 firmware host test runs),
-`make test-tools` (Python host tools) and `make test-macos` (the app's core, XCTest).
+`make test-tools` (Python host tools) and `make test-app` (the desktop app: cargo tests, clippy, UI type check and build).
 `python3 tools/size_report.py build/hw4.0/f2c23t_hello.map` shows flash/RAM per object,
 `make -C tools/preview` renders every redesigned screen to PNG (`shots`: the complete UI incl. the oscilloscope, for the manual), `python3 tools/gen_font.py`
 builds the fonts, `python3 tools/openscope.py` talks to the meter from a terminal, and
@@ -144,7 +146,7 @@ CSV requirements:
 After copying the file, select `ARBITRARY` as the generator waveform. The frequency field becomes the CSV file selector; use the up/down arrow keys to choose a file. The firmware interpolates the supplied samples across the FPGA's 2,048-sample waveform buffer.
 
 From u9 a waveform can also be sent over USB without copying files: `python3 tools/openscope.py arb wave.csv [--points 1024] [--save]`
-(CSV with one value or `time,value` per row, scaled to 0…255), or from the macOS app's generator section (also LTspice PWL).
+(CSV with one value or `time,value` per row, scaled to 0…255), or from the desktop app's generator section (also LTspice PWL).
 `--save` stores it on the drive as `ARB_nn.CSV`.
 
 ## Build

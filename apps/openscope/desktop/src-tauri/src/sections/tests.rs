@@ -8,9 +8,7 @@
 // the task (dropping a pending wait, sleep or command) and sets the abort flag.
 use crate::commands::Res;
 use crate::App;
-use openscope_core::analysis::test_script::{
-    self, ScriptContext, ScriptReading, ScriptStepResult, StepStatus,
-};
+use openscope_core::analysis::test_script::{self, ScriptContext, ScriptReading, ScriptStepResult, StepStatus};
 use openscope_core::session::{Session, SessionEvent};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -29,10 +27,16 @@ enum Req {
     /// Results so far, the summary, whether a run is going, the script.
     Status,
     /// Errors (with line numbers) and the number of steps.
-    Parse { script: String },
+    Parse {
+        script: String,
+    },
     /// Saves the script in the settings.
-    Save { script: String },
-    Run { script: String },
+    Save {
+        script: String,
+    },
+    Run {
+        script: String,
+    },
     Stop,
     /// The CSV report of the last results.
     Report,

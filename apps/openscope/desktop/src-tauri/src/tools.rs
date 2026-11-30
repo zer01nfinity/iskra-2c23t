@@ -2,8 +2,8 @@
 // working while the window is closed: the reading history (trend, histogram,
 // Allan deviation), the CSV recorder, the threshold alarm and the battery
 // discharge test.
-use crate::notify;
 use crate::settings::Settings;
+use crate::{i18n, notify};
 use openscope_core::analysis::alarm::{Alarm, AlarmState};
 use openscope_core::analysis::battery_test::{BatteryEnd, BatteryTest};
 use openscope_core::analysis::meter::{describe_reading, MeterSample};
@@ -35,7 +35,7 @@ impl Default for Tools {
 
 impl Tools {
     /// Every reading: history, recorder, alarm, battery test.
-    pub fn received(&mut self, r: &MeterReading, t: SystemTime, settings: &Settings, lang: &str) {
+    pub fn received(&mut self, r: &MeterReading, t: SystemTime, settings: &Settings) {
         let sample = MeterSample::from_reading(r, unix_ms(t) as f64);
         if let Some(s) = &sample {
             self.samples.push_back(s.clone());
@@ -53,19 +53,18 @@ impl Tools {
                     notify::alarm_sound();
                 }
                 if settings.alarm_notify {
-                    let what = match (change, lang) {
-                        (AlarmState::Low, "uk") => "нижче порогу",
-                        (AlarmState::Low, _) => "below the limit",
-                        (_, "uk") => "вище порогу",
-                        _ => "above the limit",
+                    let what = if change == AlarmState::Low {
+                        i18n::t("нижче порогу", "below the limit")
+                    } else {
+                        i18n::t("вище порогу", "above the limit")
                     };
-                    notify::notify(&format!("OpenScope: {} {}", d.text, d.unit), what);
+                    notify::notify(&format!("OpenScope: {} {}", d.text, d.unit), &what);
                 }
             }
         }
         if self.battery.active() && self.battery.add_sample(sample.as_ref()) == Some(BatteryEnd::Cutoff) {
-            let title = if lang == "uk" { "Тест батареї завершено" } else { "Battery test finished" };
-            notify::notify(title, &format!("{:.0} mAh · {:.2} Wh", self.battery.m_ah(), self.battery.wh()));
+            let title = i18n::t("Тест батареї завершено", "Battery test finished");
+            notify::notify(&title, &format!("{:.0} mAh · {:.2} Wh", self.battery.m_ah(), self.battery.wh()));
         }
     }
 

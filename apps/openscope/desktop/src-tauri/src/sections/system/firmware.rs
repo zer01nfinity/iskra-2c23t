@@ -47,7 +47,9 @@ fn fw() -> &'static Mutex<Firmware> {
 fn stage_json(s: &Stage) -> Value {
     match s {
         Stage::CheckingImage => json!({ "kind": "checking" }),
-        Stage::WaitingForBootloader { remaining_s } => json!({ "kind": "waitingBootloader", "remainingS": remaining_s }),
+        Stage::WaitingForBootloader { remaining_s } => {
+            json!({ "kind": "waitingBootloader", "remainingS": remaining_s })
+        }
         Stage::BootloaderFound(v) => json!({ "kind": "found", "device": v.device, "size": v.size }),
         Stage::Authorizing => json!({ "kind": "authorizing" }),
         Stage::Writing { done, total } => json!({ "kind": "writing", "done": done, "total": total }),
@@ -108,9 +110,8 @@ pub fn check(path: PathBuf) -> Res<()> {
 
 pub async fn pick(handle: &AppHandle) -> Res<()> {
     let dialog = handle.dialog().file().add_filter("BIN", &["bin"]);
-    let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
-        .await
-        .map_err(|e| e.to_string())?;
+    let picked =
+        tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file()).await.map_err(|e| e.to_string())?;
     let Some(path) = picked else { return Ok(()) };
     check(path.into_path().map_err(|e| e.to_string())?)
 }

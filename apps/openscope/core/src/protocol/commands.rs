@@ -125,9 +125,8 @@ pub const WAVES: [&str; 16] = [
     "SINE", "SQUARE", "SAW", "HALF", "FULL", "STEPUP", "STEPDN", "EXPUP", "EXPDN", "DC", "MULTI", "SINK", "LORENTZ",
     "TRI", "NOISE", "ARB",
 ];
-pub const KEYS: [&str; 14] = [
-    "MENU", "OK", "UP", "DOWN", "LEFT", "RIGHT", "F1", "F2", "F3", "F4", "AUTO", "SAVE", "CH1", "CH2",
-];
+pub const KEYS: [&str; 14] =
+    ["MENU", "OK", "UP", "DOWN", "LEFT", "RIGHT", "F1", "F2", "F3", "F4", "AUTO", "SAVE", "CH1", "CH2"];
 /// Keys with a long-press function (src/remote.c).
 pub const LONG_KEYS: [&str; 7] = ["F1", "F2", "F3", "F4", "AUTO", "SAVE", "CH1"];
 

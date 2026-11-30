@@ -10,7 +10,7 @@ Clients in this repository:
 - `tools/openscope.py` — command-line tool (`idn`, `meas --watch --log`,
   `stream`, `mode`, `stats`, `gen`, `screen`, `screenshot`, `wave`, `bode`,
   `log`, `key`, `raw`, `shell`).
-- `apps/macos` — native macOS app (Swift / SwiftUI) with every instrument and a menu-bar item.
+- `apps/openscope` — desktop app for macOS / Linux / Windows (Rust core, Tauri + Vue UI) with every instrument and a tray widget.
 - `scripts/flash_macos.py` — sends `BOOTLOADER CONFIRM` before flashing.
 
 ## Framing
@@ -132,7 +132,7 @@ matches the rest to its commands in order.
 height as little-endian 16-bit numbers, then the 76 800 pixels of the screen,
 top row first, as little-endian RGB565 in PackBits form: a header byte
 `h < 0x80` repeats the following pixel `h + 1` times; `h ≥ 0x80` is followed by
-`h − 0x7F` pixels. Decoders: `apps/macos/Sources/OpenScopeCore/Protocol/Image.swift`,
+`h − 0x7F` pixels. Decoders: `apps/openscope/core/src/protocol/image.rs`,
 `tools/openscope_proto.py`.
 
 ### Data logger

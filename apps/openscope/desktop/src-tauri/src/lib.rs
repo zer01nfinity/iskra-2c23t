@@ -3,6 +3,7 @@
 // the tray item; the UI gets the state and readings as events and calls the
 // commands below. Each section of the UI has its own command module.
 mod commands;
+mod i18n;
 mod notify;
 mod sections;
 pub mod settings;
@@ -79,6 +80,7 @@ pub fn run() {
     if args.iter().any(|a| a == "--demo") {
         settings.demo = true;
     }
+    i18n::set_lang(&settings.lang);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
@@ -130,7 +132,7 @@ pub fn run() {
                             let view = ReadingView::from(&r, t);
                             {
                                 let settings = st3.settings();
-                                st3.tools.lock().unwrap().received(&r, t, &settings, &settings.lang);
+                                st3.tools.lock().unwrap().received(&r, t, &settings);
                             }
                             *st3.last_reading.lock().unwrap() = Some(view.clone());
                             let _ = handle.emit("reading", &view);

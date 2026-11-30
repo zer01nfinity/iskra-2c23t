@@ -75,6 +75,7 @@ pub fn set_settings(app: State<'_, Arc<App>>, patch: Value) -> Res<Value> {
         base.extend(p);
     }
     *s = serde_json::from_value(v.clone()).map_err(err)?;
+    crate::i18n::set_lang(&s.lang);
     s.save();
     Ok(v)
 }
@@ -110,11 +111,8 @@ pub async fn device_state(app: State<'_, Arc<App>>) -> Res<Value> {
     }
     let gen = s.gen().await.ok().flatten();
     let log = if st.caps.u8 { s.device_log(LogAction::Status).await.ok().flatten() } else { None };
-    let run = if st.screen == "SCOPE" {
-        Some(s.send(cmd::SCOPE_RUN_QUERY).await.is_ok_and(|r| r == "1"))
-    } else {
-        None
-    };
+    let run =
+        if st.screen == "SCOPE" { Some(s.send(cmd::SCOPE_RUN_QUERY).await.is_ok_and(|r| r == "1")) } else { None };
     Ok(json!({ "gen": gen, "log": log, "scopeRunning": run }))
 }
 
@@ -137,9 +135,7 @@ pub async fn save_file(
     if let Some(ext) = filter {
         dialog = dialog.add_filter(ext.to_uppercase(), &[ext.as_str()]);
     }
-    let Some(path) = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file())
-        .await
-        .map_err(err)?
+    let Some(path) = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file()).await.map_err(err)?
     else {
         return Ok(None);
     };
@@ -270,7 +266,9 @@ pub async fn dmm_tool(app: State<'_, Arc<App>>, req: DmmTool) -> Res<Value> {
             t.battery.begin(now_ms()).map_err(err)?;
         }
         DmmTool::BatteryStop => app.tools.lock().unwrap().battery.stop(BatteryEnd::Stopped),
-        DmmTool::BatteryCsv => return Ok(json!({ "csv": app.tools.lock().unwrap().battery.csv(), "name": "battery.csv" })),
+        DmmTool::BatteryCsv => {
+            return Ok(json!({ "csv": app.tools.lock().unwrap().battery.csv(), "name": "battery.csv" }))
+        }
         DmmTool::Sort | DmmTool::Tolerance { .. } => {
             let s = &app.session;
             if let DmmTool::Tolerance { value } = req {

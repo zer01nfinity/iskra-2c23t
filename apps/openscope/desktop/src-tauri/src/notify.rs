@@ -16,14 +16,21 @@ pub fn alarm_sound() {
         let _ = std::process::Command::new("afplay").arg("/System/Library/Sounds/Funk.aiff").status();
         #[cfg(target_os = "linux")]
         {
-            let ok = std::process::Command::new("canberra-gtk-play").args(["-i", "dialog-warning"]).status().is_ok_and(|s| s.success());
+            let ok = std::process::Command::new("canberra-gtk-play")
+                .args(["-i", "dialog-warning"])
+                .status()
+                .is_ok_and(|s| s.success());
             if !ok {
-                let _ = std::process::Command::new("paplay").arg("/usr/share/sounds/freedesktop/stereo/dialog-warning.oga").status();
+                let _ = std::process::Command::new("paplay")
+                    .arg("/usr/share/sounds/freedesktop/stereo/dialog-warning.oga")
+                    .status();
             }
         }
         #[cfg(windows)]
         unsafe {
-            windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONEXCLAMATION);
+            windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(
+                windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONEXCLAMATION,
+            );
         }
     });
 }

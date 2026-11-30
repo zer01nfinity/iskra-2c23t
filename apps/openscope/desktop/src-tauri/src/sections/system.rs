@@ -29,19 +29,28 @@ enum Req {
     Connect,
     Disconnect,
     /// The meter's logger: "status" | "start" | "stop".
-    Log { action: String, #[serde(default)] interval: i64 },
+    Log {
+        action: String,
+        #[serde(default)]
+        interval: i64,
+    },
     /// Start / stop with the saved settings (port, options).
     ApiStart,
     ApiStop,
     ScpiStart,
     ScpiStop,
     /// `password` stays in memory for this run only.
-    MqttStart { #[serde(default)] password: Option<String> },
+    MqttStart {
+        #[serde(default)]
+        password: Option<String>,
+    },
     MqttStop,
     /// Opens the file dialog and checks the picked image.
     FwPick,
     /// Checks an image by path.
-    FwCheck { path: String },
+    FwCheck {
+        path: String,
+    },
     FwFlash,
     FwCancel,
     /// Forgets a finished job.
@@ -96,7 +105,8 @@ pub fn init(handle: &AppHandle, app: &Arc<App>) {
             }
             // the retained status, when connection, screen or battery changed
             let snap = s.snapshot();
-            let key = format!("{} {} {}", snap.connected, snap.screen, snap.system.as_ref().map_or(-1, |x| x.battery_pct));
+            let key =
+                format!("{} {} {}", snap.connected, snap.screen, snap.system.as_ref().map_or(-1, |x| x.battery_pct));
             let mut prev = last_status.lock().unwrap();
             if *prev != key && mqtt.device_status(&snap) {
                 *prev = key;
