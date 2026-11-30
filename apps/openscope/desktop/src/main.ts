@@ -20,6 +20,7 @@ function applyQuery() {
   if (q.get("lang")) lang.value = q.get("lang")!;
   if (q.get("scope")) sc.mode = q.get("scope") as Mode;
   if (q.get("live")) sc.live = true;
+  if (q.get("shot")) document.body.classList.add("still"); // no animations mid-frame
 }
 start().then(() => {
   applyQuery();

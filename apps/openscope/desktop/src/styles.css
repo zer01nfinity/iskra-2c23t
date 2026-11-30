@@ -261,3 +261,11 @@ input[type="checkbox"] {
   opacity: 0;
   transform: translateY(8px) scale(0.98);
 }
+
+/* documentation screenshots (?shot=1): no animation caught half-way */
+body.still *,
+body.still *::before,
+body.still *::after {
+  transition: none !important;
+  animation: none !important;
+}

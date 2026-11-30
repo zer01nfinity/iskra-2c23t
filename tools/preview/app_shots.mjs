@@ -50,7 +50,8 @@ const send = (method, params = {}) => new Promise((r) => { pending.set(++id, r);
 await send("Page.enable");
 for (const [name, query, w, h, wait] of shots) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 2, mobile: false });
-  await send("Page.navigate", { url: `${base}/${query}` });
+  const url = query.includes("#") ? query.replace("#", "&shot=1#") : `${query}&shot=1`;
+  await send("Page.navigate", { url: `${base}/${url}` });
   await sleep(wait);
   const { data } = await send("Page.captureScreenshot", { format: "png" });
   writeFileSync(join(out, `${name}${suffix}.png`), Buffer.from(data, "base64"));
