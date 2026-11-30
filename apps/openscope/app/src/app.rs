@@ -133,10 +133,13 @@ impl App {
     }
 
     fn main_window(&mut self, ctx: &egui::Context) {
-        let builder = ViewportBuilder::default()
+        let mut builder = ViewportBuilder::default()
             .with_title("OpenScope")
             .with_inner_size([1260.0, 840.0])
             .with_min_inner_size([1020.0, 680.0]);
+        if let Ok(icon) = eframe::icon_data::from_png_bytes(include_bytes!("../../packaging/icon.png")) {
+            builder = builder.with_icon(std::sync::Arc::new(icon));
+        }
         let mut close = false;
         ctx.show_viewport_immediate(ViewportId::from_hash_of("openscope-main"), builder, |ui, _| {
             let ctx = ui.ctx().clone();

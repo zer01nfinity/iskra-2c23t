@@ -23,7 +23,7 @@ pub fn alarm_sound() {
         }
         #[cfg(windows)]
         unsafe {
-            windows_sys::Win32::UI::WindowsAndMessaging::MessageBeep(windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONEXCLAMATION);
+            windows_sys::Win32::System::Diagnostics::Debug::MessageBeep(windows_sys::Win32::UI::WindowsAndMessaging::MB_ICONEXCLAMATION);
         }
     });
 }

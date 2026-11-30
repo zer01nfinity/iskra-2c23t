@@ -66,6 +66,10 @@ fn main() -> eframe::Result {
             .with_always_on_top()
             .with_taskbar(false)
     };
+    let viewport = match eframe::icon_data::from_png_bytes(include_bytes!("../../packaging/icon.png")) {
+        Ok(icon) => viewport.with_icon(std::sync::Arc::new(icon)),
+        Err(_) => viewport,
+    };
     let native = eframe::NativeOptions { viewport, ..Default::default() };
     let result = eframe::run_native(
         "OpenScope",
