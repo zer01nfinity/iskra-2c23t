@@ -4,4 +4,19 @@ version.workspace = true
 edition.workspace = true
 
 [dependencies]
+directories = "6.0.0"
+eframe = "0.37.0"
+egui_plot = "0.38.0"
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+notify-rust = "4.19.0"
 openscope-core = { version = "0.6.0", path = "../core" }
+regex = "1.13.2"
+rfd = "0.18.0"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+sys-locale = "0.3.2"
+tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+tray-icon = "0.27.0"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19.0"
