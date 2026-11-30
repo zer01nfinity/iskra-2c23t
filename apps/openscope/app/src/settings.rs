@@ -66,10 +66,34 @@ fn path() -> Option<PathBuf> {
 
 impl Settings {
     pub fn load() -> Settings {
-        path()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .and_then(|s| serde_json::from_str(&s).ok())
-            .unwrap_or_default()
+        let saved = path().and_then(|p| std::fs::read_to_string(p).ok()).and_then(|s| serde_json::from_str(&s).ok());
+        saved.unwrap_or_else(|| {
+            let mut s = Settings::default();
+            s.import_swift_app();
+            s
+        })
+    }
+
+    /// First start on a Mac that had the Swift app: keep its language and
+    /// demo choice (it stored them in UserDefaults of ua.openscope.app).
+    fn import_swift_app(&mut self) {
+        #[cfg(target_os = "macos")]
+        {
+            let read = |key: &str| {
+                std::process::Command::new("defaults")
+                    .args(["read", "ua.openscope.app", key])
+                    .output()
+                    .ok()
+                    .filter(|o| o.status.success())
+                    .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+            };
+            if let Some(lang) = read("lang") {
+                self.lang = lang;
+            }
+            if let Some(demo) = read("demo") {
+                self.demo = demo == "1";
+            }
+        }
     }
 
     pub fn save(&self) {
