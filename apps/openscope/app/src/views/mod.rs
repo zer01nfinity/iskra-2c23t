@@ -42,14 +42,16 @@ pub fn main_ui(ui: &mut egui::Ui, model: &mut Model) {
 
 fn sidebar(ui: &mut egui::Ui, model: &mut Model) {
     ui.add_space(10.0);
-    for s in Section::ALL {
-        let on = model.section() == s;
-        let text = RichText::new(format!("{}  {}", s.icon(), s.title())).size(14.0);
-        let resp = ui.add_sized([ui.available_width(), 30.0], egui::Button::selectable(on, text));
-        if resp.clicked() {
-            model.set_section(s);
+    ui.with_layout(Layout::top_down_justified(Align::Min), |ui| {
+        ui.spacing_mut().button_padding = egui::vec2(10.0, 7.0);
+        for s in Section::ALL {
+            let on = model.section() == s;
+            let text = RichText::new(format!("{}   {}", s.icon(), s.title())).size(14.0);
+            if ui.add(egui::Button::selectable(on, text)).clicked() {
+                model.set_section(s);
+            }
         }
-    }
+    });
     ui.with_layout(Layout::bottom_up(Align::Min), |ui| {
         ui.add_space(8.0);
         let mut demo = model.settings.demo;
