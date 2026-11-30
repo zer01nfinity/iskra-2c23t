@@ -6,7 +6,11 @@ The goal of this repository is to provide an open, improved firmware base for th
 
 This firmware is still under active development. Use it at your own risk.
 
-## This fork: engineering UI, Ukrainian language, macOS flashing
+## Iskra — this mod: engineering UI, seven languages, desktop app for macOS / Linux / Windows
+
+**Iskra** (Ukrainian *іскра*, "spark") is a mod of OpenScope: a reworked engineering UI on the
+meter, USB remote control, seven languages, and the OpenScope desktop app with a tray widget,
+servers (HTTP API, SCPI, MQTT) and firmware flashing on every OS.
 
 **User manual (Ukrainian, PDF):** [docs/OpenScope-F2C23T-manual-uk.pdf](docs/OpenScope-F2C23T-manual-uk.pdf)
 (source `docs/manual/manual.html`, rebuilt with `make manual`).
