@@ -132,6 +132,10 @@ pub struct Model {
     pub samples: Vec<Sample>,
     pub dmm: DmmState,
     pub panel: crate::views::panel::PanelState,
+    pub scope: crate::views::scope::ScopeState,
+    pub generator: crate::views::generator::GeneratorState,
+    pub tests: crate::views::tests::TestsState,
+    pub system: crate::views::system::SystemState,
 }
 
 impl Model {
@@ -155,6 +159,10 @@ impl Model {
             samples: Vec::new(),
             dmm: DmmState { chart: Default::default(), window: 120.0 },
             panel: Default::default(),
+            scope: Default::default(),
+            generator: Default::default(),
+            tests: Default::default(),
+            system: Default::default(),
         }
     }
 

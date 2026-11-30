@@ -2,8 +2,12 @@
 // switch at its foot), a toolbar with the connection and the language, and
 // the open section.
 pub mod dmm;
+pub mod generator;
 pub mod panel;
 pub mod reading;
+pub mod scope;
+pub mod system;
+pub mod tests;
 pub mod widget;
 
 use crate::app::message_bar;
@@ -26,10 +30,11 @@ pub fn main_ui(ui: &mut egui::Ui, model: &mut Model) {
     egui::CentralPanel::default().show(ui, |ui| {
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match model.section() {
             Section::Dmm => dmm::ui(ui, model),
+            Section::Scope => scope::ui(ui, model),
+            Section::Gen => generator::ui(ui, model),
             Section::Panel => panel::ui(ui, model),
-            other => {
-                ui.label(format!("{} — {}", other.title(), l!("скоро", "coming soon")));
-            }
+            Section::Tests => tests::ui(ui, model),
+            Section::System => system::ui(ui, model),
         });
         message_bar(ui, model);
     });
