@@ -66,6 +66,7 @@ impl App {
         if let Some(s) = options.section {
             model.set_section(s);
         }
+        crate::views::system::init(&mut model);
         let ctx = cc.egui_ctx.clone();
         model.session.set_notify(Some(std::sync::Arc::new(move || ctx.request_repaint())));
         App {
