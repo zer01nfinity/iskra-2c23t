@@ -8,6 +8,7 @@ use crate::{i18n, l};
 use eframe::egui::{self, Align, Layout, RichText};
 use egui_plot::{Line, Plot, PlotPoints};
 use openscope_core::protocol::commands as cmd;
+use openscope_core::analysis::meter::{AlertLevel, MeterAlertKey};
 use openscope_core::protocol::units;
 
 struct MeterMode {
@@ -77,9 +78,10 @@ fn readout(ui: &mut egui::Ui, model: &Model) {
                 ui.label(RichText::new(text).small().strong().color(theme::secondary(ui)));
             });
         });
-        if r.as_ref().is_some_and(|r| !r.dmm) {
-            let b = egui::Button::new(RichText::new(i18n::key_text("notDmm")).strong().color(egui::Color32::BLACK)).fill(theme::YELLOW);
-            if ui.add(b).clicked() {
+        if let Some(alert) = d.as_ref().and_then(|d| d.alert.clone()) {
+            let fill = if alert.level == AlertLevel::Danger { theme::RED } else { theme::YELLOW };
+            let text = RichText::new(i18n::key_text(alert.key.as_str())).strong().color(egui::Color32::BLACK);
+            if ui.add(egui::Button::new(text).fill(fill)).clicked() && alert.key == MeterAlertKey::NotDmm {
                 model.run(cmd::set_screen("DMM"));
             }
         }
@@ -89,6 +91,9 @@ fn readout(ui: &mut egui::Ui, model: &Model) {
             ui.label(RichText::new(d.as_ref().map_or("----", |d| d.text.as_str())).font(theme::digits(104.0)).strong().color(color));
         });
         ui.horizontal(|ui| {
+            if let Some(aux) = reading::aux_text(d.as_ref().and_then(|d| d.aux.as_ref())) {
+                ui.label(RichText::new(aux).color(theme::CYAN));
+            }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 ui.label(
                     RichText::new(i18n::fill(l!("%.1f вим./с", "%.1f rdg/s"), &[&st.rate])).small().color(theme::secondary(ui)),
