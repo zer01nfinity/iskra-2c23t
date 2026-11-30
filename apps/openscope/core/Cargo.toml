@@ -1,0 +1,20 @@
+[package]
+name = "openscope-core"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+async-trait = "0.1.92"
+axum = "0.8.9"
+chrono = "0.4.45"
+futures-util = "0.3.34"
+rand = "0.10.4"
+regex = "1.13.2"
+rumqttc = "0.25.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serialport = "4.10.1"
+subtle = "2.6.1"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-stream = "0.1.19"

@@ -88,12 +88,12 @@ HOST_TEST_BINS := $(BUILD_ROOT)/tests/bootloader-old $(BUILD_ROOT)/tests/bootloa
                   $(BUILD_ROOT)/tests/generator-old $(BUILD_ROOT)/tests/generator-hw4 \
                   $(BUILD_ROOT)/tests/fpga_timing-old $(BUILD_ROOT)/tests/fpga_timing-hw4
 
-.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-macos test-i18n check manual i18n
+.PHONY: all clean clean-dist release release-lt-hw4 release-hw4 test test-tools test-macos test-app test-i18n check manual i18n
 
 all: $(BUILD)/$(PROJECT).bin
 
 # Everything: firmware host tests, host tools, the macOS app's core.
-check: test-i18n test test-tools test-macos
+check: test-i18n test test-tools test-macos test-app
 
 test-tools:
 	python3 -m unittest tests/test_tools.py
@@ -107,6 +107,13 @@ test-i18n:
 
 test-macos:
 	cd apps/macos && swift test
+
+# The cross-platform client (apps/openscope, Rust). rustup's toolchain, not a
+# system rustc that may be older or lack the cross targets.
+CARGO ?= $(shell command -v rustup >/dev/null 2>&1 && echo "rustup run stable cargo" || echo cargo)
+
+test-app:
+	cd apps/openscope && $(CARGO) test --workspace -q
 
 # User manual (Ukrainian) as PDF, rendered with WebKit (docs/manual/html2pdf.swift).
 manual: docs/manual/manual.html docs/manual/html2pdf.swift
