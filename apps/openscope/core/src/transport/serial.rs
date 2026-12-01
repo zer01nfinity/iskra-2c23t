@@ -62,13 +62,7 @@ impl SerialTransport {
 
     fn open_port(&self) -> Result<Box<dyn serialport::SerialPort>> {
         let builder = serialport::new(&self.path, 115_200).timeout(Duration::from_millis(50));
-        #[cfg(unix)]
-        let port: Box<dyn serialport::SerialPort> = {
-            let mut p = serialport::TTYPort::open(&builder).map_err(|e| open_error(&self.path, e))?;
-            p.set_exclusive(true).map_err(|_| Error::Io(format!("{} is in use by another program", self.path)))?;
-            Box::new(p)
-        };
-        #[cfg(not(unix))]
+        // exclusive by default: TIOCEXCL + flock on Unix, and COM ports are exclusive on Windows
         let port = builder.open().map_err(|e| open_error(&self.path, e))?;
         Ok(port)
     }

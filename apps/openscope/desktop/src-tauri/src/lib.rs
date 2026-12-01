@@ -77,17 +77,16 @@ impl App {
 }
 
 pub fn run() {
-    let mut settings = Settings::load();
+    let settings = Settings::load();
     let args: Vec<String> = std::env::args().collect();
-    if args.iter().any(|a| a == "--demo") {
-        settings.demo = true;
-    }
+    // --demo for this run only; the saved choice is the switch in the app
+    let demo = settings.demo || args.iter().any(|a| a == "--demo");
     i18n::set_lang(&settings.lang);
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .setup(move |app| {
             let rt = tauri::async_runtime::handle().inner().clone();
-            let session = Session::new(rt, settings.demo);
+            let session = Session::new(rt, demo);
             let state = Arc::new(App {
                 session: session.clone(),
                 settings: Mutex::new(settings),
